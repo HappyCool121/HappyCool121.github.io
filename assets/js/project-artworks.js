@@ -118,39 +118,50 @@ function drawSlarp(ctx, w, h, t) {
     ctx.globalAlpha = 0.52 + env * 0.45;
     ctx.fillRect(x, cy - pxH, 2, pxH * 2);
 
-    // Sparse ASCII vertical spikes on strongest crests
-    if (amp > h * 0.16 && x % 9 === 0) {
-      ctx.fillStyle = KLEIN;
-      ctx.font = `400 10px ${FONT_FAMILY}`;
+    // Crisp ASCII vertical impulse glyphs on strongest crests & outer tapers
+    if (amp > h * 0.13 && x % 9 === 0) {
+      ctx.fillStyle = isBlue ? KLEIN : INK;
+      ctx.globalAlpha = 0.72;
+      ctx.font = `400 10.5px ${FONT_FAMILY}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('│', x + 1, cy - pxH - 9);
+      ctx.fillText(amp > h * 0.22 ? '│' : '┆', x + 1, cy - pxH - 9);
+      ctx.fillText(':', x + 1, cy + pxH + 8);
     }
   }
   ctx.globalAlpha = 1;
 
-  // Sparse wind-drifting pixel dust rising from the impulse crest
-  for (let i = 0; i < 38; i += 1) {
+  // Sparse wind-drifting pixel + ASCII dust rising from the impulse crest
+  const dustGlyphs = ['·', ':', '+', '◦'];
+  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 40; i += 1) {
     const seed = hash2(i * 17, 31);
     const drift = (t * (0.14 + seed * 0.12) + seed * 4.3) % 1;
     const px = Math.round(xStart + span * (0.10 + hash2(i, 7) * 0.34) - drift * w * 0.10);
     const py = Math.round(cy - (0.06 + drift * 0.40) * h + Math.sin(drift * 6 + i) * 8);
     if (px < 4 || py < 6) continue;
     ctx.fillStyle = i % 5 === 0 ? ORCHID : KLEIN;
-    ctx.globalAlpha = (1 - drift) * 0.72;
-    ctx.fillRect(px, py, 2, 2);
+    ctx.globalAlpha = (1 - drift) * 0.78;
+    if (i % 3 === 0) {
+      ctx.fillText(dustGlyphs[i % dustGlyphs.length], px, py);
+    } else {
+      ctx.fillRect(px, py, 2, 2);
+    }
   }
   ctx.globalAlpha = 1;
 
-  // Braided 3-strand sine ribbons: heard / read / saw
+  // Braided 3-strand sine ribbons: heard / read / saw with woven ASCII wave ticks
   const strands = [
-    { name: 'heard', color: KLEIN, freq: 3.1, phase: 0.0, amp: 0.115, alpha: 0.92 },
-    { name: 'read', color: INK, freq: 2.6, phase: 2.05, amp: 0.088, alpha: 0.78 },
-    { name: 'saw', color: ORCHID, freq: 3.6, phase: 4.1, amp: 0.068, alpha: 0.68 },
+    { name: 'heard', color: KLEIN, freq: 3.1, phase: 0.0, amp: 0.115, alpha: 0.92, ch: '~' },
+    { name: 'read', color: INK, freq: 2.6, phase: 2.05, amp: 0.088, alpha: 0.78, ch: '·' },
+    { name: 'saw', color: ORCHID, freq: 3.6, phase: 4.1, amp: 0.068, alpha: 0.72, ch: '◦' },
   ];
 
   const braidStart = xStart + span * 0.34;
   const braidLen = xEnd - braidStart;
+  ctx.font = `400 10px ${FONT_FAMILY}`;
   for (const s of strands) {
     ctx.fillStyle = s.color;
     ctx.globalAlpha = s.alpha;
@@ -158,7 +169,11 @@ function drawSlarp(ctx, w, h, t) {
       const u = dx / braidLen;
       const env = Math.sin(u * Math.PI) * smoothstep(0.0, 0.18, u);
       const y = cy + Math.sin(u * Math.PI * 2 * s.freq - t * 1.45 + s.phase) * h * s.amp * env;
-      ctx.fillRect(Math.round(braidStart + dx), Math.round(y), 2, 2);
+      if (dx % 36 === 18 && env > 0.35) {
+        ctx.fillText(s.ch, Math.round(braidStart + dx), Math.round(y));
+      } else {
+        ctx.fillRect(Math.round(braidStart + dx), Math.round(y), 2, 2);
+      }
     }
   }
   ctx.globalAlpha = 1;
@@ -223,23 +238,30 @@ function drawFlutedGlassArt(ctx, w, h, t) {
     }
   }
 
-  // Crisp JetBrains Mono optical flute seam ticks
-  ctx.font = `400 10px ${FONT_FAMILY}`;
+  // Legible JetBrains Mono optical flute seam columns (│ ┆ : ·) following the S-curve flutes
+  ctx.font = `400 11px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let f = 1; f < flutes; f += 1) {
+  for (let f = 0; f <= flutes; f += 1) {
     const u = f / flutes;
     const x = Math.round(x0 + u * boxW);
-    ctx.fillStyle = f % 3 === 0 ? KLEIN : MIST;
-    ctx.globalAlpha = 0.30;
-    for (let y = y0 + 18; y < y1 - 18; y += 20) {
-      const sway = Math.round(Math.sin(((y - cy) / (boxH * 0.5)) * 2.9 + 0.4) * -boxW * 0.028);
-      ctx.fillText(f % 2 === 0 ? '│' : '┆', x + sway, y);
+    const centerWeight = 1 - Math.abs(u - 0.5) * 1.65;
+    for (let y = y0 + 12; y < y1 - 10; y += 16) {
+      const vNorm = (y - cy) / (boxH * 0.5);
+      const sway = Math.round(Math.sin(vNorm * 2.9 + 0.4) * -boxW * 0.028);
+      const vFade = 1 - Math.abs(vNorm) * 0.65;
+      const alpha = clamp(0.18 + Math.max(0, centerWeight) * 0.44, 0.16, 0.66) * vFade;
+      if (alpha < 0.14) continue;
+      ctx.fillStyle = f % 3 === 0 ? KLEIN : INK;
+      ctx.globalAlpha = alpha;
+      const glyph = Math.abs(vNorm) < 0.42 ? '│' : f % 2 === 0 ? '┆' : ':';
+      ctx.fillText(glyph, x + sway, y);
     }
   }
   ctx.globalAlpha = 1;
-  drawCrosshair(ctx, x0 + 6, y0 + 8, 4, MIST, 0.6);
-  drawCrosshair(ctx, x1 - 6, y1 - 8, 4, KLEIN, 0.72);
+  drawCrosshair(ctx, x0 + 6, y0 + 8, 4, MIST, 0.65);
+  drawCrosshair(ctx, x1 - 6, y1 - 8, 4, KLEIN, 0.78);
+  drawMicroLabel(ctx, 's_curve · 12 reeds', x0 + 18, y0 + 8, MIST, 'left', 0.78);
 }
 
 /* ============================================================================
@@ -306,26 +328,35 @@ function drawIris(ctx, w, h, t) {
   ctx.stroke();
   ctx.restore();
 
-  // Orbiting JetBrains Mono geodesic density glyphs along lensed trajectories
+  // Legible JetBrains Mono geodesic & photon-ring ASCII density halo (· : ◦ ○ ◎)
   const glyphs = ['·', ':', '◦', '○', '◎'];
-  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.font = `400 11px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let i = 0; i < 24; i += 1) {
-    const ang = (i / 24) * Math.PI * 2 + t * 0.28;
-    const rad = rHorizon * (1.42 + (i % 3) * 0.42);
-    const gx = cx + Math.cos(ang) * rad * 1.18;
-    const gy = cy + Math.sin(ang) * rad * 0.76;
-    ctx.fillStyle = i % 4 === 0 ? KLEIN : INK;
-    ctx.globalAlpha = 0.38 + (i % 3) * 0.16;
-    ctx.fillText(glyphs[i % glyphs.length], Math.round(gx), Math.round(gy));
+  const rings = [
+    { mult: 1.32, count: 24, speed: 0.34, tiltY: 0.92, col: KLEIN, alpha: 0.78 },
+    { mult: 1.88, count: 30, speed: 0.22, tiltY: 0.74, col: INK, alpha: 0.62 },
+    { mult: 2.48, count: 26, speed: 0.14, tiltY: 0.56, col: MIST, alpha: 0.58 },
+  ];
+  for (let ri = 0; ri < rings.length; ri += 1) {
+    const rg = rings[ri];
+    for (let i = 0; i < rg.count; i += 1) {
+      const ang = (i / rg.count) * Math.PI * 2 + t * rg.speed + ri * 0.7;
+      const gx = cx + Math.cos(ang) * rHorizon * rg.mult * 1.15;
+      const gy = cy + Math.sin(ang) * rHorizon * rg.mult * rg.tiltY;
+      const doppler = Math.cos(ang) < 0 ? 1 : 0.72;
+      ctx.fillStyle = (ri === 0 || (i % 5 === 0 && Math.cos(ang) < 0)) ? KLEIN : rg.col;
+      ctx.globalAlpha = rg.alpha * doppler;
+      const gIdx = ri === 0 ? (i % 2 === 0 ? 3 : 4) : (i % glyphs.length);
+      ctx.fillText(glyphs[gIdx], Math.round(gx), Math.round(gy));
+    }
   }
   ctx.globalAlpha = 1;
 
   // Geodesic reference ticks
-  drawCrosshair(ctx, cx, cy, 3, MIST, 0.45);
-  drawMicroLabel(ctx, 'r_s', cx + rHorizon * 0.35, cy, MIST, 'left', 0.75);
-  drawMicroLabel(ctx, '1.5 r_s · rk4', cx + rHorizon * 1.25, cy - rHorizon * 1.42, KLEIN, 'left', 0.78);
+  drawCrosshair(ctx, cx, cy, 3, MIST, 0.5);
+  drawMicroLabel(ctx, 'r_s', cx + rHorizon * 0.35, cy, MIST, 'left', 0.78);
+  drawMicroLabel(ctx, '1.5 r_s · rk4', cx + rHorizon * 1.25, cy - rHorizon * 1.48, KLEIN, 'left', 0.82);
 }
 
 /* ============================================================================
@@ -418,32 +449,41 @@ function drawCanvasTree(ctx, w, h, t) {
    05 · DESIGN CANVAS — Minimalist 1-Bit Specimen Frame & Spatial Crosshairs
    ============================================================================ */
 function drawDesignCanvasArt(ctx, w, h, t) {
-  const x0 = Math.round(w * 0.12);
-  const y0 = Math.round(h * 0.16);
-  const bw = Math.round(w * 0.76);
-  const bh = Math.round(h * 0.66);
+  // Pure borderless JetBrains Mono ASCII header & corner crop marks (zero solid box)
+  const x0 = Math.round(w * 0.10);
+  const y0 = Math.round(h * 0.14);
+  const bw = Math.round(w * 0.80);
+  const bh = Math.round(h * 0.70);
 
-  // Retro 1-bit pixel titlebar inside the artwork canvas (fairydust 00:05 echo)
-  ctx.fillStyle = INK;
-  ctx.fillRect(x0, y0, bw, 1);
-  ctx.fillRect(x0, y0 + 20, bw, 1);
-  ctx.fillRect(x0, y0, 1, 21);
-  ctx.fillRect(x0 + bw - 1, y0, 1, 21);
-
-  // Diagonal hatch strokes on left of header bar
-  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.font = `400 11px ${FONT_FAMILY}`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
-  ctx.fillText('//////  canvas.stage', x0 + 10, y0 + 10);
+  ctx.fillText('//////  canvas.stage', x0 + 6, y0 + 6);
 
-  // Three tiny 1-bit pixel squares on right of header bar
-  for (let i = 0; i < 3; i += 1) {
-    const bx = x0 + bw - 14 - i * 11;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bx + 0.5, y0 + 6.5, 7, 7);
+  const dotsStart = x0 + 162;
+  const dotsEnd = x0 + bw - 54;
+  ctx.fillStyle = MIST;
+  ctx.globalAlpha = 0.55;
+  for (let dx = dotsStart; dx < dotsEnd; dx += 8) {
+    ctx.fillText('·', dx, y0 + 6);
   }
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'right';
+  ctx.fillText('□ □ □', x0 + bw - 6, y0 + 6);
+  ctx.globalAlpha = 1;
+
+  // Pure ASCII corner crop marks framing the open spatial stage
+  ctx.font = `400 12px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = MIST;
+  ctx.globalAlpha = 0.65;
+  ctx.fillText('┌', x0 + 4, y0 + 28);
+  ctx.fillText('┐', x0 + bw - 4, y0 + 28);
+  ctx.fillText('└', x0 + 4, y0 + bh);
+  ctx.fillText('┘', x0 + bw - 4, y0 + bh);
+  ctx.globalAlpha = 1;
 
   // Sparse registration '+' crosshair matrix floating directly on open white space
   const cols = 6;
@@ -452,36 +492,42 @@ function drawDesignCanvasArt(ctx, w, h, t) {
     for (let c = 0; c < cols; c += 1) {
       const cx = x0 + (bw / (cols + 1)) * (c + 1);
       const cy = y0 + 36 + ((bh - 42) / (rows + 1)) * (r + 1);
-      drawCrosshair(ctx, cx, cy, 3, MIST, 0.36);
+      drawCrosshair(ctx, cx, cy, 3, MIST, 0.42);
     }
   }
 
-  // Bayer-dithered ghost marquee selection
-  const mx = Math.round(x0 + bw * 0.24);
-  const my = Math.round(y0 + 54);
-  const mw = Math.round(bw * 0.44);
+  // Bayer-dithered ghost marquee selection + ASCII corner/edge glyphs
+  const mx = Math.round(x0 + bw * 0.23);
+  const my = Math.round(y0 + 52);
+  const mw = Math.round(bw * 0.46);
   const mh = Math.round(bh * 0.48);
   ctx.fillStyle = KLEIN;
   ctx.globalAlpha = 0.24;
-  for (let y = my; y < my + mh; y += 4) {
-    for (let x = mx; x < mx + mw; x += 4) {
+  for (let y = my + 6; y < my + mh - 4; y += 4) {
+    for (let x = mx + 6; x < mx + mw - 4; x += 4) {
       if (bayer(Math.floor(x / 4), Math.floor(y / 4)) < 0.24) {
         ctx.fillRect(x, y, 2, 2);
       }
     }
   }
-  ctx.globalAlpha = 1;
-
-  // Dotted marquee outline
+  ctx.globalAlpha = 0.82;
+  ctx.font = `400 10.5px ${FONT_FAMILY}`;
   ctx.fillStyle = KLEIN;
-  for (let x = mx; x <= mx + mw; x += 6) {
-    ctx.fillRect(x, my, 3, 1);
-    ctx.fillRect(x, my + mh, 3, 1);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('┌', mx, my);
+  ctx.fillText('┐', mx + mw, my);
+  ctx.fillText('└', mx, my + mh);
+  ctx.fillText('┘', mx + mw, my + mh);
+  for (let x = mx + 12; x <= mx + mw - 12; x += 12) {
+    ctx.fillText('·', x, my);
+    ctx.fillText('·', x, my + mh);
   }
-  for (let y = my; y <= my + mh; y += 6) {
-    ctx.fillRect(mx, y, 1, 3);
-    ctx.fillRect(mx + mw, y, 1, 3);
+  for (let y = my + 12; y <= my + mh - 12; y += 12) {
+    ctx.fillText('┆', mx, y);
+    ctx.fillText('┆', mx + mw, y);
   }
+  ctx.globalAlpha = 1;
 
   // Spatial comment pins floating gently
   const pins = [
@@ -575,17 +621,21 @@ function drawMur(ctx, w, h, t) {
       }
     }
 
-    // Lower stacked declarative list rows
+    // Lower stacked declarative list rows with crisp ASCII UI tokens
     const rowTop = heroY + heroH + 14;
+    ctx.font = `400 10px ${FONT_FAMILY}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     for (let r = 0; r < 3; r += 1) {
       const ry = rowTop + r * 24;
       if (ry + 12 > y + devH - 14) break;
-      const barW = Math.round(innerW * (0.62 + 0.28 * Math.sin(r * 1.9 + t * 0.7 + d)));
+      const barW = Math.round(innerW * (0.52 + 0.24 * Math.sin(r * 1.9 + t * 0.7 + d)));
       ctx.fillStyle = r === 0 ? KLEIN : INK;
-      ctx.globalAlpha = r === 0 ? 0.78 : 0.32;
-      ctx.fillRect(x + padX, ry, barW, 2);
-      ctx.globalAlpha = 0.18;
-      ctx.fillRect(x + padX, ry + 7, Math.round(innerW * 0.48), 1);
+      ctx.globalAlpha = r === 0 ? 0.86 : 0.45;
+      ctx.fillText(r === 0 ? '◦' : '·', x + padX, ry + 1);
+      ctx.fillRect(x + padX + 12, ry, Math.max(8, barW - 12), 2);
+      ctx.globalAlpha = 0.28;
+      ctx.fillText('── · ──', x + padX + 12, ry + 9);
     }
     ctx.globalAlpha = 1;
 
@@ -711,6 +761,19 @@ function drawChatOnSteroids(ctx, w, h, t) {
     }
   }
 
+  // Crisp JetBrains Mono 4-point starlight core & axial density ticks
+  ctx.font = `400 13px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = KLEIN;
+  ctx.fillText('✦', Math.round(cx), Math.round(cy));
+  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.fillStyle = MIST;
+  ctx.fillText(':', Math.round(cx), Math.round(cy - starR * 0.92));
+  ctx.fillText(':', Math.round(cx), Math.round(cy + starR * 0.92));
+  ctx.fillText('·', Math.round(cx - starR * 0.95), Math.round(cy));
+  ctx.fillText('·', Math.round(cx + starR * 0.95), Math.round(cy));
+
   // Sparse tilted elliptical MCP orbits
   const orbits = [
     { rx: w * 0.34, ry: h * 0.16, tilt: -0.26, speed: 0.42, label: 'mcp', glyph: '○' },
@@ -796,26 +859,51 @@ function drawAudioMixing(ctx, w, h, t) {
       ctx.fillRect(x, cy + dy + 1, pxStep - 1, pxStep - 1);
     }
 
-    // Whisper orchid spark at very highest slowed-reverb crest
-    if (amp > h * 0.32 && x % 12 === 0) {
-      ctx.fillStyle = ORCHID;
-      ctx.globalAlpha = 0.82;
-      ctx.fillRect(x, cy - amp - 6, 2, 2);
-      ctx.fillRect(x, cy + amp + 5, 2, 2);
+    // Whisper orchid spark + crisp ASCII vertical impulse tips along the envelope
+    if (amp > h * 0.14 && x % 12 === 0) {
+      ctx.font = `400 10.5px ${FONT_FAMILY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = amp > h * 0.28 ? ORCHID : isCenterBlue ? KLEIN : INK;
+      ctx.globalAlpha = amp > h * 0.28 ? 0.86 : 0.62;
+      const tipCh = amp > h * 0.30 ? '*' : amp > h * 0.20 ? '│' : ':';
+      ctx.fillText(tipCh, x + 1, cy - amp - 8);
+      ctx.fillText(tipCh, x + 1, cy + amp + 9);
     }
   }
   ctx.globalAlpha = 1;
 
-  // Sparse pixel-checker clusters floating cleanly in corners (fairydust 00:05 motif)
+  // Outer ASCII tail echoes along centerline shoulders
+  ctx.font = `400 10.5px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = MIST;
+  ctx.globalAlpha = 0.68;
+  for (let i = 0; i < 4; i += 1) {
+    ctx.fillText(i % 2 === 0 ? '·' : ':', xStart - 10 - i * 10, cy);
+    ctx.fillText(i % 2 === 0 ? '·' : ':', xEnd + 10 + i * 10, cy);
+  }
+  ctx.globalAlpha = 1;
+
+  // Sparse hybrid ASCII/pixel checker clusters floating cleanly in corners (fairydust 00:05 motif)
   const drawChecker = (ox, oy, cols, rows, shift) => {
-    const s = 6;
+    const s = 8;
+    ctx.font = `400 10px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
         if ((r + c) % 2 !== 0) continue;
-        if (hash2(c + shift, r * 3 + shift) > 0.68) continue;
+        if (hash2(c + shift, r * 3 + shift) > 0.72) continue;
+        const gx = Math.round(ox + c * s);
+        const gy = Math.round(oy + r * s);
         ctx.fillStyle = (r === 1 && c === 1) ? KLEIN : INK;
-        ctx.globalAlpha = 0.72;
-        ctx.fillRect(Math.round(ox + c * s), Math.round(oy + r * s), s - 1, s - 1);
+        ctx.globalAlpha = 0.76;
+        if ((r + c + shift) % 4 === 0) {
+          ctx.fillText('+', gx + 2, gy + 2);
+        } else {
+          ctx.fillRect(gx, gy, 5, 5);
+        }
       }
     }
     ctx.globalAlpha = 1;
@@ -857,17 +945,24 @@ function drawSwapMeMaybe(ctx, w, h, t) {
     }
   }
 
-  // Sparse ASCII dots at outer perimeter
-  ctx.font = `400 10px ${FONT_FAMILY}`;
+  // Legible JetBrains Mono ASCII radial phase glyphs woven across vortex arms & perimeter
+  const vortexGlyphs = ['·', ':', '◦', '/', '×', '○'];
+  ctx.font = `400 10.5px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = MIST;
-  for (let i = 0; i < 16; i += 1) {
-    const a = (i / 16) * Math.PI * 2 + t * 0.08;
-    const px = Math.round(cx + Math.cos(a) * maxR * 1.08);
-    const py = Math.round(cy + Math.sin(a) * maxR * 1.08);
-    ctx.fillText(i % 2 === 0 ? '·' : ':', px, py);
+  for (let ring = 1; ring <= 3; ring += 1) {
+    const rad = maxR * (0.36 + ring * 0.25);
+    const count = 14 + ring * 6;
+    for (let i = 0; i < count; i += 1) {
+      const a = (i / count) * Math.PI * 2 + t * (0.14 - ring * 0.025);
+      const px = Math.round(cx + Math.cos(a) * rad);
+      const py = Math.round(cy + Math.sin(a) * rad);
+      ctx.fillStyle = ring === 1 ? KLEIN : ring === 2 ? INK : MIST;
+      ctx.globalAlpha = ring === 3 ? 0.68 : 0.72;
+      ctx.fillText(vortexGlyphs[(i + ring) % vortexGlyphs.length], px, py);
+    }
   }
+  ctx.globalAlpha = 1;
   drawCrosshair(ctx, cx, cy, 4, ORCHID, 0.85);
 }
 
@@ -985,13 +1080,39 @@ function drawHouruth(ctx, w, h, t) {
     }
   }
 
+  // Legible JetBrains Mono ASCII concentric wave glyphs woven along interference contours
+  const ringGlyphs = ['◦', '○', '·', ':', '×'];
+  ctx.font = `400 10.5px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const origins = [
+    { ox: c1x, oy: c1y, color: INK, phase: 0 },
+    { ox: c2x, oy: c2y, color: KLEIN, phase: 1.2 },
+  ];
+  for (const org of origins) {
+    for (let k = 1; k <= 3; k += 1) {
+      const rad = maxR * (0.36 + k * 0.25);
+      const count = 12 + k * 6;
+      for (let i = 0; i < count; i += 1) {
+        const a = (i / count) * Math.PI * 2 + t * 0.08 * (org.color === KLEIN ? -1 : 1);
+        const gx = org.ox + Math.cos(a) * rad;
+        const gy = org.oy + Math.sin(a) * rad;
+        if (gx < 18 || gx > w - 18 || gy < 18 || gy > h - 18) continue;
+        ctx.fillStyle = org.color;
+        ctx.globalAlpha = 0.56;
+        ctx.fillText(ringGlyphs[(i + k) % ringGlyphs.length], Math.round(gx), Math.round(gy));
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
   // Sparse supply-chain exposure vertices
   const vertices = [
     [0.24, 0.44], [0.36, 0.58], [0.50, 0.49], [0.64, 0.40], [0.76, 0.56],
   ];
   for (let i = 0; i < vertices.length; i += 1) {
     const [vx, vy] = vertices[i];
-    drawCrosshair(ctx, vx * w, vy * h, 5, i % 2 === 0 ? KLEIN : INK, 0.85);
+    drawCrosshair(ctx, vx * w, vy * h, 5, i % 2 === 0 ? KLEIN : INK, 0.88);
   }
 }
 
@@ -1149,7 +1270,14 @@ function drawMh1201(ctx, w, h, t) {
         const isDiag = Math.abs(ix - iy) <= 1;
         ctx.fillStyle = isDiag ? KLEIN : INK;
         ctx.globalAlpha = isDiag ? 0.85 : 0.48;
-        ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+        if ((ix + iy) % 4 === 0) {
+          ctx.font = `400 10px ${FONT_FAMILY}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isDiag ? '◦' : '·', Math.round(px), Math.round(py));
+        } else {
+          ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+        }
       }
     }
   }
@@ -1190,12 +1318,21 @@ function drawOrbitCore(ctx, w, h, t) {
   const ox = Math.round((w - gridPx) * 0.5);
   const oy = Math.round((h - gridPx) * 0.5);
 
-  // Delicate '+' schedule grid intersections (zero outer borders)
+  // Delicate '+' schedule grid intersections & subtle '·' slot coordinates (zero outer borders)
+  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   for (let r = 0; r <= n; r += 1) {
     for (let c = 0; c <= n; c += 1) {
-      drawCrosshair(ctx, ox + c * step, oy + r * step, 2, MIST, 0.34);
+      drawCrosshair(ctx, ox + c * step, oy + r * step, 2, MIST, 0.36);
+      if (r < n && c < n && (r + c) % 3 === 0) {
+        ctx.fillStyle = MIST;
+        ctx.globalAlpha = 0.42;
+        ctx.fillText('·', Math.round(ox + (c + 0.5) * step), Math.round(oy + (r + 0.5) * step));
+      }
     }
   }
+  ctx.globalAlpha = 1;
 
   // Smooth permutation between two clash-free diagonal schedules
   const permA = [0, 2, 4, 6, 1, 3, 5];
@@ -1276,6 +1413,15 @@ function drawOandaMcp(ctx, w, h, t) {
     const bodyH = Math.max(2, Math.abs(yClose - yOpen));
     ctx.fillRect(x - 1, bodyTop, 3, bodyH);
 
+    // Legible JetBrains Mono microstructure tape glyphs woven on alternating bars
+    if (i % 3 === 0) {
+      ctx.font = `400 10.5px ${FONT_FAMILY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const ch = crossedAlert ? '┼' : yClose < yOpen ? '├' : '┤';
+      ctx.fillText(ch, x, Math.round((yOpen + yClose) * 0.5));
+    }
+
     if (i === bars - 1) {
       lastX = x;
       lastY = yClose;
@@ -1339,29 +1485,55 @@ function drawHearthside(ctx, w, h, t) {
   }
   ctx.globalAlpha = 1;
 
-  // Quiet horizontal horizon line
+  // Crisp JetBrains Mono starlight core & axial cusp ticks around Bayer star
+  ctx.font = `400 12px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = KLEIN;
+  ctx.globalAlpha = 0.92;
+  ctx.fillText('✦', Math.round(cx), Math.round(starY));
+  ctx.font = `400 10.5px ${FONT_FAMILY}`;
+  ctx.fillStyle = MIST;
+  ctx.globalAlpha = 0.72;
+  ctx.fillText('·', Math.round(cx), Math.round(starY - starR * 1.15));
+  ctx.fillText('·', Math.round(cx - starR * 1.18), Math.round(starY));
+  ctx.fillText('·', Math.round(cx + starR * 1.18), Math.round(starY));
+  ctx.globalAlpha = 1;
+
+  // Quiet horizontal horizon line + subtle ASCII horizon ticks
   ctx.fillStyle = INK;
   ctx.globalAlpha = 0.24;
   ctx.fillRect(Math.round(w * 0.10), horizonY, Math.round(w * 0.80), 1);
   ctx.globalAlpha = 1;
 
-  // Shimmering horizontal ASCII & pixel water reflections rippling downward
-  ctx.font = `400 10px ${FONT_FAMILY}`;
+  // Shimmering hybrid ASCII & pixel water reflections (~ ─ = - ·) rippling downward
+  const waterPatterns = [
+    '~ ─ = ─ ~',
+    '─ · = · ─',
+    '-  ~  -',
+    '· - · - ·',
+    '~  ·  ~',
+    '·   -   ·',
+  ];
+  ctx.font = `400 11px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let row = 0; row < 12; row += 1) {
-    const ry = horizonY + 8 + row * 9;
-    if (ry > h - 10) break;
-    const spread = (1 - row / 14) * starR * 0.88 + 14;
-    const sway = Math.sin(t * 1.4 + row * 0.85) * (3 + row * 0.6);
-    const segW = Math.max(6, Math.round(spread * (0.45 + 0.35 * Math.sin(t * 1.8 + row * 1.3))));
-    ctx.fillStyle = row < 7 ? KLEIN : INK;
-    ctx.globalAlpha = (1 - row / 13) * 0.78;
-    ctx.fillRect(Math.round(cx + sway - segW * 0.5), ry, segW, 2);
+  for (let row = 0; row < 11; row += 1) {
+    const ry = horizonY + 10 + row * 10;
+    if (ry > h - 8) break;
+    const spread = (1 - row / 13) * starR * 0.82 + 12;
+    const sway = Math.sin(t * 1.4 + row * 0.85) * (3 + row * 0.55);
+    const segW = Math.max(6, Math.round(spread * (0.42 + 0.34 * Math.sin(t * 1.8 + row * 1.3))));
 
-    if (row % 2 === 1) {
-      ctx.fillStyle = MIST;
-      ctx.fillText('─  ·  ─', Math.round(cx - sway * 0.7), ry + 4);
+    if (row % 2 === 0) {
+      ctx.fillStyle = row < 6 ? KLEIN : INK;
+      ctx.globalAlpha = (1 - row / 12) * 0.82;
+      ctx.fillRect(Math.round(cx + sway - segW * 0.5), ry, segW, 2);
+    } else {
+      ctx.fillStyle = row < 7 ? KLEIN : INK;
+      ctx.globalAlpha = (1 - row / 12) * 0.84;
+      const pat = waterPatterns[Math.floor(row / 2) % waterPatterns.length];
+      ctx.fillText(pat, Math.round(cx - sway * 0.65), ry);
     }
   }
   ctx.globalAlpha = 1;

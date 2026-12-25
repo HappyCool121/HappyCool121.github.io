@@ -78,7 +78,7 @@ function cellHash(ix, iy) {
  * Pure frame renderer usable both in the live Hero and in OG card generation.
  */
 export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
-  const gridN = opts.gridN || 41;
+  const gridN = opts.gridN || 37;
   const yaw = typeof opts.yaw === 'number' ? opts.yaw : (96 * Math.PI) / 180;
   const tilt = typeof opts.tilt === 'number' ? opts.tilt : (18 * Math.PI) / 180;
   const sparkleHeat = opts.sparkleHeat || null;
@@ -149,12 +149,12 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
       if (land >= 0.25) {
         landCount += 1;
         const landStrength = Math.min(1, (land - 0.20) / 0.72);
-        const outerR = cellStep * (0.21 + 0.165 * limb * landStrength);
-        const lw = Math.max(0.95, cellStep * (0.115 + 0.055 * limb));
-        const strokeR = Math.max(0.85, outerR - lw * 0.5);
+        const outerR = cellStep * (0.24 + 0.175 * limb * landStrength);
+        const lw = Math.max(1.2, cellStep * (0.145 + 0.068 * limb));
+        const strokeR = Math.max(0.95, outerR - lw * 0.5);
         const alpha = Math.min(
           1,
-          (0.42 + 0.58 * landStrength * Math.pow(nz, 0.35)) + heat * 0.24,
+          (0.50 + 0.50 * landStrength * Math.pow(nz, 0.30)) + heat * 0.24,
         );
 
         ctx.beginPath();
@@ -164,8 +164,8 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
         ctx.stroke();
       } else {
         oceanCount += 1;
-        const dotR = cellStep * (0.058 + 0.075 * limb + heat * 0.065);
-        const alpha = Math.min(1, 0.14 + 0.30 * limb + heat * 0.55);
+        const dotR = cellStep * (0.075 + 0.085 * limb + heat * 0.065);
+        const alpha = Math.min(1, 0.22 + 0.34 * limb + heat * 0.55);
 
         ctx.beginPath();
         ctx.arc(px, py, dotR, 0, Math.PI * 2);
@@ -183,7 +183,7 @@ export function mountMonochromeGlobe(canvas) {
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return null;
 
-  const gridN = 41;
+  const gridN = 37;
   const totalCells = gridN * gridN;
   const sparkleHeat = new Float32Array(totalCells);
   const sparkleColorIdx = new Uint8Array(totalCells);

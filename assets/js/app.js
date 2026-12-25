@@ -47,8 +47,6 @@ function renderProjectPages() {
   const gallery = document.getElementById('projects');
   if (!gallery) return;
 
-  const total = String(PROJECTS.length).padStart(2, '0');
-
   gallery.innerHTML = PROJECTS.map((p) => {
     const linksHtml = p.links.length
       ? p.links
@@ -64,7 +62,7 @@ function renderProjectPages() {
     return `<section class="project-page layout-${escapeHtml(p.layout)}" id="project-${escapeHtml(p.id)}" data-project-id="${escapeHtml(p.id)}" data-project-index="${escapeHtml(p.index)}" aria-labelledby="title-${escapeHtml(p.id)}">
       <div class="project-inner">
         <div class="project-coord">
-          <span>${escapeHtml(p.index)} / ${total}</span>
+          <span>${escapeHtml(p.index)}</span>
           <span class="project-coord-plus" aria-hidden="true">+</span>
         </div>
 
@@ -94,25 +92,34 @@ function initCornerCoordinate() {
   const coordEl = document.getElementById('corner-coord');
   const indexEl = document.getElementById('corner-index');
   const heroEl = document.getElementById('hero');
+  const colophonEl = document.getElementById('colophon');
   if (!coordEl || !indexEl || !heroEl) return;
 
   const total = String(PROJECTS.length).padStart(2, '0');
   let heroVisible = true;
+  let colophonVisible = false;
   let activeIndex = '01';
 
   const sync = () => {
-    coordEl.classList.toggle('is-visible', !heroVisible);
+    coordEl.classList.toggle('is-visible', !heroVisible && !colophonVisible);
     indexEl.textContent = `${activeIndex} / ${total}`;
   };
 
-  const heroObserver = new IntersectionObserver(
+  const boundaryObserver = new IntersectionObserver(
     (entries) => {
-      heroVisible = entries.some((entry) => entry.isIntersecting);
+      for (const entry of entries) {
+        if (entry.target === heroEl) {
+          heroVisible = entry.isIntersecting;
+        } else if (entry.target === colophonEl) {
+          colophonVisible = entry.isIntersecting;
+        }
+      }
       sync();
     },
-    { threshold: 0.25 },
+    { threshold: 0.2 },
   );
-  heroObserver.observe(heroEl);
+  boundaryObserver.observe(heroEl);
+  if (colophonEl) boundaryObserver.observe(colophonEl);
 
   const pageObserver = new IntersectionObserver(
     (entries) => {

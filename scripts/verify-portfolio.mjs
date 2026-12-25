@@ -612,21 +612,35 @@ async function runBrowserChecks(baseUrl) {
       await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
     }
 
-    // Scroll to Closing Colophon + Verify Offscreen WebGL2 Pause & Corner Coordinate
+    // Verify corner coordinate visible on project spread & single non-duplicate page index
+    const midPageState = await page.evaluate(() => ({
+      cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
+      cornerText: document.getElementById('corner-index')?.textContent?.trim(),
+      pageCoordText: document.querySelector('#project-hearthside .project-coord')?.textContent?.replace(/\s+/g, ' ').trim(),
+    }));
+
+    // Scroll to Full-Viewport Closing Colophon + Verify Offscreen WebGL2 Pause & Corner Coordinate Hidden
     await page.locator('#colophon').scrollIntoViewIfNeeded();
     await page.waitForTimeout(320);
-    const colophonState = await page.evaluate(() => ({
-      fluted: window.__flutedGlassState,
-      globe: window.__monochromeGlobeState,
-      cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
-    }));
+    const colophonState = await page.evaluate(() => {
+      const colophonRect = document.getElementById('colophon')?.getBoundingClientRect();
+      return {
+        fluted: window.__flutedGlassState,
+        globe: window.__monochromeGlobeState,
+        cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
+        colophonFullVh: Boolean(colophonRect && colophonRect.height >= window.innerHeight * 0.95),
+      };
+    });
     assertCheck(
-      'Offscreen auto-pause (WebGL2 & Globe pause cleanly when Hero is offscreen)',
+      'Offscreen auto-pause, full-viewport colophon isolation & non-duplicate corner coordinate',
       (colophonState.fluted?.activeContexts ?? 0) <= 1 &&
         colophonState.fluted?.paused === true &&
         colophonState.globe?.paused === true &&
-        colophonState.cornerVisible === true,
-      `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, cornerVisible=${colophonState.cornerVisible}`,
+        colophonState.colophonFullVh === true &&
+        colophonState.cornerVisible === false &&
+        midPageState.cornerVisible === true &&
+        midPageState.pageCoordText === '18 +',
+      `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, colophonFullVh=${colophonState.colophonFullVh}, cornerAtProject=${midPageState.cornerVisible}, cornerAtColophon=${colophonState.cornerVisible}, pageCoord="${midPageState.pageCoordText}"`,
     );
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-colophon.png') });
     await desktopCtx.close();

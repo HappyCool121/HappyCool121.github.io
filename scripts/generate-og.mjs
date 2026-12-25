@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Generates a crisp 1200x630 Open Graph preview card (assets/img/og-card.png)
- * matching the ultra-minimalist v2 portfolio aesthetic:
- * pure #FFFFFF studio ground, plain quiet daylight fluted glass crown,
- * 100% JetBrains Mono "I like to build" typography, and the Monochrome
- * Dot- & Ring-Matrix 3D Earth Globe rendered from the real 240x120 landmask.
+ * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
+ * mirroring the Hero's strict minimalism:
+ * plain daylight fluted glass crown, "I like to build" in JetBrains Mono,
+ * bolder 37-grid Monochrome Dot- & Ring-Matrix 3D Earth Globe,
+ * and subtle bottom colophon "imari · happycool121.github.io".
  */
 
 import path from 'node:path';
@@ -73,37 +73,17 @@ const OG_HTML = `<!doctype html>
   .stage {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 420px;
+    grid-template-columns: 1fr 410px;
     align-items: center;
-    padding: 0 92px 24px 96px;
-    gap: 48px;
-  }
-  .copy {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-  .coord {
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    color: #8a93a4;
-  }
-  .coord span {
-    color: #2233ff;
-    margin-left: 10px;
+    padding: 0 96px 12px 104px;
+    gap: 56px;
   }
   h1 {
-    font-size: 46px;
+    font-size: 48px;
     font-weight: 400;
     letter-spacing: -0.03em;
     line-height: 1.15;
     color: #0f141e;
-  }
-  .sub {
-    font-size: 15px;
-    line-height: 1.75;
-    color: #4a5260;
-    max-width: 34ch;
   }
   .globe-wrap {
     display: flex;
@@ -116,12 +96,12 @@ const OG_HTML = `<!doctype html>
     display: block;
   }
   .footer-line {
-    padding: 0 96px 34px 96px;
+    padding: 0 104px 36px 104px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 13px;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     color: #8a93a4;
   }
   .footer-line .url {
@@ -132,18 +112,14 @@ const OG_HTML = `<!doctype html>
 <body>
   <div class="fluted-crown"></div>
   <div class="stage">
-    <div class="copy">
-      <div class="coord">imari · @happycool121<span>+</span></div>
-      <h1>I like to build</h1>
-      <p class="sub">optical shaders, metal-cpp geodesics, spatial ai canvases, swiftui products &amp; systems.</p>
-    </div>
+    <h1>I like to build</h1>
     <div class="globe-wrap">
       <canvas id="og-globe" width="752" height="752"></canvas>
     </div>
   </div>
   <div class="footer-line">
-    <span>01 slarp · 02 fluted glass · 03 iris · 04 canvas · 07 adrouter</span>
-    <span class="url">happycool121.github.io</span>
+    <span>imari · <span class="url">happycool121.github.io</span></span>
+    <span>+</span>
   </div>
 </body>
 </html>`;
@@ -167,7 +143,7 @@ try {
 
     const MASK_W = 240;
     const MASK_H = 120;
-    const gridN = 41;
+    const gridN = 37;
     const pad = size * 0.032;
     const usable = size - pad * 2;
     const cellStep = usable / (gridN - 1);
@@ -194,10 +170,10 @@ try {
     };
 
     const sparkles = new Map([
-      ['21,16', [34, 51, 255]],
-      ['22,17', [14, 165, 233]],
-      ['20,17', [236, 72, 153]],
-      ['23,16', [245, 158, 11]],
+      ['19,15', [34, 51, 255]],
+      ['20,16', [14, 165, 233]],
+      ['18,16', [236, 72, 153]],
+      ['21,15', [245, 158, 11]],
     ]);
 
     for (let iy = 0; iy < gridN; iy += 1) {
@@ -224,18 +200,18 @@ try {
 
         if (land >= 0.25) {
           const landStrength = Math.min(1, (land - 0.20) / 0.72);
-          const outerR = cellStep * (0.21 + 0.165 * limb * landStrength);
-          const lw = Math.max(0.95, cellStep * (0.115 + 0.055 * limb));
-          const strokeR = Math.max(0.85, outerR - lw * 0.5);
-          const alpha = Math.min(1, 0.42 + 0.58 * landStrength * Math.pow(nz, 0.35));
+          const outerR = cellStep * (0.24 + 0.175 * limb * landStrength);
+          const lw = Math.max(1.2, cellStep * (0.145 + 0.068 * limb));
+          const strokeR = Math.max(0.95, outerR - lw * 0.5);
+          const alpha = Math.min(1, 0.50 + 0.50 * landStrength * Math.pow(nz, 0.30));
           ctx.beginPath();
           ctx.arc(px, py, strokeR, 0, Math.PI * 2);
           ctx.lineWidth = lw;
           ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
           ctx.stroke();
         } else {
-          const dotR = cellStep * (0.058 + 0.075 * limb);
-          const alpha = 0.14 + 0.30 * limb;
+          const dotR = cellStep * (0.075 + 0.085 * limb);
+          const alpha = 0.22 + 0.34 * limb;
           ctx.beginPath();
           ctx.arc(px, py, dotR, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
@@ -246,7 +222,7 @@ try {
   }, mask);
 
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated minimalist OG card: ${OUT_PATH}`);
+  console.log(`Generated ultra-minimalist OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
 }

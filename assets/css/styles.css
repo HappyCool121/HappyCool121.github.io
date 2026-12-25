@@ -505,7 +505,7 @@ button:focus-visible {
    MINIMALIST CLOSING COLOPHON (PURE #FFFFFF, GENEROUS WHITESPACE)
    ============================================================================ */
 .colophon {
-  min-height: 45svh;
+  min-height: 100svh;
   width: 100%;
   background: var(--bg);
   padding: clamp(64px, 10vh, 120px) clamp(24px, 7vw, 120px);
