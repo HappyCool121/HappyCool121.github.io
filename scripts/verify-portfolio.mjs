@@ -1,23 +1,29 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (minimalist-v2)
  *
  * Verifies:
- *  1. Privacy Gate (0 leaks of blocklisted private repo names via SHA-256 token scan,
- *     0 private org opencode links while allowing public HappyCool121/adrouter-opencode,
- *     0 personal emails, 0 local home paths, 0 Slarp forbidden AI vendor mentions).
- *  2. 30/30 Public Repository Completeness Gate (all 28 HappyCool121 public repos
- *     excluding HappyCool121.github.io + both public adrouter org repos linked).
- *  3. Flat-Solid Versine UI Gate (0px borders, no left accent bars, no outlines,
- *     background-image: none on pills, tabs, cards, zone tags, and lineage nodes).
- *  4. Zero console errors, zero page errors, zero HTTP >= 400 responses, zero broken
- *     images, zero dead "#" links, and 0px horizontal overflow across 1440/1024/768/390/320.
- *  5. Single-Lease WebGL2 Invariant (<= 1 active WebGL2 context, offscreen pause,
- *     prefers-reduced-motion pause, plus 2D IMARI cherry-blossom & AdRouter ASCII canvases).
- *  6. Interactive flows (fluted presets, geometry toggle, Workshop Map centered fit scale
- *     and node inspection, Project Index pill filter + search, Slarp tabs, Canvas SVG forks,
- *     MUR toggle, AdRouter toggle).
- *  7. Visual QA PNG screenshots saved to an untracked output directory.
+ *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
+ *     0 private org adrouter-opencode links while allowing public HappyCool121/adrouter-opencode,
+ *     0 personal emails, 0 local home paths, 0 Slarp AI vendor disclosures + canonical
+ *     Heard / Read / Saw & Ask Slarpy copy.
+ *  2. 30/30 Public Repository Completeness Gate: all 28 HappyCool121 public repos
+ *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
+ *     projects.js and rendered DOM anchors.
+ *  3. Hero Minimalism Gate: 0 <nav> / navbar elements, 0 outer frame rails, 0 fluted-glass
+ *     preset buttons/descriptions/sliders, <h1> text === "I like to build", Monochrome Globe
+ *     renders non-blank ink pixels with land + ocean cells, and horizontal scrolling ticker
+ *     links cleanly to all 18 project pages.
+ *  4. Typography Gate: computed font-family across body, h1, .project-page h2, ticker links,
+ *     project copy, and colophon starts with JetBrains Mono.
+ *  5. One-Page-One-Project Gate: all 18 .project-page sections have height >= 0.95 * viewportHeight
+ *     and each renders a non-blank bespoke ASCII/Bayer artwork canvas.
+ *  6. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
+ *     box-shadow: none, and background-image: none on interactive links, buttons, and UI chrome.
+ *  7. Zero console errors, zero page errors, zero HTTP >= 400 responses, <= 1 active WebGL2
+ *     context, offscreen WebGL2 pause, prefers-reduced-motion pause, and 0px horizontal
+ *     overflow across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
+ *  8. Captures desktop (1440x900) and mobile (390x844) QA screenshots into an untracked folder.
  */
 
 import crypto from 'node:crypto';
@@ -36,10 +42,10 @@ const ssArgIdx = args.indexOf('--screenshots-dir');
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
-    : path.join(os.tmpdir(), 'happycool121-portfolio-qa');
+    : path.join(os.tmpdir(), 'happycool121-minimalist-v2-qa');
 
 // SHA-256 hashes of normalized lowercase blocklisted private repository slugs
-// (stored hashed so zero blocklisted names appear anywhere in tracked repository files)
+// (stored hashed ONLY so zero blocklisted names appear anywhere in tracked repository files)
 const BLOCKLIST_HASHES = new Set([
   '66bcd44be046fd1aa51df4bebaa036ca46bd3f7a2766650d7f9aa33731021512',
   '41f59f9e769b9ed2ad305fd77854a1b24c2657eee23eb40276594805592fe400',
@@ -163,7 +169,6 @@ function runStaticGates() {
   const emailLeaks = [];
   const homePathLeaks = [];
   const homeNeedle = ['/', 'U', 's', 'e', 'r', 's', '/'].join('');
-  // Private org slug forbidden while public HappyCool121/adrouter-opencode is allowed
   const forbiddenOrgSlug = ['adrouter', '/', 'adrouter-opencode'].join('');
 
   const workflowsDir = path.join(ROOT, '.github', 'workflows');
@@ -202,7 +207,6 @@ function runStaticGates() {
       emailLeaks.push(`${rel}: ${em}`);
     }
 
-    // Blocklist slug token scan across every identifier
     const tokens = text.match(/[a-zA-Z0-9_-]{5,}/g) || [];
     for (const tok of tokens) {
       const lower = tok.toLowerCase();
@@ -221,11 +225,10 @@ function runStaticGates() {
   assertCheck('Privacy gate: 0 personal email leaks', emailLeaks.length === 0, emailLeaks.join('; '));
   assertCheck('Privacy gate: 0 local filesystem home paths', homePathLeaks.length === 0, homePathLeaks.join('; '));
 
-  // Verify 30/30 public repo completeness inside assets/data/projects.js
   const projectsSrc = fs.readFileSync(path.join(ROOT, 'assets', 'data', 'projects.js'), 'utf8');
   const missingPublic = EXPECTED_PUBLIC_REPOS.filter((url) => !projectsSrc.includes(url));
   assertCheck(
-    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} public repos linked in projects.js`,
+    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} public repos in projects.js`,
     missingPublic.length === 0,
     missingPublic.length ? `Missing: ${missingPublic.join(', ')}` : 'All 28 HappyCool121 + 2 adrouter public repos linked',
   );
@@ -320,6 +323,9 @@ async function runBrowserChecks(baseUrl) {
       });
 
       await page.goto(baseUrl, { waitUntil: 'networkidle' });
+      await page.evaluate(async () => {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      });
       await page.waitForTimeout(350);
 
       const metrics = await page.evaluate(() => {
@@ -328,15 +334,7 @@ async function runBrowserChecks(baseUrl) {
         const brokenImgs = Array.from(document.querySelectorAll('img')).filter(
           (img) => !img.complete || img.naturalWidth === 0,
         ).length;
-        const flutedRect = document.getElementById('hero-fluted-stage')?.getBoundingClientRect();
-        const telemetryRect = document.querySelector('.telemetry-strip')?.getBoundingClientRect();
-        return {
-          overflowX,
-          deadHashes,
-          brokenImgs,
-          flutedTop: flutedRect ? Math.round(flutedRect.top) : 9999,
-          telemetryTop: telemetryRect ? Math.round(telemetryRect.top) : 0,
-        };
+        return { overflowX, deadHashes, brokenImgs };
       });
 
       assertCheck(
@@ -351,22 +349,22 @@ async function runBrowserChecks(baseUrl) {
       );
 
       if (bp.width === 390) {
-        assertCheck(
-          'Mobile 390x844 Hero places live Fluted Glass above domain summary cards',
-          metrics.flutedTop < metrics.telemetryTop && metrics.flutedTop < 780,
-          `flutedTop=${metrics.flutedTop}px, telemetryTop=${metrics.telemetryTop}px`,
-        );
-
         await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero.png') });
-        await page.locator('#flagships article.is-reversed').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(200);
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-flagships.png') });
-        await page.locator('#workshop-map').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(200);
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-workshop-map.png') });
-        await page.locator('.site-footer').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(200);
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-footer.png') });
+
+        const mobileShots = [
+          ['#project-slarp', 'mobile-390-p01-slarp.png'],
+          ['#project-iris', 'mobile-390-p03-iris.png'],
+          ['#project-adrouter', 'mobile-390-p07-adrouter.png'],
+          ['#project-audio-mixing', 'mobile-390-p09-audio-mixing.png'],
+          ['#project-houruth', 'mobile-390-p12-houruth.png'],
+          ['#project-hearthside', 'mobile-390-p18-hearthside.png'],
+          ['#colophon', 'mobile-390-colophon.png'],
+        ];
+        for (const [sel, file] of mobileShots) {
+          await page.locator(sel).scrollIntoViewIfNeeded();
+          await page.waitForTimeout(220);
+          await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
+        }
       }
 
       await context.close();
@@ -376,24 +374,166 @@ async function runBrowserChecks(baseUrl) {
     const desktopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await desktopCtx.newPage();
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(400);
+    await page.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    });
+    await page.waitForTimeout(450);
 
-    // Flat-Solid Versine UI Gate
+    // 1. Hero Minimalism Gate
+    const heroAudit = await page.evaluate(() => {
+      const navCount = document.querySelectorAll('nav, header').length;
+      const railCount = document.querySelectorAll('.frame-rail, .page-frame').length;
+      const flutedStage = document.getElementById('hero-fluted-stage');
+      const flutedControls = flutedStage
+        ? flutedStage.querySelectorAll('button, input, select, p, span, a, label').length
+        : -1;
+      const flutedText = flutedStage ? flutedStage.textContent.trim() : 'MISSING';
+      const h1Text = document.querySelector('h1')?.textContent?.trim() || '';
+      const heroParagraphs = document.querySelectorAll('.hero p, .hero button').length;
+
+      // Sample globe canvas pixels to confirm non-blank monochrome ink rendering
+      const globe = document.getElementById('hero-globe-canvas');
+      let globeInkPixels = 0;
+      if (globe && globe.width > 0 && globe.height > 0) {
+        const ctx = globe.getContext('2d');
+        const data = ctx.getImageData(0, 0, globe.width, globe.height).data;
+        for (let i = 3; i < data.length; i += 16) {
+          if (data[i] > 20) globeInkPixels += 1;
+        }
+      }
+
+      // Check ticker clickable project links (non-duplicate group)
+      const tickerHrefs = Array.from(
+        document.querySelectorAll('#project-ticker-track .ticker-group:not([aria-hidden="true"]) a.ticker-link'),
+      ).map((a) => a.getAttribute('href'));
+      const uniqueTargets = new Set(tickerHrefs.filter((h) => h && h.startsWith('#project-')));
+      const allTargetsExist = Array.from(uniqueTargets).every((h) => Boolean(document.querySelector(h)));
+
+      return {
+        navCount,
+        railCount,
+        flutedControls,
+        flutedText,
+        h1Text,
+        heroParagraphs,
+        globeInkPixels,
+        globeState: window.__monochromeGlobeState,
+        tickerLinkCount: uniqueTargets.size,
+        allTargetsExist,
+      };
+    });
+
+    assertCheck(
+      'Hero Minimalism Gate (0 navbar/rails, plain fluted glass, "I like to build", non-blank globe, 18 ticker anchors)',
+      heroAudit.navCount === 0 &&
+        heroAudit.railCount === 0 &&
+        heroAudit.flutedControls === 0 &&
+        heroAudit.flutedText === '' &&
+        heroAudit.h1Text === 'I like to build' &&
+        heroAudit.heroParagraphs === 0 &&
+        heroAudit.globeInkPixels > 100 &&
+        (heroAudit.globeState?.landCells ?? 0) > 150 &&
+        (heroAudit.globeState?.oceanCells ?? 0) > 200 &&
+        heroAudit.tickerLinkCount === 18 &&
+        heroAudit.allTargetsExist,
+      `nav=${heroAudit.navCount}, rails=${heroAudit.railCount}, flutedCtrls=${heroAudit.flutedControls}, h1="${heroAudit.h1Text}", globeInk=${heroAudit.globeInkPixels}, land=${heroAudit.globeState?.landCells}, ocean=${heroAudit.globeState?.oceanCells}, tickerLinks=${heroAudit.tickerLinkCount}`,
+    );
+
+    // 2. Typography Gate (100% JetBrains Mono)
+    const fontAudit = await page.evaluate(() => {
+      const selectors = [
+        'body',
+        'h1',
+        '.ticker-link',
+        '.project-page h2',
+        '.project-essence',
+        '.project-meta',
+        '.project-link',
+        '.colophon',
+      ];
+      const results = [];
+      for (const sel of selectors) {
+        const el = document.querySelector(sel);
+        const ff = el ? getComputedStyle(el).fontFamily : 'MISSING';
+        const ok = /^["']?JetBrains Mono["']?/i.test(ff.trim());
+        results.push({ sel, ff, ok });
+      }
+      const loaded = Array.from(document.fonts || []).some(
+        (f) => /JetBrains Mono/i.test(f.family) && f.status === 'loaded',
+      );
+      return { results, loaded };
+    });
+
+    assertCheck(
+      'Typography Gate (JetBrains Mono computed across all key elements)',
+      fontAudit.results.every((r) => r.ok),
+      `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.results.length}, body="${fontAudit.results[0]?.ff}"`,
+    );
+
+    // 3. One-Page-One-Project Gate + 30/30 Live Rendered Public Repo Links
+    const projectGate = await page.evaluate((expectedRepos) => {
+      const vh = window.innerHeight;
+      const pages = Array.from(document.querySelectorAll('.project-page'));
+      const shortPages = [];
+      const blankCanvases = [];
+
+      for (const sec of pages) {
+        const rect = sec.getBoundingClientRect();
+        if (rect.height < vh * 0.95) {
+          shortPages.push(`${sec.id}:${Math.round(rect.height)}px`);
+        }
+        const canvas = sec.querySelector('canvas[data-artwork]');
+        let inkPixels = 0;
+        if (canvas && canvas.width > 0 && canvas.height > 0) {
+          const ctx = canvas.getContext('2d');
+          const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          for (let i = 3; i < data.length; i += 24) {
+            if (data[i] > 16) inkPixels += 1;
+          }
+        }
+        if (inkPixels < 25) {
+          blankCanvases.push(`${sec.id}(ink=${inkPixels})`);
+        }
+      }
+
+      const renderedHrefs = new Set(Array.from(document.querySelectorAll('a[href]')).map((a) => a.href));
+      const missingRendered = expectedRepos.filter((url) => !renderedHrefs.has(url));
+
+      return {
+        pageCount: pages.length,
+        shortPages,
+        blankCanvases,
+        missingRendered,
+      };
+    }, EXPECTED_PUBLIC_REPOS);
+
+    assertCheck(
+      'One-Page-One-Project Gate (18 full-viewport spreads + 18 non-blank bespoke artworks)',
+      projectGate.pageCount === 18 &&
+        projectGate.shortPages.length === 0 &&
+        projectGate.blankCanvases.length === 0,
+      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.join(',') || '0'}`,
+    );
+
+    assertCheck(
+      'Rendered DOM 30/30 Public GitHub Repo Links Gate',
+      projectGate.missingRendered.length === 0,
+      projectGate.missingRendered.length
+        ? `Missing in DOM: ${projectGate.missingRendered.join(', ')}`
+        : '30/30 public repos clickable in rendered pages',
+    );
+
+    // 4. Flat-Solid Versine UI Gate
     const versineAudit = await page.evaluate(() => {
       const selectors = [
-        '.versine-pill',
-        '.versine-chip',
-        '.project-card',
-        '.flagship-card',
-        '.telemetry-card',
-        '.inspector-panel',
-        '.lineage-node',
-        '.lineage-zone-tag',
-        '.canvas-node-btn',
-        '.mur-card',
-        '.adrouter-card',
-        '.glass-dock',
-        '.index-search-input',
+        '.ticker-link',
+        '.project-link',
+        '.colophon a',
+        '.colophon-top-btn',
+        '.corner-coord',
+        '.corner-top-link',
+        '.project-page',
+        '.project-info',
       ];
       const violations = [];
       let checked = 0;
@@ -408,197 +548,113 @@ async function runBrowserChecks(baseUrl) {
             cs.borderBottomWidth !== '0px' ||
             cs.borderLeftWidth !== '0px';
           const outlineFail = cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px';
+          const shadowFail = cs.boxShadow !== 'none';
           const bgGradFail = cs.backgroundImage !== 'none';
-          if (borderFail || outlineFail || bgGradFail) {
+          if (borderFail || outlineFail || shadowFail || bgGradFail) {
             violations.push(
-              `${sel} (${el.textContent?.trim().slice(0, 24)}): border=${cs.borderLeftWidth}, outline=${cs.outlineStyle}, bgImg=${cs.backgroundImage}`,
+              `${sel}: border=${cs.borderLeftWidth}, outline=${cs.outlineStyle}, shadow=${cs.boxShadow}, bgImg=${cs.backgroundImage}`,
             );
           }
         }
       }
-      const activePill = document.querySelector('.versine-pill.is-active');
-      const activeStyle = activePill ? getComputedStyle(activePill) : null;
-      const activeFillOk =
-        activeStyle &&
-        activeStyle.backgroundColor === 'rgb(46, 91, 255)' &&
-        activeStyle.color === 'rgb(255, 255, 255)';
-      return { checked, violations, activeFillOk };
+      return { checked, violations };
     });
 
     assertCheck(
-      'Flat-Solid Versine UI Gate (0px border/outline, flat solid fills)',
-      versineAudit.violations.length === 0 && versineAudit.activeFillOk,
-      `checked ${versineAudit.checked} elements, violations=${versineAudit.violations.length}`,
+      'Flat-Solid Versine UI Gate (0px borders, 0 outlines, 0 box-shadows, background-image: none)',
+      versineAudit.violations.length === 0,
+      `checked ${versineAudit.checked} elements, violations=${versineAudit.violations.length}${versineAudit.violations.length ? ' -> ' + versineAudit.violations[0] : ''}`,
     );
 
-    // Slarp copy guardrail check
+    // 5. Slarp copy guardrails
     const slarpAudit = await page.evaluate((vendors) => {
-      const flagshipSlarp = document.querySelector('#flagships article')?.textContent?.toLowerCase() || '';
-      const indexSlarp =
-        document.querySelector('[data-project-id="slarp"]')?.textContent?.toLowerCase() || '';
-      const combined = `${flagshipSlarp} ${indexSlarp}`;
-      const hits = vendors.filter((v) => combined.includes(v));
-      const hasCanonical =
-        combined.includes('heard / read / saw') && combined.includes('ask slarpy');
+      const txt = document.getElementById('project-slarp')?.textContent?.toLowerCase() || '';
+      const hits = vendors.filter((v) => txt.includes(v));
+      const hasCanonical = txt.includes('heard / read / saw') && txt.includes('ask slarpy');
       return { hits, hasCanonical };
     }, SLARP_FORBIDDEN_VENDORS);
 
     assertCheck(
-      'Slarp copy guardrails (0 AI vendors, canonical Heard / Read / Saw & Ask Slarpy)',
+      'Slarp copy guardrails (0 AI vendor leaks, canonical Heard / Read / Saw & Ask Slarpy)',
       slarpAudit.hits.length === 0 && slarpAudit.hasCanonical,
       slarpAudit.hits.length ? `Forbidden vendors: ${slarpAudit.hits.join(', ')}` : 'Clean canonical copy',
     );
 
-    // Single-Lease WebGL2 + 2D Cherry-Blossom Canopy & Royal Miniature check
-    const canvasAudit = await page.evaluate(() => {
-      const webglCanvases = document.querySelectorAll('canvas[data-webgl-fluted]').length;
-      const heroCanopy = document.getElementById('hero-ascii-canopy');
-      const adrouterCanopy = document.getElementById('adrouter-ascii-canopy');
-      const petalCanvas = document.getElementById('ascii-petal-canvas');
-      return {
-        webglCanvases,
-        state: window.__flutedGlassState,
-        heroCanopyOk: Boolean(heroCanopy && heroCanopy.width > 100 && heroCanopy.height > 100),
-        adrouterCanopyOk: Boolean(adrouterCanopy && adrouterCanopy.width > 100 && adrouterCanopy.height > 40),
-        petalCanvasOk: Boolean(petalCanvas && petalCanvas.width > 100),
-      };
-    });
+    // 6. Single-Lease WebGL2 Invariant
+    const webglHero = await page.evaluate(() => ({
+      webglCanvases: document.querySelectorAll('canvas[data-webgl-fluted]').length,
+      state: window.__flutedGlassState,
+    }));
     assertCheck(
-      'Single-Lease WebGL2 (<= 1 context) & 2x DPR IMARI Cherry-Blossom / AdRouter 2D canopies',
-      canvasAudit.webglCanvases === 1 &&
-        (canvasAudit.state?.activeContexts ?? 0) <= 1 &&
-        canvasAudit.heroCanopyOk &&
-        canvasAudit.adrouterCanopyOk &&
-        canvasAudit.petalCanvasOk,
-      `webglCanvases=${canvasAudit.webglCanvases}, activeContexts=${canvasAudit.state?.activeContexts}, hero2D=${canvasAudit.heroCanopyOk}, adrouter2D=${canvasAudit.adrouterCanopyOk}`,
+      'Single-Lease WebGL2 active in Hero (<= 1 context)',
+      webglHero.webglCanvases === 1 && (webglHero.state?.activeContexts ?? 0) <= 1,
+      `webglCanvases=${webglHero.webglCanvases}, activeContexts=${webglHero.state?.activeContexts}, webglReady=${webglHero.state?.webglReady}`,
     );
 
+    // Capture Desktop Hero screenshot
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero.png') });
 
-    // Interactive Test A: Fluted Glass preset & geometry switch
-    await page.click('[data-fluted-preset="rose_pearl"]');
-    await page.click('[data-glass-pattern="c_curve"]');
-    await page.waitForTimeout(150);
-    const presetCheck = await page.evaluate(() => ({
-      preset: window.__flutedGlassState?.presetId,
-      pattern: window.__flutedGlassState?.glassPattern,
-      activeText: document.querySelector('#fluted-preset-pills .is-active')?.textContent?.trim(),
+    // Capture Desktop Project Spreads (8 diverse spreads including all 6 required)
+    const desktopShots = [
+      ['#project-slarp', 'desktop-1440-p01-slarp.png'],
+      ['#project-fluted-glass', 'desktop-1440-p02-fluted-glass.png'],
+      ['#project-iris', 'desktop-1440-p03-iris.png'],
+      ['#project-design-canvas', 'desktop-1440-p05-design-canvas.png'],
+      ['#project-adrouter', 'desktop-1440-p07-adrouter.png'],
+      ['#project-audio-mixing', 'desktop-1440-p09-audio-mixing.png'],
+      ['#project-houruth', 'desktop-1440-p12-houruth.png'],
+      ['#project-hearthside', 'desktop-1440-p18-hearthside.png'],
+    ];
+
+    for (const [sel, file] of desktopShots) {
+      await page.locator(sel).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(260);
+      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
+    }
+
+    // Scroll to Closing Colophon + Verify Offscreen WebGL2 Pause & Corner Coordinate
+    await page.locator('#colophon').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(320);
+    const colophonState = await page.evaluate(() => ({
+      fluted: window.__flutedGlassState,
+      globe: window.__monochromeGlobeState,
+      cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
     }));
     assertCheck(
-      'Interactive Fluted Glass preset & C-Curve switch',
-      presetCheck.preset === 'rose_pearl' &&
-        presetCheck.pattern === 'c_curve' &&
-        presetCheck.activeText === 'Rose Pearl',
-      `${presetCheck.activeText} / ${presetCheck.pattern}`,
+      'Offscreen auto-pause (WebGL2 & Globe pause cleanly when Hero is offscreen)',
+      (colophonState.fluted?.activeContexts ?? 0) <= 1 &&
+        colophonState.fluted?.paused === true &&
+        colophonState.globe?.paused === true &&
+        colophonState.cornerVisible === true,
+      `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, cornerVisible=${colophonState.cornerVisible}`,
     );
-    await page.click('[data-fluted-preset="cobalt_glacier"]');
-
-    // Interactive Test B: Flagship demos (Slarp, Canvas SVG fork tree, MUR, AdRouter)
-    await page.locator('#flagships').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-flagships.png') });
-    await page.click('[data-slarp-mode="saw"]');
-    const slarpQuote = await page.locator('#slarp-citation-meta').textContent();
-
-    await page.locator('#flagships article.is-reversed').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
-    await page.click('[data-canvas-branch="metal"]');
-    await page.waitForTimeout(120);
-    const canvasForkActive = await page
-      .locator('#canvas-fork-svg [data-fork-target="metal"]')
-      .evaluate((el) => el.classList.contains('is-active'));
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-canvas-tree.png') });
-
-    await page.locator('.dual-flagship-grid').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
-    await page.click('[data-mur-platform="android"]');
-    const murPlatform = await page.locator('#mur-device-frame').getAttribute('data-platform');
-    await page.click('[data-adrouter-mode="off"]');
-    const adrText = await page.locator('#adrouter-display-channel').textContent();
-    await page.waitForTimeout(240);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-mur-adrouter.png') });
-
-    assertCheck(
-      'Interactive Flagship demos (Slarp Saw, Canvas SVG fork, MUR Android, AdRouter toggle)',
-      Boolean(slarpQuote?.includes('Saw')) &&
-        canvasForkActive &&
-        murPlatform === 'android' &&
-        Boolean(adrText?.includes('disabled')),
-      `Slarp="${slarpQuote}", canvasForkActive=${canvasForkActive}, MUR="${murPlatform}"`,
-    );
-
-    // Graphics section screenshot
-    await page.locator('#graphics').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(220);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-graphics.png') });
-
-    // Interactive Test C: Spatial Workshop Map centered scale + cubic Bezier + node click
-    await page.locator('#workshop-map').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
-    const mapFitState = await page.evaluate(() => ({
-      state: window.__workshopMapState,
-      bezierPaths: document.querySelectorAll('#lineage-edges path.lineage-edge').length,
-      zoneTags: document.querySelectorAll('#lineage-nodes .lineage-zone-tag').length,
-    }));
-    await page.click('[data-node-id="iris"]');
-    await page.waitForTimeout(150);
-    const inspectorTitle = await page.locator('[data-inspector-title]').textContent();
-    assertCheck(
-      'Interactive Spatial Workshop Map (centered ~75%+ desktop scale, cubic Bezier edges, inspector update)',
-      inspectorTitle?.trim() === 'Iris' &&
-        (mapFitState.state?.scale ?? 0) >= 0.72 &&
-        mapFitState.bezierPaths > 20 &&
-        mapFitState.zoneTags === 5,
-      `scale=${Math.round((mapFitState.state?.scale ?? 0) * 100)}%, bezierPaths=${mapFitState.bezierPaths}, zones=${mapFitState.zoneTags}, selected="${inspectorTitle?.trim()}"`,
-    );
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-workshop-map.png') });
-
-    // Interactive Test D: Project Index filter pills + search input
-    await page.locator('#index').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
-    const initialCount = await page.locator('#index-project-grid .project-card').count();
-    await page.click('[data-index-cat="graphics"]');
-    const graphicsCount = await page.locator('#index-project-grid .project-card').count();
-    await page.click('[data-index-cat="all"]');
-    await page.fill('#index-search-input', 'Metal-cpp');
-    const searchCount = await page.locator('#index-project-grid .project-card').count();
-    await page.fill('#index-search-input', '');
-    await page.evaluate(() => document.activeElement?.blur());
-    assertCheck(
-      'Interactive Project Index category filter & instant search',
-      initialCount === 22 && graphicsCount === 3 && searchCount === 1,
-      `all=${initialCount}, graphics=${graphicsCount}, search("Metal-cpp")=${searchCount}`,
-    );
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-index.png') });
-
-    // Footer screenshot + Offscreen WebGL2 auto-pause check
-    await page.locator('.site-footer').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
-    const webglAtFooter = await page.evaluate(() => window.__flutedGlassState);
-    assertCheck(
-      'Single-Lease WebGL2 pauses cleanly when Hero is offscreen',
-      (webglAtFooter?.activeContexts ?? 0) <= 1 && webglAtFooter?.paused === true,
-      `activeContexts=${webglAtFooter?.activeContexts}, paused=${webglAtFooter?.paused}`,
-    );
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-footer.png') });
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-colophon.png') });
     await desktopCtx.close();
 
-    // prefers-reduced-motion: reduce verification
+    // 7. prefers-reduced-motion: reduce check
     const rmCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
     });
     const rmPage = await rmCtx.newPage();
     await rmPage.goto(baseUrl, { waitUntil: 'networkidle' });
-    await rmPage.waitForTimeout(250);
-    const rmState = await rmPage.evaluate(() => ({
-      paused: window.__flutedGlassState?.paused,
-      petalsPaused: document.getElementById('ascii-petal-canvas')?.classList.contains('is-paused'),
-      motionBtn: document.getElementById('motion-toggle-btn')?.textContent?.trim(),
-    }));
+    await rmPage.waitForTimeout(260);
+    const rmState = await rmPage.evaluate(() => {
+      const track = document.getElementById('project-ticker-track');
+      const animatingArt = document.querySelectorAll('canvas[data-artwork][data-animating="true"]').length;
+      return {
+        flutedPaused: window.__flutedGlassState?.paused,
+        globePaused: window.__monochromeGlobeState?.paused,
+        tickerAnim: track ? getComputedStyle(track).animationName : 'missing',
+        animatingArt,
+      };
+    });
     assertCheck(
-      'prefers-reduced-motion: reduce pauses WebGL2 loop and cherry-blossom petals',
-      rmState.paused === true && rmState.petalsPaused === true && rmState.motionBtn === 'Motion: Paused',
+      'prefers-reduced-motion: reduce pauses WebGL2, Globe, Ticker, and Artworks',
+      rmState.flutedPaused === true &&
+        rmState.globePaused === true &&
+        rmState.tickerAnim === 'none' &&
+        rmState.animatingArt === 0,
       JSON.stringify(rmState),
     );
     await rmCtx.close();

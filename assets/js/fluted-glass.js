@@ -1,114 +1,41 @@
 /**
  * Single-Lease Two-Pass WebGL2 Optical Fluted Glass Engine
- * Adapted directly from HappyCool121/Fluted-Glass-Shader-Showcase GLSL shaders
+ * Adapted from HappyCool121/Fluted-Glass-Shader-Showcase GLSL shaders
  * with zero runtime dependencies.
  *
- * Invariants:
- *  - Strict single-lease WebGL2 context (never creates > 1 active WebGL2 context).
+ * Tuned for the minimalist-v2 plain top Hero crown:
+ *  - Quiet daylight silver-ice, pale mist, and whisper Klein-blue/cobalt refraction
+ *    feathering seamlessly into pure #FFFFFF studio ground (zero scrims, zero selectors).
+ *  - Strict single-lease WebGL2 context (<= 1 active WebGL2 context globally).
  *  - Pauses requestAnimationFrame when offscreen, document.hidden, or reduced-motion.
- *  - Renders a single crisp static frame under reduced-motion, with CSS gradient fallback.
+ *  - Bright CSS fluted fallback when WebGL2 is unavailable.
  */
 
 export const FLUTED_PRESETS = Object.freeze({
-  cobalt_glacier: {
-    id: 'cobalt_glacier',
-    name: 'Cobalt Glacier',
-    subtitle: 'Deep Cobalt · Cerulean · Frost Blue',
-    patternIndex: 3, // Chromatic Dunes
+  studio_mist: {
+    id: 'studio_mist',
+    name: 'Studio Mist',
+    patternIndex: 0, // Silk Waves — tranquil horizontal daylight flow
     glassPattern: 's_curve',
-    colorLeft: '#4C74F8',
-    colorMid: '#38B2F6',
-    colorAccent: '#B8ECFF',
-    colorHighlight: '#F7FCFF',
-    rightReturnColor: '#5684FA',
-    creviceTint: '#4B6CD4',
-    washCenter: 0.58,
-    washWidth: 0.13,
-    washStrength: 0.62,
-    topAccentStrength: 0.44,
-    phaseOffset: 0.19,
-    fluteCount: 13,
-    curvature: 0.22,
-    angleDeg: 18,
-    refraction: 1.75,
-    frost: 0.85,
-    fallbackGradient:
-      'linear-gradient(118deg, #4C74F8 0%, #38B2F6 44%, #B8ECFF 72%, #5684FA 100%)',
-  },
-  cyber_violet: {
-    id: 'cyber_violet',
-    name: 'Cyber Violet',
-    subtitle: 'Electric Violet · Periwinkle · Ice Cyan',
-    patternIndex: 0, // Silk Waves
-    glassPattern: 'c_curve',
-    colorLeft: '#7B64FA',
-    colorMid: '#7D74FF',
-    colorAccent: '#A6EEFF',
-    colorHighlight: '#FAFEFF',
-    rightReturnColor: '#7664FA',
-    creviceTint: '#6B60DF',
-    washCenter: 0.56,
-    washWidth: 0.13,
-    washStrength: 0.62,
-    topAccentStrength: 0.72,
-    phaseOffset: 0.24,
-    fluteCount: 12,
-    curvature: 0.21,
-    angleDeg: 26.5,
-    refraction: 1.65,
-    frost: 0.95,
-    fallbackGradient:
-      'linear-gradient(122deg, #7B64FA 0%, #7D74FF 42%, #A6EEFF 74%, #7664FA 100%)',
-  },
-  rose_pearl: {
-    id: 'rose_pearl',
-    name: 'Rose Pearl',
-    subtitle: 'Periwinkle · Rose Pink · Blush Lilac',
-    patternIndex: 1, // Aurora Mesh
-    glassPattern: 's_curve',
-    colorLeft: '#9A88FA',
-    colorMid: '#F46FA4',
-    colorAccent: '#F6D2EC',
-    colorHighlight: '#FFF9FC',
-    rightReturnColor: '#F374A8',
-    creviceTint: '#C872AC',
-    washCenter: 0.62,
-    washWidth: 0.12,
-    washStrength: 0.63,
-    topAccentStrength: 0.30,
-    phaseOffset: 0.14,
-    fluteCount: 11,
-    curvature: 0.24,
-    angleDeg: 14,
-    refraction: 1.78,
-    frost: 0.95,
-    fallbackGradient:
-      'linear-gradient(120deg, #9A88FA 0%, #F46FA4 48%, #F6D2EC 78%, #F374A8 100%)',
-  },
-  solar_prism: {
-    id: 'solar_prism',
-    name: 'Solar Prism',
-    subtitle: 'Warm Gold · Coral · Apricot',
-    patternIndex: 2, // Radial Bloom
-    glassPattern: 'c_curve',
-    colorLeft: '#FAD04E',
-    colorMid: '#EA5B6A',
-    colorAccent: '#FFD28A',
-    colorHighlight: '#FFFDF8',
-    rightReturnColor: '#F27F6C',
-    creviceTint: '#D86A48',
-    washCenter: 0.61,
-    washWidth: 0.12,
-    washStrength: 0.65,
-    topAccentStrength: 0.28,
-    phaseOffset: 0.30,
-    fluteCount: 12,
+    colorLeft: '#D4E0FF',
+    colorMid: '#8EA6FF',
+    colorAccent: '#ECF4FF',
+    colorHighlight: '#FFFFFF',
+    rightReturnColor: '#BACBFF',
+    creviceTint: '#7A93D8',
+    washCenter: 0.54,
+    washWidth: 0.22,
+    washStrength: 0.68,
+    topAccentStrength: 0.56,
+    phaseOffset: 0.18,
+    fluteWidthPx: 44,
     curvature: 0.19,
-    angleDeg: 22,
-    refraction: 1.85,
-    frost: 0.80,
+    angleDeg: 7.5,
+    refraction: 1.58,
+    frost: 0.88,
+    bottomFade: 0.34,
     fallbackGradient:
-      'linear-gradient(118deg, #FAD04E 0%, #EA5B6A 48%, #FFD28A 78%, #F27F6C 100%)',
+      'repeating-linear-gradient(96deg, rgba(255,255,255,0.62) 0px, rgba(255,255,255,0.62) 10px, rgba(142,166,255,0.14) 10px, rgba(142,166,255,0.14) 36px), linear-gradient(180deg, #D4E0FF 0%, #B8CBFF 42%, #ECF4FF 74%, #FFFFFF 100%)',
   },
 });
 
@@ -155,7 +82,7 @@ float interleavedGradientNoise(vec2 fragCoord) {
 }
 `;
 
-// PASS 1: Continuous animated pastel studio wave canvas
+// PASS 1: Continuous quiet daylight wave canvas
 const PASS1_FRAG_SRC = `#version 300 es
 precision highp float;
 
@@ -165,7 +92,6 @@ out vec4 fragColor;
 uniform float u_time;
 uniform float u_aspect;
 uniform float u_phaseOffset;
-uniform float u_pattern;
 uniform vec3 u_colorLeft;
 uniform vec3 u_colorMid;
 uniform vec3 u_colorAccent;
@@ -179,142 +105,45 @@ uniform float u_topAccentStrength;
 
 ${NOISE_GLSL}
 
-vec3 samplePalette3(float t) {
-  float s = fract(t) * 3.0;
-  if (s < 1.0) return mix(u_colorLeft, u_colorMid, smoothstep(0.05, 0.95, s));
-  if (s < 2.0) return mix(u_colorMid, u_colorAccent, smoothstep(0.05, 0.95, s - 1.0));
-  return mix(u_colorAccent, u_colorLeft, smoothstep(0.05, 0.95, s - 2.0));
-}
+void main() {
+  float waveAspect = clamp(u_aspect, 1.35, 4.0);
+  vec2 p = (vUv - 0.5) * vec2(waveAspect, 1.0);
+  vec3 deepLeft = mix(u_colorLeft, u_creviceTint, 0.36);
+  vec3 deepMid = mix(u_colorMid, u_creviceTint, 0.42);
 
-vec3 patternSilkWaves(vec2 p, vec2 uv, float t, vec3 deepLeft, vec3 deepMid) {
-  vec2 flowA = vec2(p.x * 0.58, p.y * 0.92) + vec2(-0.16, 0.07) * t;
+  vec2 flowA = vec2(p.x * 0.48, p.y * 0.85) + vec2(-0.14, 0.05) * u_time;
   float n1 = snoise(flowA + vec2(u_phaseOffset * 6.0, 0.0));
-  float n2 = snoise(flowA * 1.65 + vec2(n1 * 0.72 + 3.4, -n1 * 0.58) + vec2(0.0, -0.11) * t);
+  float n2 = snoise(flowA * 1.55 + vec2(n1 * 0.65 + 3.1, -n1 * 0.52) + vec2(0.0, -0.09) * u_time);
 
-  float xDiag = uv.x - (uv.y - 0.5) * 0.24 + n1 * 0.085 + 0.03 * sin(t * 0.28 + uv.y * 2.5);
+  float xDiag = vUv.x - (vUv.y - 0.5) * 0.16 + n1 * 0.08 + 0.03 * sin(u_time * 0.25 + vUv.y * 2.2);
   vec3 col = u_colorLeft;
-  col = mix(col, u_colorAccent, smoothstep(0.10, 0.46, xDiag + (uv.y - 0.35) * 0.20) * 0.42);
+  col = mix(col, u_colorAccent, smoothstep(0.08, 0.46, xDiag + (vUv.y - 0.35) * 0.18) * 0.50);
 
-  float midBand = clamp(exp(-pow((xDiag - 0.30) / 0.24, 2.0)) * (0.48 + 0.62 * smoothstep(-0.15, 0.76, uv.y + n2 * 0.18)), 0.0, 1.0);
-  col = mix(col, u_colorMid, midBand * 0.92);
+  float midBand = clamp(exp(-pow((xDiag - 0.34) / 0.24, 2.0)) * (0.50 + 0.56 * smoothstep(-0.15, 0.80, vUv.y + n2 * 0.16)), 0.0, 1.0);
+  col = mix(col, u_colorMid, midBand * 0.86);
 
-  float topGlow = smoothstep(0.30, 1.02, uv.y + n2 * 0.12) * smoothstep(0.72, 0.0, abs(uv.x - 0.36));
+  float topGlow = smoothstep(0.24, 1.0, vUv.y + n2 * 0.12) * smoothstep(0.78, 0.0, abs(vUv.x - 0.44));
   col = mix(col, u_colorAccent, topGlow * u_topAccentStrength);
 
-  float rightBand = clamp(exp(-pow((xDiag - 0.86) / 0.22, 2.0)) * (0.46 + 0.66 * smoothstep(-0.12, 0.78, uv.y + n1 * 0.16)), 0.0, 1.0);
-  col = mix(col, u_rightReturnColor, rightBand * 0.92);
+  float rightBand = clamp(exp(-pow((xDiag - 0.82) / 0.24, 2.0)) * (0.48 + 0.58 * smoothstep(-0.10, 0.78, vUv.y + n1 * 0.15)), 0.0, 1.0);
+  col = mix(col, u_rightReturnColor, rightBand * 0.88);
 
-  float w1 = sin((p.x * 2.85 + p.y * 1.95) + n1 * 1.55 - t * 0.68);
-  float w2 = sin((p.x * 1.75 - p.y * 3.45) + n2 * 1.35 - t * 0.46);
-  vec3 troughHue = mix(col * 0.76 + u_creviceTint * 0.24, mix(deepLeft, deepMid, smoothstep(0.18, 0.68, xDiag)), 0.45);
-  col = mix(col, troughHue, smoothstep(-0.05, 0.92, -w1) * 0.44);
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.38), smoothstep(0.36, 0.96, w1) * 0.42);
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.26), smoothstep(0.45, 0.98, w2) * 0.28);
-
-  float ribbonY = p.y * 2.25 + (0.42 * sin(p.x * 1.55 - t * 0.52) + n1 * 0.48);
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.30), exp(-pow((ribbonY - 0.15) / 0.16, 2.0)) * 0.32);
+  float w1 = sin((p.x * 2.4 + p.y * 1.6) + n1 * 1.4 - u_time * 0.58);
+  float w2 = sin((p.x * 1.5 - p.y * 2.8) + n2 * 1.2 - u_time * 0.38);
+  vec3 troughHue = mix(col * 0.82 + u_creviceTint * 0.18, mix(deepLeft, deepMid, smoothstep(0.18, 0.70, xDiag)), 0.36);
+  col = mix(col, troughHue, smoothstep(-0.04, 0.90, -w1) * 0.36);
+  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.34), smoothstep(0.32, 0.96, w1) * 0.46);
+  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.24), smoothstep(0.42, 0.98, w2) * 0.30);
 
   float washDist = (xDiag - u_washCenter) / u_washWidth;
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.28), exp(-washDist * washDist) * u_washStrength * 0.32);
-  return col;
-}
-
-vec3 patternAuroraMesh(vec2 p, vec2 uv, float t, vec3 deepLeft, vec3 deepMid) {
-  float ph = u_phaseOffset * 6.2831;
-  vec2 warp = vec2(
-    snoise(p * 0.72 + vec2(ph, 1.7) + vec2(0.34, 0.0) * t),
-    snoise(p * 0.72 + vec2(4.3, ph - 2.1) + vec2(-0.28, 0.0) * t)
-  ) * 0.36;
-  vec2 q = p + warp;
-
-  vec2 c0 = vec2(-0.85 + 0.65 * sin(t * 0.62 + ph), 0.18 + 0.34 * cos(t * 0.74 + ph));
-  vec2 c1 = vec2(0.0 + 0.62 * sin(t * 0.71 + ph + 1.55), -0.18 + 0.34 * cos(t * 0.85 + ph + 1.25));
-  vec2 c2 = vec2(0.85 + 0.62 * sin(t * 0.80 + ph + 3.10), 0.18 + 0.34 * cos(t * 0.96 + ph + 2.50));
-  vec2 cG = vec2(-0.22 + 0.72 * sin(t * 0.54 + 3.1), -0.18 + 0.28 * cos(t * 0.66));
-
-  float w0 = exp(-dot(q - c0, q - c0) * 2.15);
-  float w1 = exp(-dot(q - c1, q - c1) * 2.15);
-  float w2 = exp(-dot(q - c2, q - c2) * 2.15);
-  float wG = exp(-dot(q - cG, q - cG) * 2.10) * 0.65;
-
-  vec3 col = (u_colorLeft * w0 + u_colorMid * w1 + u_colorAccent * w2 + mix(deepLeft, deepMid, 0.55) * wG) / max(0.001, w0 + w1 + w2 + wG);
-  float curtain = 0.5 + 0.5 * sin(q.x * 2.3 + q.y * 1.4 - t * 1.1 + ph);
-  col = mix(col, mix(deepLeft, deepMid, uv.x), smoothstep(0.42, 0.04, curtain) * 0.28);
-  vec2 cGlow = vec2(0.10 + 0.75 * sin(t * 0.58 + 0.6), 0.08 + 0.28 * cos(t * 0.72));
-  float mist = exp(-dot((q - cGlow) * vec2(0.95, 1.45), (q - cGlow) * vec2(0.95, 1.45)) * 2.0);
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.22), clamp((mist * 0.72 + smoothstep(0.58, 0.98, curtain) * 0.45) * 0.52, 0.0, 0.85));
-  return col;
-}
-
-vec3 patternRadialBloom(vec2 p, vec2 uv, float t, vec3 deepLeft, vec3 deepMid) {
-  float ph = u_phaseOffset * 6.2831;
-  vec2 cA = vec2(-0.46 + 0.36 * sin(t * 0.68 + ph), 0.08 + 0.22 * cos(t * 0.82 + ph));
-  vec2 cB = vec2(0.48 + 0.34 * cos(t * 0.60 + ph * 1.4), -0.08 + 0.22 * sin(t * 0.76 + 1.6));
-  float nWarp = snoise(p * 1.15 + vec2(0.24, -0.18) * t) * 0.12;
-  float dA = length((p - cA) * vec2(0.86, 1.18)) + nWarp;
-  float dB = length((p - cB) * vec2(0.86, 1.18)) - nWarp * 0.8;
-  float ringA = 0.5 + 0.5 * sin(dA * 8.2 - t * 1.45);
-  float ringB = 0.5 + 0.5 * sin(dB * 7.2 - t * 1.25 + 1.5);
-  float haloA = exp(-dA * dA * 1.85);
-  float haloB = exp(-dB * dB * 1.75);
-  vec3 bloomA = samplePalette3(dA * 0.72 - t * 0.22);
-  vec3 bloomB = samplePalette3(dB * 0.66 - t * 0.19 + 0.38);
-  vec3 col = mix(bloomA, bloomB, clamp(haloB / max(0.001, haloA + haloB), 0.15, 0.85));
-  col = mix(col, mix(col * 0.74 + u_creviceTint * 0.26, mix(deepLeft, deepMid, 0.55), 0.45), smoothstep(0.48, 0.05, ringA * 0.6 + ringB * 0.4) * 0.44);
-  float core = exp(-dA * dA * 4.5) * 0.65 + exp(-dB * dB * 4.2) * 0.72;
-  float peak = max(smoothstep(0.55, 0.98, ringA) * (0.5 + 0.5 * haloA), smoothstep(0.55, 0.98, ringB) * (0.5 + 0.5 * haloB));
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.20), clamp((peak * 0.62 + core * 0.55) * 0.72, 0.0, 0.86));
-  return col;
-}
-
-vec3 patternChromaticDunes(vec2 p, vec2 uv, float t, vec3 deepLeft, vec3 deepMid) {
-  float ph = u_phaseOffset * 6.2831;
-  vec3 col = mix(u_colorLeft, deepLeft, (0.5 + 0.5 * sin(p.x * 1.4 - t * 0.55 + ph)) * 0.22);
-  vec3 layers[3];
-  layers[0] = u_colorMid;
-  layers[1] = u_colorAccent;
-  layers[2] = u_rightReturnColor;
-
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i + 1);
-    float baseH = 0.84 - fi * 0.23;
-    float dir = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;
-    float drift = t * (0.56 + 0.16 * fi) * dir;
-    float wave = (0.16 * sin(p.x * 1.9 + drift + fi * 1.7 + ph) + 0.08 * snoise(vec2(p.x * 1.1 + drift * 0.4, fi * 2.1))) * 1.25;
-    float dist = (baseH + wave) - uv.y;
-    float mask = smoothstep(-0.048, 0.048, dist);
-    vec3 lc = layers[i];
-    vec3 shaded = mix(lc, mix(lc * 0.76 + u_creviceTint * 0.24, deepMid, 0.42), clamp(dist * 1.6, 0.0, 0.56));
-    col = mix(col, shaded, mask);
-    float ridge = exp(-pow(dist / 0.036, 2.0));
-    col = mix(col, mix(u_colorHighlight, lc, 0.18), clamp(ridge * 0.64, 0.0, 0.82));
-  }
-  return col;
-}
-
-void main() {
-  float waveAspect = max(u_aspect, 1.35);
-  vec2 p = (vUv - 0.5) * vec2(waveAspect, 1.0);
-  vec3 deepLeft = mix(u_colorLeft, u_creviceTint, 0.42);
-  vec3 deepMid = mix(u_colorMid, u_creviceTint, 0.48);
-
-  vec3 col;
-  if (u_pattern < 0.5) {
-    col = patternSilkWaves(p, vUv, u_time, deepLeft, deepMid);
-  } else if (u_pattern < 1.5) {
-    col = patternAuroraMesh(p, vUv, u_time, deepLeft, deepMid);
-  } else if (u_pattern < 2.5) {
-    col = patternRadialBloom(p, vUv, u_time, deepLeft, deepMid);
-  } else {
-    col = patternChromaticDunes(p, vUv, u_time, deepLeft, deepMid);
-  }
+  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.22), exp(-washDist * washDist) * u_washStrength * 0.42);
 
   float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);
   fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
 }
 `;
 
-// PASS 2: Fixed curved fluted glass refraction overlay (S-Curve & C-Curve)
+// PASS 2: Fixed curved S-curve fluted glass refraction with serene bottom feather into #FFFFFF
 const PASS2_FRAG_SRC = `#version 300 es
 precision highp float;
 
@@ -327,9 +156,9 @@ uniform float u_angle;
 uniform float u_freq;
 uniform float u_curvature;
 uniform float u_phaseOffset;
-uniform float u_glassPattern; // 0 = C-Curve, 1 = S-Curve
 uniform float u_refraction;
 uniform float u_frost;
+uniform float u_bottomFade;
 uniform vec3 u_colorAccent;
 uniform vec3 u_colorHighlight;
 uniform vec3 u_creviceTint;
@@ -367,25 +196,15 @@ void main() {
 
   float u = dot(p, baseU);
   float v = dot(p, baseV);
-  vec2 axisU = baseU;
-  vec2 axisV = baseV;
 
-  float phase;
-  if (u_glassPattern < 0.5) {
-    // C-Curve arched architectural flutes
-    float leftWeight = smoothstep(1.30, -1.65, p.x);
-    float bow = (u_curvature * p.y * p.y + 0.026 * sin(v * 2.1 + 0.25)) * (0.34 + 0.66 * leftWeight);
-    phase = (u + bow) * u_freq + u_phaseOffset;
-  } else {
-    // S-Curve serpentine S-wave flutes
-    float sFreq = 2.6;
-    float sAmp = max(0.02, u_curvature * 1.35);
-    float waveOffset = sAmp * sin(v * sFreq + 0.35);
-    float slope = sAmp * sFreq * cos(v * sFreq + 0.35);
-    phase = (u + waveOffset) * u_freq + u_phaseOffset;
-    axisU = normalize(baseU + slope * baseV);
-    axisV = vec2(-axisU.y, axisU.x);
-  }
+  // Organic S-curve vertical optical flutes
+  float sFreq = 2.4;
+  float sAmp = max(0.018, u_curvature * 1.15);
+  float waveOffset = sAmp * sin(v * sFreq + 0.35);
+  float slope = sAmp * sFreq * cos(v * sFreq + 0.35);
+  float phase = (u + waveOffset) * u_freq + u_phaseOffset;
+  vec2 axisU = normalize(baseU + slope * baseV);
+  vec2 axisV = vec2(-axisU.y, axisU.x);
 
   float fluteId = floor(phase);
   float t = fract(phase);
@@ -393,34 +212,34 @@ void main() {
 
   // Reeded convex cylindrical optical profile
   float leftSeam = smoothstep(0.0, max(0.036, fw * 2.0), t);
-  float rightEdge = smoothstep(1.0, 1.0 - max(0.020, fw * 1.6), t);
+  float rightEdge = smoothstep(1.0, 1.0 - max(0.022, fw * 1.6), t);
   float seam = leftSeam * rightEdge;
-  float edgeShadow = smoothstep(0.0, 0.10, t) * smoothstep(1.0, 0.93, t);
+  float edgeShadow = smoothstep(0.0, 0.10, t) * smoothstep(1.0, 0.92, t);
 
   float s = pow(clamp(t, 0.0001, 1.0), 0.72);
   float nx = mix(-0.88, 0.96, s);
   float bevelL = 1.0 - smoothstep(0.0, 0.17, t);
   float bevelR = smoothstep(0.79, 1.0, t);
-  nx = mix(nx, -0.992, bevelL * 0.58);
-  nx = mix(nx, 0.994, bevelR * 0.48);
-  float nxFlute = clamp(nx * 1.06, -0.994, 0.995);
-  float nyFlute = 0.062 * sin(v * 2.2 + fluteId * 0.95);
+  nx = mix(nx, -0.992, bevelL * 0.56);
+  nx = mix(nx, 0.994, bevelR * 0.46);
+  float nxFlute = clamp(nx * 1.05, -0.994, 0.995);
+  float nyFlute = 0.055 * sin(v * 2.1 + fluteId * 0.95);
   float nzFlute = sqrt(max(0.035, 1.0 - min(0.965, nxFlute * nxFlute * 0.84 + nyFlute * nyFlute)));
 
   vec2 nScreenXY = nxFlute * axisU + nyFlute * axisV;
   vec3 N = normalize(vec3(nxFlute, nyFlute, nzFlute));
   vec3 Nscreen = normalize(vec3(nScreenXY, nzFlute));
 
-  // Physical Snell's law RGB refraction & chromatic dispersion
+  // Snell's law RGB refraction & chromatic dispersion
   vec3 incident = vec3(0.0, 0.0, -1.0);
-  float dispSpread = 0.068 * min(u_refraction, 2.8);
+  float dispSpread = 0.062 * min(u_refraction, 2.5);
   vec3 refrR = refract(incident, Nscreen, 1.0 / max(1.12, 1.47 - dispSpread));
   vec3 refrG = refract(incident, Nscreen, 1.0 / 1.52);
   vec3 refrB = refract(incident, Nscreen, 1.0 / (1.57 + dispSpread));
 
-  float bevelLensAmp = 1.0 + 1.52 * (bevelL + bevelR);
-  float opticalThickness = 0.21 * u_refraction * bevelLensAmp;
-  vec2 aspectScale = vec2(1.0 / u_aspect, 1.0);
+  float bevelLensAmp = 1.0 + 1.45 * (bevelL + bevelR);
+  float opticalThickness = 0.20 * u_refraction * bevelLensAmp;
+  vec2 aspectScale = vec2(1.0 / max(u_aspect, 0.25), 1.0);
 
   vec2 uvR = vUv + refrR.xy * opticalThickness * aspectScale;
   vec2 uvG = vUv + refrG.xy * opticalThickness * aspectScale;
@@ -429,21 +248,21 @@ void main() {
   vec2 tangentStep = axisV * (0.0082 * clamp(u_refraction, 0.25, 2.2) * u_frost) * aspectScale;
   vec3 refractedCol = sampleRefracted(uvR, uvG, uvB, tangentStep);
 
-  // Chromatic bevel shimmer + internal lens caustics
-  float edgeDispMask = clamp(bevelL * 0.95 + bevelR * 0.85, 0.0, 1.0);
+  // Subtle chromatic bevel shimmer + internal lens caustics
+  float edgeDispMask = clamp(bevelL * 0.92 + bevelR * 0.82, 0.0, 1.0);
   vec3 prismTint = vec3(
-    0.5 + 0.5 * sin(t * 6.2831 + 0.3 + fluteId * 0.7),
+    0.5 + 0.5 * sin(t * 6.2831 + 0.4 + fluteId * 0.7),
     0.5 + 0.5 * sin(t * 6.2831 + 2.4 + fluteId * 0.7),
     0.5 + 0.5 * sin(t * 6.2831 + 4.5 + fluteId * 0.7)
   );
-  refractedCol = mix(refractedCol, mix(u_colorHighlight, prismTint, 0.38), edgeDispMask * 0.16 * min(u_refraction, 2.0));
+  refractedCol = mix(refractedCol, mix(u_colorHighlight, prismTint, 0.28), edgeDispMask * 0.14 * min(u_refraction, 2.0));
 
   float causticPrimary = exp(-pow((t - 0.24) / 0.10, 2.0));
   float causticSecondary = exp(-pow((t - 0.78) / 0.06, 2.0));
-  float causticEnergy = clamp((causticPrimary * 0.16 + causticSecondary * 0.10) * clamp(u_refraction, 0.0, 2.2) * 1.15 * seam, 0.0, 0.72);
+  float causticEnergy = clamp((causticPrimary * 0.16 + causticSecondary * 0.09) * clamp(u_refraction, 0.0, 2.2) * 1.12 * seam, 0.0, 0.70);
   refractedCol = mix(refractedCol, u_colorHighlight, causticEnergy);
 
-  // Schlick Fresnel + studio softbox clearcoat reflections
+  // Schlick Fresnel + daylight softbox clearcoat reflections
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 L = normalize(vec3(-0.48, 0.36, 0.80));
   vec3 H = normalize(L + V);
@@ -455,27 +274,30 @@ void main() {
   float NdotV = clamp(dot(N, V), 0.0, 1.0);
   float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 3.2);
 
-  float spec = pow(NdotH, 9.5) * 0.28 + pow(NdotH, 40.0) * 0.68 + pow(NdotH2, 30.0) * 0.28 * min(u_refraction, 1.8);
+  float spec = pow(NdotH, 9.5) * 0.28 + pow(NdotH, 40.0) * 0.66 + pow(NdotH2, 30.0) * 0.24 * min(u_refraction, 1.8);
   float shoulder = smoothstep(0.02, 0.10, t) * smoothstep(0.28, 0.09, t) * 0.26;
-  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.32 * min(u_refraction, 1.8) * seam) * 1.12, 0.0, 1.0);
+  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.30 * min(u_refraction, 1.8) * seam) * 1.10, 0.0, 1.0);
 
-  vec3 litCol = mix(refractedCol, u_colorHighlight, reflectionAmt * 0.74);
+  vec3 litCol = mix(refractedCol, u_colorHighlight, reflectionAmt * 0.78);
 
-  // Overhead right-center studio wash
-  float xDiagWash = vUv.x - (vUv.y - 0.5) * 0.22;
+  // Soft studio wash + delicate flute crevice depth
+  float xDiagWash = vUv.x - (vUv.y - 0.5) * 0.18;
   float washDist = (xDiagWash - u_washCenter) / u_washWidth;
   float wash = exp(-washDist * washDist);
-  litCol = mix(litCol, mix(u_colorHighlight, u_colorAccent, 0.26), wash * u_washStrength * 0.34);
+  litCol = mix(litCol, mix(u_colorHighlight, u_colorAccent, 0.22), wash * u_washStrength * 0.38);
 
-  // Pastel-tinted spline join thickness + crisp edge specular catch
-  vec3 glassEdgeTint = mix(refractedCol * 0.70 + u_creviceTint * 0.30, u_creviceTint, 0.42);
-  vec3 washAwareEdge = mix(glassEdgeTint, mix(u_creviceTint, u_colorHighlight, 0.60), wash * 0.56);
-  float seamMix = mix(0.42, 1.0, seam);
-  float aoMix = mix(0.80, 1.0, edgeShadow);
+  vec3 glassEdgeTint = mix(refractedCol * 0.78 + u_creviceTint * 0.22, u_creviceTint, 0.26);
+  vec3 washAwareEdge = mix(glassEdgeTint, mix(u_creviceTint, u_colorHighlight, 0.70), wash * 0.56);
+  float seamMix = mix(0.56, 1.0, seam);
+  float aoMix = mix(0.86, 1.0, edgeShadow);
   litCol = mix(washAwareEdge, litCol, seamMix * aoMix);
 
   float glassEdgeCatch = exp(-pow((t - 0.062) / 0.017, 2.0)) * clamp(u_refraction, 0.25, 2.0);
-  litCol = mix(litCol, u_colorHighlight, clamp(glassEdgeCatch * 0.54, 0.0, 0.90));
+  litCol = mix(litCol, u_colorHighlight, clamp(glassEdgeCatch * 0.58, 0.0, 0.92));
+
+  // Quiet bottom dissolve directly into pure #FFFFFF studio ground (zero hard seam)
+  float bottomMask = smoothstep(0.0, max(0.001, u_bottomFade), vUv.y);
+  litCol = mix(vec3(1.0), litCol, pow(bottomMask, 0.85));
 
   float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.5 / 255.0);
   fragColor = vec4(clamp(litCol + dither, 0.0, 1.0), 1.0);
@@ -520,7 +342,7 @@ function createProgram(gl, vsSrc, fsSrc) {
 // Module-level single-lease registry (guarantees <= 1 WebGL2 context globally)
 let activeLease = null;
 
-export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = 'cobalt_glacier') {
+export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = 'studio_mist') {
   if (!canvas || !stageEl) return null;
 
   if (activeLease) {
@@ -528,22 +350,15 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     activeLease = null;
   }
 
-  let currentPreset = FLUTED_PRESETS[initialPresetId] || FLUTED_PRESETS.cobalt_glacier;
-  let state = {
-    presetId: currentPreset.id,
-    glassPattern: currentPreset.glassPattern,
-    fluteCount: currentPreset.fluteCount,
-    curvature: currentPreset.curvature,
-    motionPaused: false,
+  const preset = FLUTED_PRESETS[initialPresetId] || FLUTED_PRESETS.studio_mist;
+  const state = {
+    presetId: preset.id,
+    glassPattern: preset.glassPattern,
+    curvature: preset.curvature,
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     inViewport: true,
     pageVisible: !document.hidden,
   };
-
-  function applyFallbackGradient() {
-    stageEl.style.setProperty('--fluted-fallback', currentPreset.fallbackGradient);
-  }
-  applyFallbackGradient();
 
   let gl = null;
   try {
@@ -559,52 +374,27 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl = null;
   }
 
-  // Expose telemetry for automated verification
   const telemetry = {
     activeContexts: gl ? 1 : 0,
     webglReady: Boolean(gl),
-    paused: false,
+    paused: state.reducedMotion,
     presetId: state.presetId,
     glassPattern: state.glassPattern,
-    fluteCount: state.fluteCount,
-    curvature: state.curvature,
   };
   window.__flutedGlassState = telemetry;
 
-  if (!gl) {
+  function enableCssFallback() {
     canvas.dataset.fallback = 'css';
+    stageEl.dataset.fallback = 'css';
+    stageEl.style.setProperty('--fluted-fallback', preset.fallbackGradient);
+    telemetry.activeContexts = 0;
+    telemetry.webglReady = false;
+  }
+
+  if (!gl) {
+    enableCssFallback();
     return {
-      setPreset(id) {
-        if (!FLUTED_PRESETS[id]) return currentPreset;
-        currentPreset = FLUTED_PRESETS[id];
-        state.presetId = id;
-        state.glassPattern = currentPreset.glassPattern;
-        state.fluteCount = currentPreset.fluteCount;
-        state.curvature = currentPreset.curvature;
-        telemetry.presetId = id;
-        telemetry.glassPattern = state.glassPattern;
-        telemetry.fluteCount = state.fluteCount;
-        telemetry.curvature = state.curvature;
-        applyFallbackGradient();
-        return currentPreset;
-      },
-      setGlassPattern(pattern) {
-        state.glassPattern = pattern === 'c_curve' ? 'c_curve' : 's_curve';
-        telemetry.glassPattern = state.glassPattern;
-      },
-      setFluteCount(val) {
-        state.fluteCount = Number(val);
-        telemetry.fluteCount = state.fluteCount;
-      },
-      setCurvature(val) {
-        state.curvature = Number(val);
-        telemetry.curvature = state.curvature;
-      },
-      setMotionPaused(paused) {
-        state.motionPaused = Boolean(paused);
-        telemetry.paused = state.motionPaused || state.reducedMotion;
-      },
-      getState: () => ({ ...state, preset: currentPreset }),
+      getState: () => ({ ...state, preset }),
       destroy() {},
     };
   }
@@ -615,13 +405,10 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     progPass1 = createProgram(gl, VERT_SRC, PASS1_FRAG_SRC);
     progPass2 = createProgram(gl, VERT_SRC, PASS2_FRAG_SRC);
   } catch {
-    canvas.dataset.fallback = 'css';
-    telemetry.activeContexts = 0;
-    telemetry.webglReady = false;
+    enableCssFallback();
     return null;
   }
 
-  // Fullscreen quad VAO
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const vbo = gl.createBuffer();
@@ -631,12 +418,11 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
     gl.STATIC_DRAW,
   );
-  const posLoc1 = gl.getAttribLocation(progPass1, 'a_pos');
-  gl.enableVertexAttribArray(posLoc1);
-  gl.vertexAttribPointer(posLoc1, 2, gl.FLOAT, false, 0, 0);
+  const posLoc = gl.getAttribLocation(progPass1, 'a_pos');
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
 
-  // Offscreen FBO + Texture for Pass 1
   const fbo = gl.createFramebuffer();
   const fboTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, fboTex);
@@ -650,7 +436,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       'u_time',
       'u_aspect',
       'u_phaseOffset',
-      'u_pattern',
       'u_colorLeft',
       'u_colorMid',
       'u_colorAccent',
@@ -672,9 +457,9 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       'u_freq',
       'u_curvature',
       'u_phaseOffset',
-      'u_glassPattern',
       'u_refraction',
       'u_frost',
+      'u_bottomFade',
       'u_colorAccent',
       'u_colorHighlight',
       'u_creviceTint',
@@ -684,6 +469,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     ].map((k) => [k, gl.getUniformLocation(progPass2, k)]),
   );
 
+  let cssW = 1;
   let width = 1;
   let height = 1;
   let fboWidth = 1;
@@ -692,6 +478,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   function resize() {
     const rect = stageEl.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = Math.max(1, rect.width);
     const nextW = Math.max(2, Math.round(rect.width * dpr));
     const nextH = Math.max(2, Math.round(rect.height * dpr));
     if (nextW === width && nextH === height) return;
@@ -700,7 +487,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     canvas.width = width;
     canvas.height = height;
 
-    // Pass 1 renders smoothly at 0.75x resolution into FBO for silky 60fps refraction
     fboWidth = Math.max(2, Math.round(width * 0.75));
     fboHeight = Math.max(2, Math.round(height * 0.75));
     gl.bindTexture(gl.TEXTURE_2D, fboTex);
@@ -710,19 +496,22 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  let simTime = 1.65; // Start on an expressive luminous crest
+  let simTime = 1.85;
   let lastNow = performance.now();
   let rafId = 0;
+
+  const cLeft = hexToRgb(preset.colorLeft);
+  const cMid = hexToRgb(preset.colorMid);
+  const cAccent = hexToRgb(preset.colorAccent);
+  const cHighlight = hexToRgb(preset.colorHighlight);
+  const cRight = hexToRgb(preset.rightReturnColor);
+  const cCrevice = hexToRgb(preset.creviceTint);
 
   function renderFrame() {
     resize();
     const aspect = width / Math.max(1, height);
-    const cLeft = hexToRgb(currentPreset.colorLeft);
-    const cMid = hexToRgb(currentPreset.colorMid);
-    const cAccent = hexToRgb(currentPreset.colorAccent);
-    const cHighlight = hexToRgb(currentPreset.colorHighlight);
-    const cRight = hexToRgb(currentPreset.rightReturnColor);
-    const cCrevice = hexToRgb(currentPreset.creviceTint);
+    const targetFlutes = Math.max(9, cssW / preset.fluteWidthPx);
+    const freq = targetFlutes / Math.max(aspect, 1.0);
 
     // Pass 1 -> FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -730,18 +519,17 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl.useProgram(progPass1);
     gl.uniform1f(u1.u_time, simTime);
     gl.uniform1f(u1.u_aspect, aspect);
-    gl.uniform1f(u1.u_phaseOffset, currentPreset.phaseOffset);
-    gl.uniform1f(u1.u_pattern, currentPreset.patternIndex);
+    gl.uniform1f(u1.u_phaseOffset, preset.phaseOffset);
     gl.uniform3fv(u1.u_colorLeft, cLeft);
     gl.uniform3fv(u1.u_colorMid, cMid);
     gl.uniform3fv(u1.u_colorAccent, cAccent);
     gl.uniform3fv(u1.u_colorHighlight, cHighlight);
     gl.uniform3fv(u1.u_rightReturnColor, cRight);
     gl.uniform3fv(u1.u_creviceTint, cCrevice);
-    gl.uniform1f(u1.u_washCenter, currentPreset.washCenter);
-    gl.uniform1f(u1.u_washWidth, currentPreset.washWidth);
-    gl.uniform1f(u1.u_washStrength, currentPreset.washStrength);
-    gl.uniform1f(u1.u_topAccentStrength, currentPreset.topAccentStrength);
+    gl.uniform1f(u1.u_washCenter, preset.washCenter);
+    gl.uniform1f(u1.u_washWidth, preset.washWidth);
+    gl.uniform1f(u1.u_washStrength, preset.washStrength);
+    gl.uniform1f(u1.u_topAccentStrength, preset.topAccentStrength);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
@@ -753,25 +541,25 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl.bindTexture(gl.TEXTURE_2D, fboTex);
     gl.uniform1i(u2.u_backdropTex, 0);
     gl.uniform1f(u2.u_aspect, aspect);
-    gl.uniform1f(u2.u_angle, (currentPreset.angleDeg * Math.PI) / 180);
-    gl.uniform1f(u2.u_freq, state.fluteCount / Math.max(aspect, 1.35) * 1.15);
+    gl.uniform1f(u2.u_angle, (preset.angleDeg * Math.PI) / 180);
+    gl.uniform1f(u2.u_freq, freq);
     gl.uniform1f(u2.u_curvature, state.curvature);
-    gl.uniform1f(u2.u_phaseOffset, currentPreset.phaseOffset);
-    gl.uniform1f(u2.u_glassPattern, state.glassPattern === 'c_curve' ? 0.0 : 1.0);
-    gl.uniform1f(u2.u_refraction, currentPreset.refraction);
-    gl.uniform1f(u2.u_frost, currentPreset.frost);
+    gl.uniform1f(u2.u_phaseOffset, preset.phaseOffset);
+    gl.uniform1f(u2.u_refraction, preset.refraction);
+    gl.uniform1f(u2.u_frost, preset.frost);
+    gl.uniform1f(u2.u_bottomFade, preset.bottomFade);
     gl.uniform3fv(u2.u_colorAccent, cAccent);
     gl.uniform3fv(u2.u_colorHighlight, cHighlight);
     gl.uniform3fv(u2.u_creviceTint, cCrevice);
-    gl.uniform1f(u2.u_washCenter, currentPreset.washCenter);
-    gl.uniform1f(u2.u_washWidth, currentPreset.washWidth);
-    gl.uniform1f(u2.u_washStrength, currentPreset.washStrength);
+    gl.uniform1f(u2.u_washCenter, preset.washCenter);
+    gl.uniform1f(u2.u_washWidth, preset.washWidth);
+    gl.uniform1f(u2.u_washStrength, preset.washStrength);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindVertexArray(null);
   }
 
   function shouldAnimate() {
-    return !state.motionPaused && !state.reducedMotion && state.inViewport && state.pageVisible;
+    return !state.reducedMotion && state.inViewport && state.pageVisible;
   }
 
   function tick(now) {
@@ -782,7 +570,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     }
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
-    simTime += dt * 0.55;
+    simTime += dt * 0.42;
     renderFrame();
     rafId = window.requestAnimationFrame(tick);
   }
@@ -807,9 +595,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     }
   }
 
-  const ro = new ResizeObserver(() => {
-    renderFrame();
-  });
+  const ro = new ResizeObserver(() => renderFrame());
   ro.observe(stageEl);
 
   const io = new IntersectionObserver(
@@ -834,46 +620,11 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   };
   mq.addEventListener('change', onReducedMotion);
 
-  // Initial crisp render immediately (also covers reduced-motion static display)
   renderFrame();
   syncLoop(false);
 
   const api = {
-    setPreset(id) {
-      if (!FLUTED_PRESETS[id]) return currentPreset;
-      currentPreset = FLUTED_PRESETS[id];
-      state.presetId = id;
-      state.glassPattern = currentPreset.glassPattern;
-      state.fluteCount = currentPreset.fluteCount;
-      state.curvature = currentPreset.curvature;
-      telemetry.presetId = id;
-      telemetry.glassPattern = state.glassPattern;
-      telemetry.fluteCount = state.fluteCount;
-      telemetry.curvature = state.curvature;
-      applyFallbackGradient();
-      renderFrame();
-      return currentPreset;
-    },
-    setGlassPattern(pattern) {
-      state.glassPattern = pattern === 'c_curve' ? 'c_curve' : 's_curve';
-      telemetry.glassPattern = state.glassPattern;
-      renderFrame();
-    },
-    setFluteCount(val) {
-      state.fluteCount = Math.max(6, Math.min(24, Number(val) || 12));
-      telemetry.fluteCount = state.fluteCount;
-      renderFrame();
-    },
-    setCurvature(val) {
-      state.curvature = Math.max(0.04, Math.min(0.40, Number(val) || 0.20));
-      telemetry.curvature = state.curvature;
-      renderFrame();
-    },
-    setMotionPaused(paused) {
-      state.motionPaused = Boolean(paused);
-      syncLoop(true);
-    },
-    getState: () => ({ ...state, preset: currentPreset }),
+    getState: () => ({ ...state, preset }),
     destroy() {
       if (rafId) window.cancelAnimationFrame(rafId);
       ro.disconnect();
