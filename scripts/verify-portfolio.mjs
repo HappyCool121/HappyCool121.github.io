@@ -4,16 +4,20 @@
  *
  * Verifies:
  *  1. Privacy Gate (0 leaks of blocklisted private repo names via SHA-256 token scan,
- *     0 personal emails, 0 local home paths, Slarp copy vendor guardrails).
- *  2. Flat-Solid Versine UI Gate (0px borders, no left accent bars, no outlines,
- *     background-image: none on pills, tabs, cards, and lineage nodes).
- *  3. Zero console errors, zero page errors, zero HTTP >= 400 responses, zero broken
+ *     0 private org opencode links while allowing public HappyCool121/adrouter-opencode,
+ *     0 personal emails, 0 local home paths, 0 Slarp forbidden AI vendor mentions).
+ *  2. 30/30 Public Repository Completeness Gate (all 28 HappyCool121 public repos
+ *     excluding HappyCool121.github.io + both public adrouter org repos linked).
+ *  3. Flat-Solid Versine UI Gate (0px borders, no left accent bars, no outlines,
+ *     background-image: none on pills, tabs, cards, zone tags, and lineage nodes).
+ *  4. Zero console errors, zero page errors, zero HTTP >= 400 responses, zero broken
  *     images, zero dead "#" links, and 0px horizontal overflow across 1440/1024/768/390/320.
- *  4. Single-Lease WebGL2 Invariant (<= 1 active WebGL2 context, offscreen pause,
- *     and prefers-reduced-motion pause/fallback).
- *  5. Interactive flows (fluted presets, geometry toggle, Workshop Map node selection,
- *     Project Index pill filter + search, Slarp tabs, MUR toggle, AdRouter toggle).
- *  6. Visual QA PNG screenshots saved to an untracked output directory.
+ *  5. Single-Lease WebGL2 Invariant (<= 1 active WebGL2 context, offscreen pause,
+ *     prefers-reduced-motion pause, plus 2D IMARI cherry-blossom & AdRouter ASCII canvases).
+ *  6. Interactive flows (fluted presets, geometry toggle, Workshop Map centered fit scale
+ *     and node inspection, Project Index pill filter + search, Slarp tabs, Canvas SVG forks,
+ *     MUR toggle, AdRouter toggle).
+ *  7. Visual QA PNG screenshots saved to an untracked output directory.
  */
 
 import crypto from 'node:crypto';
@@ -21,7 +25,6 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
@@ -83,7 +86,40 @@ const BLOCKLIST_HASHES = new Set([
   '463609a5609bd97eaf671497f22e8039221a8789e150e3d3ed4f5082dbef72d1',
 ]);
 
-// Hashes of Slarp forbidden vendor names (checked strictly inside Slarp copy)
+// All 30 verified public repositories (28 under HappyCool121 + 2 under adrouter)
+const EXPECTED_PUBLIC_REPOS = [
+  'https://github.com/HappyCool121/AdRouter_OPC',
+  'https://github.com/HappyCool121/BacktestingPythonv1',
+  'https://github.com/HappyCool121/Fluted-Glass-Shader-Showcase',
+  'https://github.com/HappyCool121/Iris',
+  'https://github.com/HappyCool121/SwapMeMaybe',
+  'https://github.com/HappyCool121/adrouter-opencode',
+  'https://github.com/HappyCool121/audio-mixing',
+  'https://github.com/HappyCool121/blackholeRendererv1',
+  'https://github.com/HappyCool121/blackholev4',
+  'https://github.com/HappyCool121/canvas',
+  'https://github.com/HappyCool121/chat-on-steroids',
+  'https://github.com/HappyCool121/design-canvas',
+  'https://github.com/HappyCool121/hackforhealth',
+  'https://github.com/HappyCool121/hearthside-chat',
+  'https://github.com/HappyCool121/houruth',
+  'https://github.com/HappyCool121/launchpad-submission-',
+  'https://github.com/HappyCool121/mh1201-textbook',
+  'https://github.com/HappyCool121/ntu-planner-core',
+  'https://github.com/HappyCool121/ntulearn-wooclap-monitor',
+  'https://github.com/HappyCool121/oanda-mcp',
+  'https://github.com/HappyCool121/orca-design-canvas',
+  'https://github.com/HappyCool121/patchpilot',
+  'https://github.com/HappyCool121/qoder-hackathon-submission',
+  'https://github.com/HappyCool121/renderenginev2',
+  'https://github.com/HappyCool121/scStudiesv1.00',
+  'https://github.com/HappyCool121/swaptube-4d-sine-colab',
+  'https://github.com/HappyCool121/techjam2025ref',
+  'https://github.com/HappyCool121/tiktoktechjam2026-track4',
+  'https://github.com/adrouter/agent-collector',
+  'https://github.com/adrouter/browser-sdk',
+];
+
 const SLARP_FORBIDDEN_VENDORS = ['openai', 'deepseek', 'ocr.space', 'twelvelabs', 'apify', 'nosana'];
 
 const results = [];
@@ -117,17 +153,19 @@ function listCandidateRepoFiles() {
 }
 
 /* ==========================================================================
-   GATE 1: PRIVACY & STATIC INFRASTRUCTURE GATE
+   GATE 1: PRIVACY, 30/30 PUBLIC REPO COMPLETENESS & STATIC INFRASTRUCTURE
    ========================================================================== */
-function runPrivacyGate() {
+function runStaticGates() {
   const files = listCandidateRepoFiles();
   const textExts = new Set(['.html', '.css', '.js', '.mjs', '.json', '.md', '.svg', '.txt', '']);
   const leaks = [];
+  const orgPrivateLeaks = [];
   const emailLeaks = [];
   const homePathLeaks = [];
   const homeNeedle = ['/', 'U', 's', 'e', 'r', 's', '/'].join('');
+  // Private org slug forbidden while public HappyCool121/adrouter-opencode is allowed
+  const forbiddenOrgSlug = ['adrouter', '/', 'adrouter-opencode'].join('');
 
-  // Assert zero GitHub Actions workflows
   const workflowsDir = path.join(ROOT, '.github', 'workflows');
   assertCheck(
     'No GitHub Actions workflows committed',
@@ -149,38 +187,48 @@ function runPrivacyGate() {
     if (!textExts.has(ext)) continue;
 
     const text = fs.readFileSync(file, 'utf8');
+    const lowerText = text.toLowerCase();
 
-    // Home path leak check
     if (text.includes(homeNeedle)) {
       homePathLeaks.push(rel);
     }
 
-    // Personal email check
+    if (lowerText.includes(forbiddenOrgSlug)) {
+      orgPrivateLeaks.push(`${rel}: ${forbiddenOrgSlug}`);
+    }
+
     const emails = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
     for (const em of emails) {
       emailLeaks.push(`${rel}: ${em}`);
     }
 
-    // Blocklist slug token scan (catches every exact repo slug / identifier)
+    // Blocklist slug token scan across every identifier
     const tokens = text.match(/[a-zA-Z0-9_-]{5,}/g) || [];
     for (const tok of tokens) {
       const lower = tok.toLowerCase();
       if (BLOCKLIST_HASHES.has(sha256(lower))) {
         leaks.push(`${rel}: token "${tok}"`);
       }
-      // Also check underscore/hyphen subparts except approved public prefix
-      if (lower !== 'ntu-planner-core' && lower.includes('-')) {
-        const subparts = lower.split(/(?<=.)(?=[-])/);
-        if (subparts.length > 1 && BLOCKLIST_HASHES.has(sha256(lower))) {
-          leaks.push(`${rel}: "${tok}"`);
-        }
-      }
     }
   }
 
   assertCheck('Privacy gate: 0 blocklisted private repo mentions', leaks.length === 0, leaks.join('; '));
+  assertCheck(
+    'Privacy gate: 0 private org adrouter-opencode leaks (public HappyCool121 link allowed)',
+    orgPrivateLeaks.length === 0,
+    orgPrivateLeaks.join('; '),
+  );
   assertCheck('Privacy gate: 0 personal email leaks', emailLeaks.length === 0, emailLeaks.join('; '));
   assertCheck('Privacy gate: 0 local filesystem home paths', homePathLeaks.length === 0, homePathLeaks.join('; '));
+
+  // Verify 30/30 public repo completeness inside assets/data/projects.js
+  const projectsSrc = fs.readFileSync(path.join(ROOT, 'assets', 'data', 'projects.js'), 'utf8');
+  const missingPublic = EXPECTED_PUBLIC_REPOS.filter((url) => !projectsSrc.includes(url));
+  assertCheck(
+    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} public repos linked in projects.js`,
+    missingPublic.length === 0,
+    missingPublic.length ? `Missing: ${missingPublic.join(', ')}` : 'All 28 HappyCool121 + 2 adrouter public repos linked',
+  );
 }
 
 /* ==========================================================================
@@ -248,7 +296,6 @@ async function runBrowserChecks(baseUrl) {
   const browser = await launchBrowser();
 
   try {
-    // 1. Multi-breakpoint layout, console, HTTP status, images, links, overflow
     const breakpoints = [
       { width: 1440, height: 900, label: '1440x900' },
       { width: 1024, height: 768, label: '1024x768' },
@@ -281,12 +328,14 @@ async function runBrowserChecks(baseUrl) {
         const brokenImgs = Array.from(document.querySelectorAll('img')).filter(
           (img) => !img.complete || img.naturalWidth === 0,
         ).length;
+        const flutedRect = document.getElementById('hero-fluted-stage')?.getBoundingClientRect();
+        const telemetryRect = document.querySelector('.telemetry-strip')?.getBoundingClientRect();
         return {
-          scrollWidth: document.documentElement.scrollWidth,
-          innerWidth: window.innerWidth,
           overflowX,
           deadHashes,
           brokenImgs,
+          flutedTop: flutedRect ? Math.round(flutedRect.top) : 9999,
+          telemetryTop: telemetryRect ? Math.round(telemetryRect.top) : 0,
         };
       });
 
@@ -301,10 +350,15 @@ async function runBrowserChecks(baseUrl) {
         `overflow=${metrics.overflowX}px, consoleErr=${consoleErrors.length}, pageErr=${pageErrors.length}, httpErr=${badResponses.length}, brokenImgs=${metrics.brokenImgs}, deadHashes=${metrics.deadHashes}`,
       );
 
-      // Capture Mobile 390x844 Visual QA screenshots
       if (bp.width === 390) {
+        assertCheck(
+          'Mobile 390x844 Hero places live Fluted Glass above domain summary cards',
+          metrics.flutedTop < metrics.telemetryTop && metrics.flutedTop < 780,
+          `flutedTop=${metrics.flutedTop}px, telemetryTop=${metrics.telemetryTop}px`,
+        );
+
         await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero.png') });
-        await page.locator('#flagships').scrollIntoViewIfNeeded();
+        await page.locator('#flagships article.is-reversed').scrollIntoViewIfNeeded();
         await page.waitForTimeout(200);
         await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-flagships.png') });
         await page.locator('#workshop-map').scrollIntoViewIfNeeded();
@@ -318,13 +372,13 @@ async function runBrowserChecks(baseUrl) {
       await context.close();
     }
 
-    // 2. Desktop 1440x900 Deep Functional, Versine UI, WebGL2 Single-Lease & Visual QA
+    // Desktop 1440x900 Deep Audit & Visual QA
     const desktopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await desktopCtx.newPage();
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.waitForTimeout(400);
 
-    // Gate 2: Flat-Solid Versine UI invariant
+    // Flat-Solid Versine UI Gate
     const versineAudit = await page.evaluate(() => {
       const selectors = [
         '.versine-pill',
@@ -334,6 +388,7 @@ async function runBrowserChecks(baseUrl) {
         '.telemetry-card',
         '.inspector-panel',
         '.lineage-node',
+        '.lineage-zone-tag',
         '.canvas-node-btn',
         '.mur-card',
         '.adrouter-card',
@@ -373,12 +428,10 @@ async function runBrowserChecks(baseUrl) {
     assertCheck(
       'Flat-Solid Versine UI Gate (0px border/outline, flat solid fills)',
       versineAudit.violations.length === 0 && versineAudit.activeFillOk,
-      `checked ${versineAudit.checked} elements, violations=${versineAudit.violations.length}${
-        versineAudit.violations.length ? ` [${versineAudit.violations.slice(0, 3).join(' | ')}]` : ''
-      }`,
+      `checked ${versineAudit.checked} elements, violations=${versineAudit.violations.length}`,
     );
 
-    // Gate 3: Slarp copy guardrail check inside Slarp flagship card + index card
+    // Slarp copy guardrail check
     const slarpAudit = await page.evaluate((vendors) => {
       const flagshipSlarp = document.querySelector('#flagships article')?.textContent?.toLowerCase() || '';
       const indexSlarp =
@@ -396,21 +449,33 @@ async function runBrowserChecks(baseUrl) {
       slarpAudit.hits.length ? `Forbidden vendors: ${slarpAudit.hits.join(', ')}` : 'Clean canonical copy',
     );
 
-    // Gate 4: Single-Lease WebGL2 Invariant at Hero
-    const webglHero = await page.evaluate(() => ({
-      canvasCount: document.querySelectorAll('canvas').length,
-      state: window.__flutedGlassState,
-    }));
+    // Single-Lease WebGL2 + 2D Cherry-Blossom Canopy & Royal Miniature check
+    const canvasAudit = await page.evaluate(() => {
+      const webglCanvases = document.querySelectorAll('canvas[data-webgl-fluted]').length;
+      const heroCanopy = document.getElementById('hero-ascii-canopy');
+      const adrouterCanopy = document.getElementById('adrouter-ascii-canopy');
+      const petalCanvas = document.getElementById('ascii-petal-canvas');
+      return {
+        webglCanvases,
+        state: window.__flutedGlassState,
+        heroCanopyOk: Boolean(heroCanopy && heroCanopy.width > 100 && heroCanopy.height > 100),
+        adrouterCanopyOk: Boolean(adrouterCanopy && adrouterCanopy.width > 100 && adrouterCanopy.height > 40),
+        petalCanvasOk: Boolean(petalCanvas && petalCanvas.width > 100),
+      };
+    });
     assertCheck(
-      'Single-Lease WebGL2 Invariant at Hero (<= 1 active context)',
-      webglHero.canvasCount === 1 && (webglHero.state?.activeContexts ?? 0) <= 1,
-      `canvases=${webglHero.canvasCount}, activeContexts=${webglHero.state?.activeContexts}, webglReady=${webglHero.state?.webglReady}`,
+      'Single-Lease WebGL2 (<= 1 context) & 2x DPR IMARI Cherry-Blossom / AdRouter 2D canopies',
+      canvasAudit.webglCanvases === 1 &&
+        (canvasAudit.state?.activeContexts ?? 0) <= 1 &&
+        canvasAudit.heroCanopyOk &&
+        canvasAudit.adrouterCanopyOk &&
+        canvasAudit.petalCanvasOk,
+      `webglCanvases=${canvasAudit.webglCanvases}, activeContexts=${canvasAudit.state?.activeContexts}, hero2D=${canvasAudit.heroCanopyOk}, adrouter2D=${canvasAudit.adrouterCanopyOk}`,
     );
 
-    // Capture Desktop Hero screenshot (Cobalt Glacier default)
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero.png') });
 
-    // Interactive Test A: Switch Fluted Glass preset & geometry
+    // Interactive Test A: Fluted Glass preset & geometry switch
     await page.click('[data-fluted-preset="rose_pearl"]');
     await page.click('[data-glass-pattern="c_curve"]');
     await page.waitForTimeout(150);
@@ -426,46 +491,64 @@ async function runBrowserChecks(baseUrl) {
         presetCheck.activeText === 'Rose Pearl',
       `${presetCheck.activeText} / ${presetCheck.pattern}`,
     );
-    // Restore Cobalt Glacier for crisp flagship framing
     await page.click('[data-fluted-preset="cobalt_glacier"]');
 
-    // Interactive Test B: Slarp Heard / Read / Saw tabs & Ask Slarpy
+    // Interactive Test B: Flagship demos (Slarp, Canvas SVG fork tree, MUR, AdRouter)
     await page.locator('#flagships').scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-flagships.png') });
     await page.click('[data-slarp-mode="saw"]');
     const slarpQuote = await page.locator('#slarp-citation-meta').textContent();
+
+    await page.locator('#flagships article.is-reversed').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await page.click('[data-canvas-branch="metal"]');
+    await page.waitForTimeout(120);
+    const canvasForkActive = await page
+      .locator('#canvas-fork-svg [data-fork-target="metal"]')
+      .evaluate((el) => el.classList.contains('is-active'));
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-canvas-tree.png') });
+
+    await page.locator('.dual-flagship-grid').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
     await page.click('[data-mur-platform="android"]');
     const murPlatform = await page.locator('#mur-device-frame').getAttribute('data-platform');
     await page.click('[data-adrouter-mode="off"]');
     const adrText = await page.locator('#adrouter-display-channel').textContent();
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-mur-adrouter.png') });
+
     assertCheck(
-      'Interactive Flagship demos (Slarp Saw, MUR Android, AdRouter toggle)',
+      'Interactive Flagship demos (Slarp Saw, Canvas SVG fork, MUR Android, AdRouter toggle)',
       Boolean(slarpQuote?.includes('Saw')) &&
+        canvasForkActive &&
         murPlatform === 'android' &&
         Boolean(adrText?.includes('disabled')),
-      `Slarp="${slarpQuote}", MUR="${murPlatform}"`,
+      `Slarp="${slarpQuote}", canvasForkActive=${canvasForkActive}, MUR="${murPlatform}"`,
     );
-
-    await page.locator('.dual-flagship-grid').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-mur-adrouter.png') });
 
     // Graphics section screenshot
     await page.locator('#graphics').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(220);
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-graphics.png') });
 
-    // Interactive Test C: Spatial Lineage Canvas node click updates Inspector
+    // Interactive Test C: Spatial Workshop Map centered scale + cubic Bezier + node click
     await page.locator('#workshop-map').scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
+    const mapFitState = await page.evaluate(() => ({
+      state: window.__workshopMapState,
+      bezierPaths: document.querySelectorAll('#lineage-edges path.lineage-edge').length,
+      zoneTags: document.querySelectorAll('#lineage-nodes .lineage-zone-tag').length,
+    }));
     await page.click('[data-node-id="iris"]');
     await page.waitForTimeout(150);
     const inspectorTitle = await page.locator('[data-inspector-title]').textContent();
     assertCheck(
-      'Interactive Spatial Workshop Map updates Inspector on node click',
-      inspectorTitle?.trim() === 'Iris',
-      `selected="${inspectorTitle?.trim()}"`,
+      'Interactive Spatial Workshop Map (centered ~75%+ desktop scale, cubic Bezier edges, inspector update)',
+      inspectorTitle?.trim() === 'Iris' &&
+        (mapFitState.state?.scale ?? 0) >= 0.72 &&
+        mapFitState.bezierPaths > 20 &&
+        mapFitState.zoneTags === 5,
+      `scale=${Math.round((mapFitState.state?.scale ?? 0) * 100)}%, bezierPaths=${mapFitState.bezierPaths}, zones=${mapFitState.zoneTags}, selected="${inspectorTitle?.trim()}"`,
     );
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-workshop-map.png') });
 
@@ -499,7 +582,7 @@ async function runBrowserChecks(baseUrl) {
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-footer.png') });
     await desktopCtx.close();
 
-    // 3. prefers-reduced-motion: reduce verification
+    // prefers-reduced-motion: reduce verification
     const rmCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
@@ -509,12 +592,12 @@ async function runBrowserChecks(baseUrl) {
     await rmPage.waitForTimeout(250);
     const rmState = await rmPage.evaluate(() => ({
       paused: window.__flutedGlassState?.paused,
-      leavesPaused: document.getElementById('ascii-leaf-layer')?.classList.contains('is-paused'),
+      petalsPaused: document.getElementById('ascii-petal-canvas')?.classList.contains('is-paused'),
       motionBtn: document.getElementById('motion-toggle-btn')?.textContent?.trim(),
     }));
     assertCheck(
-      'prefers-reduced-motion: reduce pauses WebGL2 loop and ASCII leaves',
-      rmState.paused === true && rmState.leavesPaused === true && rmState.motionBtn === 'Motion: Paused',
+      'prefers-reduced-motion: reduce pauses WebGL2 loop and cherry-blossom petals',
+      rmState.paused === true && rmState.petalsPaused === true && rmState.motionBtn === 'Motion: Paused',
       JSON.stringify(rmState),
     );
     await rmCtx.close();
@@ -526,7 +609,7 @@ async function runBrowserChecks(baseUrl) {
 /* ==========================================================================
    MAIN RUNNER
    ========================================================================== */
-runPrivacyGate();
+runStaticGates();
 const { server, url } = await startStaticServer();
 try {
   await runBrowserChecks(url);

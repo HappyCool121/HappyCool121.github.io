@@ -1,16 +1,16 @@
 /**
  * Interactive Spatial Project Lineage Canvas ("The Workshop Map").
  * Inspired directly by HappyCool121/canvas and HappyCool121/design-canvas:
- *  - Drag-pan + zoom presets (Fit / 100% / +/-)
- *  - Flat-solid cluster filter pills and clickable project nodes (0px borders)
- *  - Dynamic SVG cubic Bezier lineage edges highlighting selected node relationships
- *  - Flat-solid right inspector panel + touch-friendly mobile list parity
+ *  - Drag-pan + centered bounding-box Fit (~80%+ legible desktop scale) + zoom presets
+ *  - 5 balanced spatial cluster regions with subtle flat-solid zone labels
+ *  - Smooth cubic Bezier SVG lineage curves (resting subtle, active #2E5BFF on top)
+ *  - Flat-solid right inspector panel + mobile touch/keyboard node parity
  */
 
 import { MAP_CLUSTERS, PROJECTS, PROJECT_BY_ID } from '../data/projects.js';
 
-const WORLD_W = 1420;
-const WORLD_H = 760;
+const WORLD_W = 940;
+const WORLD_H = 620;
 
 function escapeHtml(str) {
   return String(str)
@@ -40,7 +40,7 @@ export function initLineageCanvas({
 
   let selectedId = 'fluted-glass';
   let activeCluster = 'all';
-  let scale = 0.72;
+  let scale = 0.84;
   let tx = 0;
   let ty = 0;
   let dragging = false;
@@ -50,7 +50,7 @@ export function initLineageCanvas({
   let originTx = 0;
   let originTy = 0;
 
-  // Deduplicate undirected lineage edges for clean SVG rendering
+  // Deduplicate undirected lineage edges
   const edges = [];
   const edgeKeys = new Set();
   for (const project of PROJECTS) {
@@ -69,6 +69,13 @@ export function initLineageCanvas({
     if (zoomLabelEl) {
       zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
     }
+    window.__workshopMapState = {
+      scale: Number(scale.toFixed(3)),
+      tx: Number(tx.toFixed(1)),
+      ty: Number(ty.toFixed(1)),
+      selectedId,
+      activeCluster,
+    };
   }
 
   function fitToViewport(clusterId = activeCluster) {
@@ -83,25 +90,43 @@ export function initLineageCanvas({
 
     const xs = visible.map((p) => p.mapPos.x);
     const ys = visible.map((p) => p.mapPos.y);
-    const minX = Math.max(0, Math.min(...xs) - 130);
-    const maxX = Math.min(WORLD_W, Math.max(...xs) + 150);
-    const minY = Math.max(0, Math.min(...ys) - 90);
-    const maxY = Math.min(WORLD_H, Math.max(...ys) + 95);
 
-    const spanW = Math.max(320, maxX - minX);
-    const spanH = Math.max(240, maxY - minY);
-    const nextScale = Math.min(1.12, Math.max(0.24, Math.min((vw - 28) / spanW, (vh - 28) / spanH)));
+    // Include zone header labels when fitting all or a specific cluster
+    const visibleZones = MAP_CLUSTERS.filter(
+      (c) => c.zonePos && (clusterId === 'all' || c.id === clusterId),
+    );
+    for (const z of visibleZones) {
+      xs.push(z.zonePos.x);
+      ys.push(z.zonePos.y);
+    }
+
+    // Account for half-width & half-height of flat-solid node pills
+    const padHalfW = 78;
+    const padTop = 26;
+    const padBottom = 46;
+    const minX = Math.min(...xs) - padHalfW;
+    const maxX = Math.max(...xs) + padHalfW;
+    const minY = Math.min(...ys) - padTop;
+    const maxY = Math.max(...ys) + padBottom;
+
+    const spanW = Math.max(260, maxX - minX);
+    const spanH = Math.max(200, maxY - minY);
+    const insetX = vw <= 480 ? 18 : 28;
+    const insetY = vw <= 480 ? 22 : 30;
+    const rawScale = Math.min((vw - insetX * 2) / spanW, (vh - insetY * 2) / spanH);
+    const nextScale = Math.min(1.15, Math.max(0.32, rawScale));
 
     scale = nextScale;
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
     tx = vw / 2 - cx * scale;
-    ty = vh / 2 - cy * scale;
+    // Slight upward bias leaves bottom hint chip crisp without obscuring bottom nodes
+    ty = (vh - 14) / 2 - cy * scale;
     applyTransform();
   }
 
   function setZoom(nextScale, focusPoint = null) {
-    const clamped = Math.min(1.45, Math.max(0.24, nextScale));
+    const clamped = Math.min(1.45, Math.max(0.32, nextScale));
     const rect = viewportEl.getBoundingClientRect();
     const fx = focusPoint ? focusPoint.x : rect.width / 2;
     const fy = focusPoint ? focusPoint.y : rect.height / 2;
@@ -123,7 +148,6 @@ export function initLineageCanvas({
     applyTransform();
   }
 
-  // Render Cluster Filter Pills (Flat-Solid Versine UI — zero borders)
   function renderClusterPills() {
     if (!clusterPillsEl) return;
     clusterPillsEl.innerHTML = MAP_CLUSTERS.map((c) => {
@@ -137,44 +161,77 @@ export function initLineageCanvas({
     }).join('');
   }
 
-  // Render SVG Cubic Bezier Lineage Edges
+  function buildCurvePath(from, to) {
+    const x1 = from.mapPos.x;
+    const y1 = from.mapPos.y;
+    const x2 = to.mapPos.x;
+    const y2 = to.mapPos.y;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    // Smooth horizontal-dominant or vertical-dominant cubic Bezier avoiding rigid diagonals
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      const c = dx * 0.48;
+      return `M ${x1} ${y1} C ${x1 + c} ${y1}, ${x2 - c} ${y2}, ${x2} ${y2}`;
+    }
+    const c = dy * 0.48;
+    const bow = dx * 0.18;
+    return `M ${x1} ${y1} C ${x1 + bow} ${y1 + c}, ${x2 - bow} ${y2 - c}, ${x2} ${y2}`;
+  }
+
   function renderEdges() {
     const selected = PROJECT_BY_ID[selectedId];
     const connectedSet = new Set(selected?.connections || []);
 
     edgesSvgEl.setAttribute('viewBox', `0 0 ${WORLD_W} ${WORLD_H}`);
-    edgesSvgEl.innerHTML = edges
-      .map(({ from, to }) => {
-        const isHighlighted =
-          (from.id === selectedId && connectedSet.has(to.id)) ||
-          (to.id === selectedId && connectedSet.has(from.id));
-        const inCluster =
-          activeCluster === 'all' ||
-          from.mapCluster === activeCluster ||
-          to.mapCluster === activeCluster;
+    const restingPaths = [];
+    const activePaths = [];
 
-        const dx = (to.mapPos.x - from.mapPos.x) * 0.45;
-        const d = `M ${from.mapPos.x} ${from.mapPos.y} C ${from.mapPos.x + dx} ${from.mapPos.y}, ${to.mapPos.x - dx} ${to.mapPos.y}, ${to.mapPos.x} ${to.mapPos.y}`;
+    for (const { from, to } of edges) {
+      const isHighlighted =
+        (from.id === selectedId && connectedSet.has(to.id)) ||
+        (to.id === selectedId && connectedSet.has(from.id));
+      const inCluster =
+        activeCluster === 'all' ||
+        from.mapCluster === activeCluster ||
+        to.mapCluster === activeCluster;
 
-        const cls = [
-          'lineage-edge',
-          isHighlighted ? 'is-highlighted' : '',
-          !inCluster ? 'is-muted' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
+      const d = buildCurvePath(from, to);
+      const cls = [
+        'lineage-edge',
+        isHighlighted ? 'is-highlighted' : '',
+        !inCluster ? 'is-muted' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const markup = `<path class="${cls}" d="${d}" />`;
+      if (isHighlighted) {
+        activePaths.push(markup);
+      } else {
+        restingPaths.push(markup);
+      }
+    }
 
-        return `<path class="${cls}" d="${d}" />`;
-      })
-      .join('');
+    // Paint highlighted active edges cleanly on top of subtle resting curves
+    edgesSvgEl.innerHTML = restingPaths.join('') + activePaths.join('');
   }
 
-  // Render Spatial Nodes on the Infinite Canvas
   function renderNodes() {
     const selected = PROJECT_BY_ID[selectedId];
     const connectedSet = new Set(selected?.connections || []);
 
-    nodesLayerEl.innerHTML = PROJECTS.map((p) => {
+    const zoneHtml = MAP_CLUSTERS.filter((c) => c.zonePos)
+      .map((c) => {
+        const dimmed = activeCluster !== 'all' && activeCluster !== c.id;
+        return `<span
+          class="lineage-zone-tag${dimmed ? ' is-dimmed' : ''}"
+          data-zone="${c.id}"
+          style="left:${c.zonePos.x}px;top:${c.zonePos.y}px"
+          aria-hidden="true"
+        >${escapeHtml(c.label)}</span>`;
+      })
+      .join('');
+
+    const nodesHtml = PROJECTS.map((p) => {
       const isSelected = p.id === selectedId;
       const isNeighbor = connectedSet.has(p.id);
       const inCluster = activeCluster === 'all' || p.mapCluster === activeCluster;
@@ -191,19 +248,21 @@ export function initLineageCanvas({
         type="button"
         class="${cls}"
         data-node-id="${p.id}"
+        title="${escapeHtml(p.title)}"
         style="left:${p.mapPos.x}px;top:${p.mapPos.y}px"
         aria-pressed="${isSelected ? 'true' : 'false'}"
       >
         <span class="lineage-node-dot" data-cluster="${p.mapCluster}"></span>
         <span class="lineage-node-text">
-          <strong>${escapeHtml(p.title)}</strong>
+          <strong>${escapeHtml(p.mapLabel || p.title)}</strong>
           <small>${escapeHtml(p.language)}</small>
         </span>
       </button>`;
     }).join('');
+
+    nodesLayerEl.innerHTML = zoneHtml + nodesHtml;
   }
 
-  // Render Flat-Solid Inspector Panel
   function renderInspector() {
     const p = PROJECT_BY_ID[selectedId] || PROJECTS[0];
     const clusterMeta = MAP_CLUSTERS.find((c) => c.id === p.mapCluster);
@@ -278,7 +337,6 @@ export function initLineageCanvas({
     `;
   }
 
-  // Render Touch-Friendly Mobile Node Picker Parity
   function renderMobileList() {
     if (!mobileListEl) return;
     const filtered =
@@ -307,16 +365,15 @@ export function initLineageCanvas({
     renderInspector();
     renderMobileList();
     if (recenter) centerOnNode(id);
+    applyTransform();
   }
 
-  // Interactions
   if (clusterPillsEl) {
     clusterPillsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-map-cluster]');
       if (!btn) return;
       activeCluster = btn.dataset.mapCluster;
       renderClusterPills();
-      // If selected node is outside the chosen cluster, select first node in that cluster
       if (activeCluster !== 'all' && PROJECT_BY_ID[selectedId]?.mapCluster !== activeCluster) {
         const first = PROJECTS.find((p) => p.mapCluster === activeCluster);
         if (first) selectedId = first.id;
@@ -350,7 +407,6 @@ export function initLineageCanvas({
     });
   }
 
-  // Drag-to-pan on viewport
   viewportEl.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, a')) return;
     dragging = true;
@@ -387,7 +443,6 @@ export function initLineageCanvas({
   viewportEl.addEventListener('pointerup', endDrag);
   viewportEl.addEventListener('pointercancel', endDrag);
 
-  // Ctrl/Cmd + Wheel zoom (preserves normal page scroll otherwise)
   viewportEl.addEventListener(
     'wheel',
     (e) => {

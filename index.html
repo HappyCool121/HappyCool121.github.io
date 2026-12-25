@@ -94,20 +94,17 @@
       <span class="rail-tag">WORKSHOP PORTFOLIO</span>
     </aside>
 
-    <!-- Drifting Botanical ASCII Leaves -->
-    <div class="ascii-leaf-layer" id="ascii-leaf-layer" aria-hidden="true"></div>
-
     <main class="studio-main" id="main-content">
       <!-- ================================================================
-           HERO: BOTANICAL ASCII CANOPY + EDITORIAL INTRO + LIVE FLUTED GLASS
+           HERO: CHERRY-BLOSSOM IMARI ASCII CANOPY + EDITORIAL INTRO + LIVE FLUTED GLASS
            ================================================================ -->
       <section class="hero-section" aria-labelledby="hero-heading">
-        <pre class="ascii-canopy ascii-canopy-left" id="ascii-canopy-left" aria-hidden="true"></pre>
-        <pre class="ascii-canopy ascii-canopy-right" id="ascii-canopy-right" aria-hidden="true"></pre>
+        <canvas class="hero-ascii-canopy" id="hero-ascii-canopy" aria-hidden="true"></canvas>
+        <canvas class="ascii-petal-canvas" id="ascii-petal-canvas" aria-hidden="true"></canvas>
 
         <div class="container">
           <div class="hero-grid">
-            <div class="hero-copy">
+            <div class="hero-intro">
               <div class="eyebrow-pill">
                 <span class="eyebrow-dot" aria-hidden="true"></span>
                 <span>Imari · @HappyCool121</span>
@@ -132,24 +129,24 @@
                   rel="noopener noreferrer"
                 >GitHub ↗</a>
               </div>
+            </div>
 
-              <div class="telemetry-strip" aria-label="Engineering focus areas">
-                <div class="telemetry-card">
-                  <strong>Graphics &amp; Shaders</strong>
-                  <span>Two-pass WebGL2 refraction · Metal-cpp RK4 raytracing</span>
-                </div>
-                <div class="telemetry-card">
-                  <strong>Spatial AI Canvases</strong>
-                  <span>Branching conversation trees · MCP visual grounding</span>
-                </div>
-                <div class="telemetry-card">
-                  <strong>Native Mobile &amp; UI</strong>
-                  <span>iOS 17+ SwiftUI · Declarative mobile simulators</span>
-                </div>
-                <div class="telemetry-card">
-                  <strong>Systems &amp; Quant</strong>
-                  <span>Sandboxed repair · Risk graphs · OANDA v20 MCP</span>
-                </div>
+            <div class="telemetry-strip" aria-label="Engineering focus areas">
+              <div class="telemetry-card">
+                <strong>Graphics &amp; Shaders</strong>
+                <span>Two-pass WebGL2 refraction · Metal-cpp RK4 raytracing</span>
+              </div>
+              <div class="telemetry-card">
+                <strong>Spatial AI Canvases</strong>
+                <span>Branching conversation trees · MCP visual grounding</span>
+              </div>
+              <div class="telemetry-card">
+                <strong>Native Mobile &amp; UI</strong>
+                <span>iOS 17+ SwiftUI · Declarative mobile simulators</span>
+              </div>
+              <div class="telemetry-card">
+                <strong>Systems &amp; Quant</strong>
+                <span>Sandboxed repair · Risk graphs · OANDA v20 MCP</span>
               </div>
             </div>
 
@@ -304,23 +301,40 @@
                   <span class="versine-chip">MCP Grounded</span>
                 </div>
 
-                <div class="canvas-tree-grid" id="canvas-mini-tree" role="group" aria-label="Conversation tree branches">
-                  <button type="button" class="canvas-node-btn" data-canvas-branch="root" aria-pressed="false">
-                    <strong>Root Prompt</strong>
-                    <span>Optical vs. Compute Architecture</span>
-                  </button>
-                  <button type="button" class="canvas-node-btn is-active" data-canvas-branch="glsl" aria-pressed="true">
-                    <strong>Branch A · GLSL</strong>
-                    <span>Two-Pass Fluted Refraction</span>
-                  </button>
-                  <button type="button" class="canvas-node-btn" data-canvas-branch="metal" aria-pressed="false">
-                    <strong>Branch B · Metal</strong>
-                    <span>RK4 Schwarzschild Kernels</span>
-                  </button>
-                  <button type="button" class="canvas-node-btn" data-canvas-branch="compare" aria-pressed="false">
-                    <strong>Merged Synthesis</strong>
-                    <span>Shared Daylight UI Language</span>
-                  </button>
+                <div class="canvas-tree-diagram" id="canvas-mini-tree" role="group" aria-label="Conversation tree branches">
+                  <div class="canvas-root-row">
+                    <button type="button" class="canvas-node-btn canvas-root-node" data-canvas-branch="root" aria-pressed="false">
+                      <strong>Root Prompt</strong>
+                      <span>Optical vs. Compute Architecture</span>
+                    </button>
+                  </div>
+
+                  <svg class="canvas-fork-svg" id="canvas-fork-svg" viewBox="0 0 420 44" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="canvas-fork-path is-active" data-fork-target="glsl" d="M 210 0 C 210 24, 68 18, 68 44" />
+                    <path class="canvas-fork-path" data-fork-target="metal" d="M 210 0 C 210 22, 210 22, 210 44" />
+                    <path class="canvas-fork-path" data-fork-target="compare" d="M 210 0 C 210 24, 352 18, 352 44" />
+                  </svg>
+
+                  <div class="canvas-children-row">
+                    <button type="button" class="canvas-node-btn is-active" data-canvas-branch="glsl" aria-pressed="true">
+                      <strong>Branch A · GLSL</strong>
+                      <span>Fluted Refraction</span>
+                    </button>
+                    <button type="button" class="canvas-node-btn" data-canvas-branch="metal" aria-pressed="false">
+                      <strong>Branch B · Metal</strong>
+                      <span>RK4 Geodesics</span>
+                    </button>
+                    <button type="button" class="canvas-node-btn" data-canvas-branch="compare" aria-pressed="false">
+                      <strong>Merged</strong>
+                      <span>Daylight System</span>
+                    </button>
+                  </div>
+
+                  <svg class="canvas-stem-svg" id="canvas-stem-svg" viewBox="0 0 420 26" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="canvas-fork-path is-active" data-stem-source="glsl" d="M 68 0 C 68 16, 210 10, 210 26" />
+                    <path class="canvas-fork-path" data-stem-source="metal" d="M 210 0 C 210 13, 210 13, 210 26" />
+                    <path class="canvas-fork-path" data-stem-source="compare" d="M 352 0 C 352 16, 210 10, 210 26" />
+                  </svg>
                 </div>
 
                 <div class="canvas-detail-card">
@@ -422,6 +436,11 @@
                   <button type="button" class="versine-pill" data-adrouter-mode="off" aria-pressed="false">Sponsorship: Disabled</button>
                 </div>
 
+                <div class="adrouter-ascii-stage" aria-hidden="true">
+                  <canvas class="adrouter-ascii-canopy" id="adrouter-ascii-canopy"></canvas>
+                  <span class="adrouter-ascii-caption">IMARI · #0038A8 ASCII CANOPY ECHO</span>
+                </div>
+
                 <div class="adrouter-terminal">
 <pre class="adrouter-ascii" aria-label="AdRouter channel isolation diagram">  CLIENT TURN ──┬──▶ [MODEL &amp; TOOL CONTEXT]   100% Isolated · Untouched
                 └──▶ [DISPLAY SIDE-CHANNEL]   Disclosed · Toggleable</pre>
@@ -448,6 +467,24 @@
                     target="_blank"
                     rel="noopener noreferrer"
                   >agent-collector ↗</a>
+                  <a
+                    class="versine-pill"
+                    href="https://github.com/HappyCool121/AdRouter_OPC"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >OPC Hackathon ↗</a>
+                  <a
+                    class="versine-pill"
+                    href="https://github.com/HappyCool121/qoder-hackathon-submission"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >Qoder Snapshot ↗</a>
+                  <a
+                    class="versine-pill"
+                    href="https://github.com/HappyCool121/adrouter-opencode"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >OpenCode Plugin ↗</a>
                 </div>
               </article>
             </div>

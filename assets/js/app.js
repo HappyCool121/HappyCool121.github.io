@@ -289,6 +289,8 @@ function initCanvasPreview() {
   const titleEl = document.getElementById('canvas-branch-title');
   const noteEl = document.getElementById('canvas-branch-note');
   const pinEl = document.getElementById('canvas-pin-thread');
+  const forkSvg = document.getElementById('canvas-fork-svg');
+  const stemSvg = document.getElementById('canvas-stem-svg');
   if (!treeEl || !titleEl || !noteEl || !pinEl) return;
 
   let active = 'glsl';
@@ -299,6 +301,18 @@ function initCanvasPreview() {
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-pressed', String(on));
     });
+    if (forkSvg) {
+      forkSvg.querySelectorAll('[data-fork-target]').forEach((path) => {
+        const on = active === 'root' || path.dataset.forkTarget === active;
+        path.classList.toggle('is-active', on);
+      });
+    }
+    if (stemSvg) {
+      stemSvg.querySelectorAll('[data-stem-source]').forEach((path) => {
+        const on = active === 'root' ? path.dataset.stemSource === 'glsl' : path.dataset.stemSource === active;
+        path.classList.toggle('is-active', on);
+      });
+    }
     titleEl.textContent = data.title;
     noteEl.textContent = data.note;
     pinEl.textContent = data.pin;
@@ -560,9 +574,9 @@ document.addEventListener('DOMContentLoaded', () => {
   mountSocialLinks();
 
   const ascii = initBotanicalAscii(
-    document.getElementById('ascii-canopy-left'),
-    document.getElementById('ascii-canopy-right'),
-    document.getElementById('ascii-leaf-layer'),
+    document.getElementById('hero-ascii-canopy'),
+    document.getElementById('adrouter-ascii-canopy'),
+    document.getElementById('ascii-petal-canvas'),
   );
 
   initHeroOptics(ascii);
