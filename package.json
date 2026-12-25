@@ -1,0 +1,14 @@
+{
+  "name": "happycool121-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Imari (@HappyCool121) — Static portfolio landing page for GitHub Pages",
+  "type": "module",
+  "scripts": {
+    "verify": "node scripts/verify-portfolio.mjs",
+    "og": "node scripts/generate-og.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}
