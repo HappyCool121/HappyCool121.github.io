@@ -515,6 +515,7 @@ async function runBrowserChecks(baseUrl) {
     const murPlatform = await page.locator('#mur-device-frame').getAttribute('data-platform');
     await page.click('[data-adrouter-mode="off"]');
     const adrText = await page.locator('#adrouter-display-channel').textContent();
+    await page.waitForTimeout(240);
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-mur-adrouter.png') });
 
     assertCheck(

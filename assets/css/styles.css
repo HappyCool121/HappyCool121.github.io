@@ -30,7 +30,7 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
   --font-ascii: "Courier New", Courier, monospace;
-  --glyph-halo: 0 0 1px #ffffff, 0 0 2px #ffffff, 1px 0 0 #ffffff, -1px 0 0 #ffffff, 0 1px 0 #ffffff, 0 -1px 0 #ffffff;
+  --glyph-halo: 0 0 2px #ffffff, 0 0 6px rgba(255, 255, 255, 0.94), 1px 0 0 #ffffff, -1px 0 0 #ffffff, 0 1px 0 #ffffff, 0 -1px 0 #ffffff;
 }
 
 *,
@@ -491,6 +491,23 @@ a.versine-chip:hover {
   z-index: 3;
 }
 
+/* Targeted Friday Air radial white breath behind hero copy — zero box, zero border,
+   feathers invisibly so cherry-blossom ASCII branches remain vivid around the perimeter */
+.hero-intro::before {
+  content: "";
+  position: absolute;
+  inset: -34px -52px -30px -44px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 76% 68% at 44% 48%,
+    rgba(255, 255, 255, 0.93) 0%,
+    rgba(255, 255, 255, 0.80) 44%,
+    rgba(255, 255, 255, 0.42) 68%,
+    rgba(255, 255, 255, 0) 92%
+  );
+}
+
 .telemetry-strip {
   grid-area: telemetry;
   position: relative;
@@ -547,7 +564,7 @@ a.versine-chip:hover {
   max-width: 50ch;
   font-size: 1.02rem;
   line-height: 1.62;
-  color: var(--ink-secondary);
+  color: #364052;
   text-shadow: var(--glyph-halo);
 }
 

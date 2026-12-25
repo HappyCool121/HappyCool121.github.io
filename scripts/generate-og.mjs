@@ -102,6 +102,24 @@ const OG_HTML = `<!doctype html>
     font-weight: 700;
     color: #0f141e;
   }
+  .left-copy {
+    position: relative;
+    z-index: 2;
+  }
+  .left-copy::before {
+    content: "";
+    position: absolute;
+    inset: -34px -48px -32px -44px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 78% 70% at 44% 52%,
+      rgba(255, 255, 255, 0.93) 0%,
+      rgba(255, 255, 255, 0.80) 46%,
+      rgba(255, 255, 255, 0.38) 70%,
+      rgba(255, 255, 255, 0) 94%
+    );
+  }
   h1 {
     font-size: 62px;
     font-weight: 750;
@@ -109,14 +127,14 @@ const OG_HTML = `<!doctype html>
     line-height: 1.04;
     margin-bottom: 20px;
     color: #0f141e;
-    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff;
+    text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, 0.95), 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff;
   }
   p {
     font-size: 21px;
     line-height: 1.48;
-    color: #3d4656;
+    color: #364052;
     max-width: 28ch;
-    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 1px 0 0 #fff, -1px 0 0 #fff;
+    text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, 0.95), 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff;
   }
   .pills {
     display: flex;
@@ -188,7 +206,7 @@ const OG_HTML = `<!doctype html>
   <canvas id="og-ascii" width="2400" height="1260"></canvas>
   <div class="layout">
     <div class="left">
-      <div>
+      <div class="left-copy">
         <div class="brand-row">
           <div class="mark"><span></span><span></span><span></span></div>
           <span class="handle">Imari · @HappyCool121</span>
