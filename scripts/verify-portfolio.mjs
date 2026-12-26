@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (hero-v4)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v5)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
@@ -10,22 +10,20 @@
  *  2. 30/30 Public Repository Completeness Gate: all 28 HappyCool121 public repos
  *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
  *     projects.js and rendered DOM anchors.
- *  3. v4 Hero Upgrade Gate:
- *     - Bottom conveyor (.ticker-band / #project-ticker-track) completely removed (0 count).
- *     - Taller fluted-glass crown refracting live upside-down ASCII water simulation
- *       (non-blank glyph cells, upward-falling droplets, pointer/click splash disturbance).
- *     - Enlarged "I like to build" title (>= 30px on 1440x900) and enlarged globe (>= 380px).
- *     - 3 pure typographic JetBrains Mono buttons below title (github, linkedin placeholder,
- *       resume -> assets/docs/resume.pdf returning HTTP 200 with valid %PDF- header),
- *       transparent background, 0px borders, clean inline linkedin placeholder state.
- *     - Outer-corner #hero-globe-coord outside globe canvas box (<= 64px from right edge)
- *       populating lat/lon on globe hover.
- *     - 18 interactive project beacons on globe: hovering activates project name callout,
- *       clicking scrolls smoothly to #project-<id>.
+ *  3. Solar Dark v5 Theme & Semicircular Sun Gate:
+ *     - Computed backgroundColor of body, #hero, all 18 .project-page, and #colophon is
+ *       exact rgb(6, 7, 10) (#06070A), and #hero-heading ink is high-luminance light.
+ *     - Semicircular orange fluted-glass Sun reports high-density ASCII glyphs (>= 2,500 on 1440x900),
+ *       semicircular limb geometry (centerLimbPx > edgeLimbPx * 1.6), warm solar pixel dominance
+ *       (R > G > B) in upper center, and seamless #06070A dark space at bottom corners.
+ *     - Enlarged "I like to build" title (>= 30px) + 3 pure typographic buttons + valid resume.pdf
+ *       + enlarged globe (>= 380px, globeBottom <= 875px on 1440x900) inside 100svh.
+ *     - 18 interactive 4-point star (✦) globe landmarks (landmarkShape === 'star4'): hovering
+ *       activates project name callout, clicking scrolls smoothly to #project-<id>.
  *  4. Typography Gate: computed font-family across body, h1, .hero-action-link,
  *     .hero-globe-coord, .project-page h2, copy, and colophon starts with JetBrains Mono.
  *  5. One-Page-One-Project Gate: all 18 .project-page sections have height >= 0.95 * viewportHeight
- *     and each renders a non-blank bespoke ASCII/Bayer artwork canvas.
+ *     and each renders luminous dark-mode solar-starlight ASCII/Bayer artwork pixels.
  *  6. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
  *     box-shadow: none, and background-image: none on interactive links, buttons, and UI chrome.
  *  7. Zero console errors, zero page errors, zero HTTP >= 400 responses, <= 1 active WebGL2
@@ -50,7 +48,7 @@ const ssArgIdx = args.indexOf('--screenshots-dir');
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
-    : path.join(os.tmpdir(), 'happycool121-hero-v4-qa');
+    : path.join(os.tmpdir(), 'happycool121-solar-dark-v5-qa');
 
 // SHA-256 hashes of normalized lowercase blocklisted private repository slugs
 // (stored hashed ONLY so zero blocklisted names appear anywhere in tracked repository files)
@@ -464,6 +462,17 @@ async function runBrowserChecks(baseUrl) {
       const coordEl = document.getElementById('hero-globe-coord');
       const coordRect = coordEl ? coordEl.getBoundingClientRect() : null;
 
+      // Dark-Cosmos #06070A theme verification
+      const bodyBg = getComputedStyle(document.body).backgroundColor;
+      const heroBg = getComputedStyle(document.getElementById('hero')).backgroundColor;
+      const colophonBg = getComputedStyle(document.getElementById('colophon')).backgroundColor;
+      const projectPageBgs = Array.from(document.querySelectorAll('.project-page')).map(
+        (el) => getComputedStyle(el).backgroundColor,
+      );
+      const h1Color = h1 ? getComputedStyle(h1).color : '';
+      const h1RgbMatch = h1Color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      const h1Rgb = h1RgbMatch ? [Number(h1RgbMatch[1]), Number(h1RgbMatch[2]), Number(h1RgbMatch[3])] : [0, 0, 0];
+
       return {
         navCount,
         railCount,
@@ -474,11 +483,18 @@ async function runBrowserChecks(baseUrl) {
         flutedState: window.__flutedGlassState,
         h1Text,
         h1FontSize: Number(h1FontSize.toFixed(1)),
+        h1Color,
+        h1Rgb,
+        bodyBg,
+        heroBg,
+        colophonBg,
+        projectPageBgsAllDark: projectPageBgs.length === 18 && projectPageBgs.every((bg) => bg === 'rgb(6, 7, 10)'),
         actionsBelowTitle: Boolean(h1Rect && actionsRect && actionsRect.top >= h1Rect.bottom - 2),
         actionItems,
         heroParagraphs,
         globeWidth: globeRect ? Math.round(globeRect.width) : 0,
-        globeBottomInHero: Boolean(globeRect && heroRect && globeRect.bottom <= window.innerHeight),
+        globeBottom: globeRect ? Math.round(globeRect.bottom) : 0,
+        globeBottomInHero: Boolean(globeRect && heroRect && globeRect.bottom <= 875 && globeRect.bottom <= window.innerHeight),
         globeInkPixels,
         globeState: window.__monochromeGlobeState,
         coordOutsideGlobe: Boolean(coordRect && globeRect && coordRect.left >= globeRect.right),
@@ -487,18 +503,30 @@ async function runBrowserChecks(baseUrl) {
     });
 
     assertCheck(
-      'Hero v4 Gate 1: Bottom conveyor removed (0 .ticker-band / #project-ticker-track)',
+      'Solar Dark v5 Gate 0: Global obsidian #06070A theme & high-luminance starlight heading',
+      heroAudit.bodyBg === 'rgb(6, 7, 10)' &&
+        heroAudit.heroBg === 'rgb(6, 7, 10)' &&
+        heroAudit.colophonBg === 'rgb(6, 7, 10)' &&
+        heroAudit.projectPageBgsAllDark === true &&
+        heroAudit.h1Rgb[0] > 230 &&
+        heroAudit.h1Rgb[1] > 230 &&
+        heroAudit.h1Rgb[2] > 235,
+      `body=${heroAudit.bodyBg}, hero=${heroAudit.heroBg}, colophon=${heroAudit.colophonBg}, 18PagesDark=${heroAudit.projectPageBgsAllDark}, h1Ink=${heroAudit.h1Color}`,
+    );
+
+    assertCheck(
+      'Hero v5 Gate 1: Bottom conveyor removed (0 .ticker-band / #project-ticker-track)',
       heroAudit.tickerCount === 0,
       `tickerCount=${heroAudit.tickerCount}`,
     );
 
     assertCheck(
-      'Hero v4 Gate 2: Minimalism, taller fluted crown, enlarged title (>= 30px) & enlarged globe (>= 380px) inside 100svh',
+      'Hero v5 Gate 2: Minimalism, solar crown, enlarged title (>= 30px) & globe (>= 380px, bottom <= 875px) + 18 star4 landmarks',
       heroAudit.navCount === 0 &&
         heroAudit.railCount === 0 &&
         heroAudit.flutedControls === 0 &&
         heroAudit.flutedText === '' &&
-        heroAudit.flutedHeight >= 150 &&
+        heroAudit.flutedHeight >= 176 &&
         heroAudit.h1Text === 'I like to build' &&
         heroAudit.h1FontSize >= 30 &&
         heroAudit.heroParagraphs === 0 &&
@@ -507,12 +535,86 @@ async function runBrowserChecks(baseUrl) {
         heroAudit.globeInkPixels > 120 &&
         (heroAudit.globeState?.landCells ?? 0) > 200 &&
         (heroAudit.globeState?.oceanCells ?? 0) > 280 &&
-        (heroAudit.globeState?.beaconCount ?? 0) === 18,
-      `flutedH=${heroAudit.flutedHeight}px, h1=${heroAudit.h1FontSize}px, globeW=${heroAudit.globeWidth}px, in100svh=${heroAudit.globeBottomInHero}, beacons=${heroAudit.globeState?.beaconCount}, land=${heroAudit.globeState?.landCells}`,
+        (heroAudit.globeState?.beaconCount ?? 0) === 18 &&
+        heroAudit.globeState?.landmarkShape === 'star4',
+      `flutedH=${heroAudit.flutedHeight}px, h1=${heroAudit.h1FontSize}px, globeW=${heroAudit.globeWidth}px, globeBottom=${heroAudit.globeBottom}px, landmarks=${heroAudit.globeState?.beaconCount}(${heroAudit.globeState?.landmarkShape}), land=${heroAudit.globeState?.landCells}`,
     );
 
     // Capture Desktop Hero Resting Screenshot BEFORE any pointer/button clicks
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-rest.png') });
+
+    // Analyze rendered pixels of #hero-fluted-canvas for semicircular solar warmth & seamless #06070A bottom corners
+    const flutedPngBuf = await page.locator('#hero-fluted-canvas').screenshot({ type: 'png' });
+    const flutedPixelAudit = await page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, c.width, c.height).data;
+
+      const avgRegion = (x0, y0, x1, y1) => {
+        const px0 = Math.floor(c.width * x0);
+        const px1 = Math.max(px0 + 1, Math.floor(c.width * x1));
+        const py0 = Math.floor(c.height * y0);
+        const py1 = Math.max(py0 + 1, Math.floor(c.height * y1));
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let n = 0;
+        for (let y = py0; y < py1; y += 2) {
+          for (let x = px0; x < px1; x += 2) {
+            const idx = (y * c.width + x) * 4;
+            r += data[idx];
+            g += data[idx + 1];
+            b += data[idx + 2];
+            n += 1;
+          }
+        }
+        return {
+          r: Math.round(r / Math.max(1, n)),
+          g: Math.round(g / Math.max(1, n)),
+          b: Math.round(b / Math.max(1, n)),
+        };
+      };
+
+      const upperCenter = avgRegion(0.34, 0.10, 0.66, 0.56);
+      const bottomLeft = avgRegion(0.01, 0.78, 0.10, 0.98);
+      const bottomRight = avgRegion(0.90, 0.78, 0.99, 0.98);
+      return { upperCenter, bottomLeft, bottomRight };
+    }, flutedPngBuf.toString('base64'));
+
+    const flState = heroAudit.flutedState || {};
+    const centerLimbPx = flState.centerLimbPx ?? 0;
+    const edgeLimbPx = flState.edgeLimbPx ?? 0;
+    const solarWarmOk =
+      flutedPixelAudit.upperCenter.r > flutedPixelAudit.upperCenter.g &&
+      flutedPixelAudit.upperCenter.g > flutedPixelAudit.upperCenter.b &&
+      flutedPixelAudit.upperCenter.r >= 150 &&
+      flutedPixelAudit.upperCenter.r - flutedPixelAudit.upperCenter.b >= 100;
+    const cornersDarkOk =
+      Math.abs(flutedPixelAudit.bottomLeft.r - 6) <= 14 &&
+      Math.abs(flutedPixelAudit.bottomLeft.g - 7) <= 14 &&
+      Math.abs(flutedPixelAudit.bottomLeft.b - 10) <= 14 &&
+      Math.abs(flutedPixelAudit.bottomRight.r - 6) <= 14 &&
+      Math.abs(flutedPixelAudit.bottomRight.g - 7) <= 14 &&
+      Math.abs(flutedPixelAudit.bottomRight.b - 10) <= 14;
+
+    assertCheck(
+      'Solar Sun Crown Gate: high-density ASCII (>= 2500 glyphs), semicircular limb (>1.6x), warm solar pixels & #06070A corners',
+      flState.presetId === 'solar_sun' &&
+        (flState.activeGlyphCells ?? 0) >= 2500 &&
+        centerLimbPx > edgeLimbPx * 1.6 &&
+        solarWarmOk &&
+        cornersDarkOk,
+      `glyphs=${flState.activeGlyphCells}, grid=${flState.asciiCols}x${flState.asciiRows}, centerLimb=${centerLimbPx}px, edgeLimb=${edgeLimbPx}px, upperCenter=rgb(${flutedPixelAudit.upperCenter.r},${flutedPixelAudit.upperCenter.g},${flutedPixelAudit.upperCenter.b}), corners=L(${flutedPixelAudit.bottomLeft.r},${flutedPixelAudit.bottomLeft.g},${flutedPixelAudit.bottomLeft.b})/R(${flutedPixelAudit.bottomRight.r},${flutedPixelAudit.bottomRight.g},${flutedPixelAudit.bottomRight.b})`,
+    );
 
     // Check resume.pdf HTTP 200 & %PDF- header + LinkedIn inline placeholder behavior
     const resumeFetch = await page.evaluate(async () => {
@@ -609,15 +711,21 @@ async function runBrowserChecks(baseUrl) {
         }
         const canvas = sec.querySelector('canvas[data-artwork]');
         let inkPixels = 0;
+        let brightPixels = 0;
         if (canvas && canvas.width > 0 && canvas.height > 0) {
           const ctx = canvas.getContext('2d');
           const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-          for (let i = 3; i < data.length; i += 24) {
-            if (data[i] > 16) inkPixels += 1;
+          for (let i = 0; i < data.length; i += 24) {
+            if (data[i + 3] > 16) {
+              inkPixels += 1;
+              if (Math.max(data[i], data[i + 1], data[i + 2]) > 120) {
+                brightPixels += 1;
+              }
+            }
           }
         }
-        if (inkPixels < 25) {
-          blankCanvases.push(`${sec.id}(ink=${inkPixels})`);
+        if (inkPixels < 25 || brightPixels < 20) {
+          blankCanvases.push(`${sec.id}(ink=${inkPixels},bright=${brightPixels})`);
         }
       }
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
- * mirroring the v4 Hero:
- *  - Taller fluted-glass crown refracting live upside-down water-physics ASCII art
- *  - Larger "I like to build" title + pure typographic `github · linkedin · resume` row
- *  - Larger 43-grid Monochrome Dot- & Ring-Matrix 3D Earth Globe with Klein-blue project beacons
- *  - Clean outer-corner colophon footer
+ * mirroring the Solar Dark Edition (v5) Hero:
+ *  - Wide horizon semicircular orange fluted-glass Sun refracting dense blazing
+ *    yellow, bright orange, and white-spec ASCII plasma across the top
+ *  - Luminous JetBrains Mono "I like to build" title + pure typographic profile links
+ *  - Dark-mode 43x43 Earth Globe with bright 4-point star (✦) landmarks & slarp hover tag
+ *  - Clean outer-corner obsidian space colophon footer
  */
 
 import fs from 'node:fs';
@@ -40,8 +41,8 @@ const OG_HTML = `<!doctype html>
   body {
     width: 1200px;
     height: 630px;
-    background: #ffffff;
-    color: #0f141e;
+    background: #06070a;
+    color: #f4f6fb;
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     overflow: hidden;
     position: relative;
@@ -51,10 +52,11 @@ const OG_HTML = `<!doctype html>
   }
   .fluted-crown {
     width: 100%;
-    height: 132px;
+    height: 162px;
     position: relative;
     overflow: hidden;
     flex-shrink: 0;
+    background: #06070a;
   }
   .fluted-crown canvas {
     display: block;
@@ -64,7 +66,7 @@ const OG_HTML = `<!doctype html>
   .stage {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 428px;
+    grid-template-columns: 1fr 410px;
     align-items: center;
     padding: 0 88px 4px 96px;
     gap: 44px;
@@ -80,7 +82,7 @@ const OG_HTML = `<!doctype html>
     font-weight: 400;
     letter-spacing: -0.035em;
     line-height: 1.12;
-    color: #0f141e;
+    color: #f4f6fb;
   }
   .actions {
     display: inline-flex;
@@ -88,11 +90,11 @@ const OG_HTML = `<!doctype html>
     gap: 32px;
     font-size: 14.5px;
     letter-spacing: 0.03em;
-    color: #4a5260;
+    color: #a0a8ba;
   }
   .actions .arrow {
-    color: #2233ff;
-    opacity: 0.85;
+    color: #ffd84d;
+    opacity: 0.92;
   }
   .globe-wrap {
     display: flex;
@@ -100,24 +102,24 @@ const OG_HTML = `<!doctype html>
     justify-content: center;
   }
   #og-globe {
-    width: 408px;
-    height: 408px;
+    width: 392px;
+    height: 392px;
     display: block;
   }
   .footer-line {
-    padding: 0 96px 28px 96px;
+    padding: 0 96px 26px 96px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 12.5px;
     letter-spacing: 0.06em;
-    color: #8a93a4;
+    color: #6d768a;
   }
   .footer-line .url {
-    color: #2233ff;
+    color: #ffb833;
   }
   .footer-line .coord-plus {
-    color: #2233ff;
+    color: #ff941a;
     margin-left: 8px;
   }
 </style>
@@ -136,7 +138,7 @@ const OG_HTML = `<!doctype html>
       </div>
     </div>
     <div class="globe-wrap">
-      <canvas id="og-globe" width="816" height="816"></canvas>
+      <canvas id="og-globe" width="784" height="784"></canvas>
     </div>
   </div>
   <div class="footer-line">
@@ -154,13 +156,13 @@ const OG_HTML = `<!doctype html>
       }
       const flutedStage = document.getElementById('og-fluted-stage');
       const flutedCanvas = document.getElementById('og-fluted-canvas');
-      mountSingleLeaseFlutedGlass(flutedCanvas, flutedStage, 'studio_mist');
+      mountSingleLeaseFlutedGlass(flutedCanvas, flutedStage, 'solar_sun');
 
       const globeCanvas = document.getElementById('og-globe');
       const ctx = globeCanvas.getContext('2d', { alpha: true });
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       const beacons = buildProjectBeacons(PROJECTS);
-      drawMonochromeGlobeFrame(ctx, 408, {
+      drawMonochromeGlobeFrame(ctx, 392, {
         gridN: 43,
         yaw: (96 * Math.PI) / 180,
         tilt: (18 * Math.PI) / 180,
@@ -228,9 +230,9 @@ try {
   await page.evaluate(async () => {
     if (window.__ogReady) await window.__ogReady;
   });
-  await page.waitForTimeout(320);
+  await page.waitForTimeout(360);
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated v4 OG card: ${OUT_PATH}`);
+  console.log(`Generated Solar Dark v5 OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
   server.close();

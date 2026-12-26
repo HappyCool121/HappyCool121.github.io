@@ -1,11 +1,11 @@
 /**
- * Main portfolio controller for Imari (@HappyCool121) — hero-v4.
+ * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v5).
  * Orchestrates:
- *  1. Taller single-lease two-pass WebGL2 Fluted Glass refracting upside-down ASCII water
+ *  1. Wide semicircular orange fluted-glass Sun refracting dense blazing yellow/orange/white ASCII plasma
  *  2. Enlarged tactile "I like to build" JetBrains Mono glyph micro-response
  *  3. Pure typographic Hero profile actions (github, linkedin/placeholder, resume PDF)
- *  4. Enlarged 43×43 Monochrome 3D Globe with 18 clickable project beacons & outer-corner coords
- *  5. 18 direct-manipulation ASCII & 4x4 Bayer-dither gallery spreads
+ *  4. Enlarged 43×43 Dark-Mode 3D Earth Globe with 18 bright 4-point star (✦) project landmarks
+ *  5. 18 direct-manipulation solar-starlight ASCII & 4x4 Bayer-dither gallery spreads
  *  6. Keyboard gallery stepping, whisper corner micro-stepper & PROFILE_CONFIG colophon
  */
 
@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
   mountSingleLeaseFlutedGlass(
     document.getElementById('hero-fluted-canvas'),
     document.getElementById('hero-fluted-stage'),
-    'studio_mist',
+    'solar_sun',
   );
 
   mountMonochromeGlobe(document.getElementById('hero-globe-canvas'), {
