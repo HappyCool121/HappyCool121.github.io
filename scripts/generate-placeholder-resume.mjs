@@ -55,15 +55,15 @@ function buildContentStream() {
   const INK = [0.059, 0.078, 0.118]; // #0F141E
   const BODY = [0.290, 0.322, 0.376]; // #4A5260
   const MUTED = [0.541, 0.576, 0.643]; // #8A93A4
-  const KLEIN = [0.133, 0.200, 1.000]; // #2233FF
+  const SOLAR_ACCENT = [0.851, 0.412, 0.000]; // #D96900 solar amber accent
   const RULE_GRAY = [0.875, 0.894, 0.929]; // #DFE4ED
 
-  // Top studio accent hairline
-  rule(64, 738, 548, KLEIN, 1.2);
+  // Top solar accent hairline
+  rule(64, 738, 548, SOLAR_ACCENT, 1.2);
 
   // Header
   textLine('F2', 16.5, 64, 704, INK, 'imari (@happycool121) \u2014 resume (placeholder)');
-  textLine('F1', 10, 64, 682, KLEIN, 'https://happycool121.github.io');
+  textLine('F1', 10, 64, 682, SOLAR_ACCENT, 'https://happycool121.github.io');
   textLine('F1', 10, 290, 682, BODY, 'https://github.com/HappyCool121');
 
   rule(64, 662, 548, RULE_GRAY, 0.6);
@@ -113,7 +113,7 @@ function buildContentStream() {
 
   // Footer
   textLine('F1', 8.8, 64, 68, MUTED, 'imari · @happycool121 · placeholder pdf');
-  textLine('F1', 9.5, 540, 68, KLEIN, '+');
+  textLine('F1', 9.5, 540, 68, SOLAR_ACCENT, '+');
 
   return ops.join('\n') + '\n';
 }

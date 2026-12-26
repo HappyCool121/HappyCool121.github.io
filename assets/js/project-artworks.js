@@ -1,12 +1,13 @@
 /**
  * 18 Bespoke Concept-Matched ASCII + 4x4 Bayer-Dither Direct-Manipulation Artworks
- * Inspired by @f_ai_rydust's crisp white-ground pixel/dither minimalism,
- * rendered at 2x DPR with strict palette restraint:
- *   - Ground: pure transparent over #FFFFFF
- *   - Ink: #111318
- *   - Electric Klein Blue: #2233FF
- *   - Whisper Orchid Spark: #D946EF
- *   - Mist Graphite: #8A93A4
+ * Solar Dark Edition (v5) — tuned for deep obsidian space (#06070A) at 2x DPR
+ * with cohesive solar & starlight palette restraint:
+ *   - Ground: pure transparent over #06070A obsidian space
+ *   - Starlight Ink: #EAEFF8
+ *   - Bright Solar Gold: #FFD43B
+ *   - Vivid Solar Amber: #FF7A14
+ *   - Incandescent Starlight White: #FFFFFF
+ *   - Muted Cosmic Slate: #758096
  *
  * Golden Invariant:
  *   - At rest (io.hoverAlpha === 0 && io.pulses.length === 0 && default state),
@@ -19,11 +20,13 @@
 
 import { CANOPY_DATA, getDecodedCanopyCells } from './botanical-ascii.js';
 
-const INK = '#111318';
-const KLEIN = '#2233FF';
-const ORCHID = '#D946EF';
-const MIST = '#8A93A4';
-const HAIRLINE = 'rgba(17, 19, 24, 0.16)';
+const VOID_BG = '#06070A';
+const INK = '#EAEFF8';
+const KLEIN = '#FFD43B'; // Bright Solar Gold (primary luminous accent)
+const ORCHID = '#FF7A14'; // Vivid Solar Amber-Orange (high-energy flare accent)
+const WHITE_HOT = '#FFFFFF';
+const MIST = '#758096';
+const HAIRLINE = 'rgba(234, 239, 248, 0.16)';
 const FONT_FAMILY = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Ordered 4x4 Bayer matrix normalized to [0, 1)
@@ -557,27 +560,34 @@ function drawIris(ctx, w, h, t, io = createDefaultIo(w, h)) {
 
       if (density > 0.08 && density > bayer(gx, gy)) {
         const nearPhoton = Math.abs(r - 1.14) < 0.22;
-        ctx.fillStyle = nearPhoton || (dx < -0.25 && density > 0.55) ? KLEIN : INK;
+        ctx.fillStyle = nearPhoton
+          ? WHITE_HOT
+          : dx < -0.25 && density > 0.55
+            ? KLEIN
+            : density > 0.36
+              ? ORCHID
+              : INK;
         ctx.fillRect(x, y, cell - 1, cell - 1);
       }
     }
   }
 
-  // Crisp monochrome event-horizon ring + electric Klein-blue photon ring
+  // Pure obsidian event-horizon void ringed by blazing solar-gold photon sphere
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, rHorizon * 0.98, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = VOID_BG;
   ctx.fill();
   ctx.lineWidth = 1.4;
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = ORCHID;
+  ctx.globalAlpha = 0.85;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.arc(cx, cy, rHorizon * 1.11, 0, Math.PI * 2);
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.25;
   ctx.strokeStyle = KLEIN;
-  ctx.globalAlpha = 0.78;
+  ctx.globalAlpha = 0.92;
   ctx.stroke();
   ctx.restore();
 
@@ -1351,7 +1361,7 @@ function drawMur(ctx, w, h, t, io = createDefaultIo(w, h)) {
    ============================================================================ */
 function drawAdRouter(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const cells = getDecodedCanopyCells('ADROUTER');
-  const palette = CANOPY_DATA.royalPalette;
+  const palette = CANOPY_DATA.solarPalette;
 
   // Sculptural dense bonsai branch arch anchored right-center, dissolving windward to the left
   const cMin = 0;
@@ -1490,16 +1500,14 @@ function drawAdRouter(ctx, w, h, t, io = createDefaultIo(w, h)) {
     if (x < 6 || x > w - 6 || y < 6 || y > h - 22) continue;
 
     const isBark = cell.k <= 2;
-    const isOrchidSpark = (windZone > 0.28 && hash2(cell.c * 3, cell.r * 5) > 0.80) || (shimmer > 0.62 && hash2(cell.c, cell.r) > 0.76);
-    ctx.fillStyle = isOrchidSpark
-      ? ORCHID
+    const isHotSpark = (windZone > 0.28 && hash2(cell.c * 3, cell.r * 5) > 0.80) || (shimmer > 0.62 && hash2(cell.c, cell.r) > 0.76);
+    ctx.fillStyle = isHotSpark
+      ? WHITE_HOT
       : shimmer > 0.38
         ? KLEIN
         : isBark
           ? INK
-          : cell.k < 12
-            ? KLEIN
-            : palette[Math.min(palette.length - 1, cell.k)];
+          : palette[Math.min(palette.length - 1, cell.k)];
     ctx.globalAlpha = alpha;
     ctx.fillText(cell.ch, x, y);
   }
@@ -1586,7 +1594,7 @@ function drawChatOnSteroids(ctx, w, h, t, io = createDefaultIo(w, h)) {
   ctx.font = `400 13px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = burstEnergy > 0.35 ? ORCHID : KLEIN;
+  ctx.fillStyle = burstEnergy > 0.35 ? ORCHID : WHITE_HOT;
   ctx.fillText('✦', Math.round(cx), Math.round(cy));
   ctx.font = `400 10px ${FONT_FAMILY}`;
   ctx.fillStyle = MIST;
@@ -2945,8 +2953,8 @@ function drawHearthside(ctx, w, h, t, io = createDefaultIo(w, h)) {
   ctx.font = `400 12px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = KLEIN;
-  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = WHITE_HOT;
+  ctx.globalAlpha = 0.96;
   ctx.fillText('✦', Math.round(cx), Math.round(starY));
   ctx.font = `400 10.5px ${FONT_FAMILY}`;
   ctx.fillStyle = MIST;

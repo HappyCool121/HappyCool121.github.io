@@ -1,54 +1,69 @@
 /**
- * Single-Lease Two-Pass WebGL2 Optical Fluted Glass Engine (v4)
+ * Single-Lease Two-Pass WebGL2 Semicircular Solar Fluted Glass Engine (v5 Solar Dark)
  * Adapted from HappyCool121/Fluted-Glass-Shader-Showcase GLSL shaders
  * with zero runtime dependencies.
  *
- * v4 Upgrade:
- *  - Taller frameless top fluted-glass crown refracting a live 2D upside-down
- *    shallow-water physics ASCII simulation rendered in JetBrains Mono:
- *      1. Inverted ceiling-pool wave heightfield clinging to the top edge (y = 0)
- *         with live multi-harmonic capillary waves, caustics, and pointer/click wakes.
- *      2. Inverted-gravity ASCII splash droplets detaching downward from wave crests,
- *         decelerating, and accelerating BACK UPWARD into the ceiling pool where
- *         re-entry injects real secondary capillary ripples.
- *  - True optical Snell RGB refraction of `u_asciiWaterTex` through curved S-curve
- *    cylindrical glass reeds (crisp single-tap per channel — no mushy blur), while
- *    preserving the frosted 5-tap pastel daylight glass body and seamless bottom
- *    feather into pure #FFFFFF (letting low-dipping droplets emerge crisply).
+ * v5 Solar Dark Edition:
+ *  - Wide horizon semicircular solar limb descending smoothly from the top edge
+ *    into deep obsidian space (#06070A) with a fiery molten coronal rim and zero
+ *    rectangular cutoff edge.
+ *  - Rich molten solar-orange fluted glass refracting a high-density (~240x25,
+ *    3,200+ glyphs) live 2D shallow-water ASCII plasma simulation rendered in
+ *    blazing yellow (#FFE600 / #FFD000), bright orange (#FF9100 / #FF7700), and
+ *    incandescent white-hot specs (#FFFFFF / #FFF9D6) via a crisp 2x DPR
+ *    JetBrains Mono sprite atlas.
+ *  - Inverted-gravity ASCII solar flare droplets detach downward below the
+ *    curved solar limb into dark space, decelerate, and accelerate BACK UPWARD
+ *    into the Sun where re-entry excites secondary plasma ripples.
  *  - Strict single-lease WebGL2 context (<= 1 active WebGL2 context globally).
  *  - Pauses requestAnimationFrame when offscreen, document.hidden, or reduced-motion.
  *  - Clean static Canvas2D / CSS fallback when WebGL2 is unavailable.
  */
 
 export const FLUTED_PRESETS = Object.freeze({
-  studio_mist: {
-    id: 'studio_mist',
-    name: 'Studio Mist',
-    patternIndex: 0, // Silk Waves — tranquil horizontal daylight flow
+  solar_sun: {
+    id: 'solar_sun',
+    name: 'Solar Sun',
+    patternIndex: 0,
     glassPattern: 's_curve',
-    colorLeft: '#DDE7FF',
-    colorMid: '#A5B9FF',
-    colorAccent: '#F0F6FF',
-    colorHighlight: '#FFFFFF',
-    rightReturnColor: '#C5D5FF',
-    creviceTint: '#8099DE',
-    washCenter: 0.54,
-    washWidth: 0.24,
-    washStrength: 0.62,
-    topAccentStrength: 0.52,
-    phaseOffset: 0.18,
-    fluteWidthPx: 44,
+    colorLeft: '#C93B00',
+    colorMid: '#F55E00',
+    colorAccent: '#FFA214',
+    colorHighlight: '#FFF0B8',
+    rightReturnColor: '#D94600',
+    creviceTint: '#591000',
+    washCenter: 0.5,
+    washWidth: 0.34,
+    washStrength: 0.72,
+    topAccentStrength: 0.68,
+    phaseOffset: 0.14,
+    fluteWidthPx: 34,
     curvature: 0.19,
-    angleDeg: 7.5,
-    refraction: 1.62,
-    frost: 0.86,
-    bottomFade: 0.30,
+    angleDeg: 5.5,
+    refraction: 1.72,
+    frost: 0.78,
+    bottomFade: 0.22,
     fallbackGradient:
-      'repeating-linear-gradient(96deg, rgba(255,255,255,0.62) 0px, rgba(255,255,255,0.62) 10px, rgba(142,166,255,0.14) 10px, rgba(142,166,255,0.14) 36px), linear-gradient(180deg, #DDE7FF 0%, #C2D3FF 42%, #EFF5FF 74%, #FFFFFF 100%)',
+      'radial-gradient(ellipse 96% 86% at 50% 0%, #FFB822 0%, #FF6A00 44%, #A82800 68%, #06070A 92%)',
   },
 });
 
 const MONO_FONT = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+/**
+ * Shared wide-horizon semicircular solar limb reach measured downward from top edge [0..1].
+ * At center (nx = 0.5): ~0.82 down the fluted band.
+ * At edges  (nx = 0/1): ~0.313 down the fluted band.
+ * Center/edge ratio = 2.62x — smooth circular chord leaving generous dark coronal decay.
+ */
+export function solarLimbReach(nx) {
+  const dx = (nx - 0.5) * 2.0;
+  return clamp(Math.sqrt(Math.max(0.01, 1.5376 - dx * dx)) - 0.42, 0.22, 0.86);
+}
 
 const VERT_SRC = `#version 300 es
 in vec2 a_pos;
@@ -93,7 +108,7 @@ float interleavedGradientNoise(vec2 fragCoord) {
 }
 `;
 
-// PASS 1: Continuous quiet daylight pastel backdrop behind the glass
+// PASS 1: Molten solar photosphere & convection plasma backdrop behind the curved glass
 const PASS1_FRAG_SRC = `#version 300 es
 precision highp float;
 
@@ -124,8 +139,8 @@ ${NOISE_GLSL}
 void main() {
   float waveAspect = clamp(u_aspect, 1.35, 4.0);
   vec2 p = (vUv - 0.5) * vec2(waveAspect, 1.0);
-  vec3 deepLeft = mix(u_colorLeft, u_creviceTint, 0.32);
-  vec3 deepMid = mix(u_colorMid, u_creviceTint, 0.38);
+  vec3 deepSolar = mix(u_colorLeft, u_creviceTint, 0.45);
+  vec3 moltenCore = mix(u_colorMid, u_colorAccent, 0.52);
 
   vec2 ptrDelta = (vUv - u_pointer) * vec2(waveAspect * 0.55, 1.0);
   float ptrField = exp(-dot(ptrDelta, ptrDelta) * 5.2) * u_pointerEnergy;
@@ -137,47 +152,48 @@ void main() {
   float pulseFront = u_pulse * 1.18;
   float pulseRing = exp(-pow((pulseDist - pulseFront) / 0.11, 2.0)) * pulseAmp;
 
-  vec2 flowA = vec2(p.x * 0.48, p.y * 0.85) + vec2(-0.14, 0.05) * u_time - velPush;
+  vec2 flowA = vec2(p.x * 0.52, p.y * 0.92) + vec2(-0.16, 0.06) * u_time - velPush;
   float n1 = snoise(flowA + vec2(u_phaseOffset * 6.0, 0.0));
-  float n2 = snoise(flowA * 1.55 + vec2(n1 * 0.65 + 3.1, -n1 * 0.52) + vec2(0.0, -0.09) * u_time);
+  float n2 = snoise(flowA * 1.75 + vec2(n1 * 0.72 + 3.1, -n1 * 0.58) + vec2(0.0, -0.11) * u_time);
 
-  float xDiag = vUv.x - (vUv.y - 0.5) * 0.16 + n1 * 0.08 + 0.03 * sin(u_time * 0.25 + vUv.y * 2.2)
-    + ptrField * 0.045 * clamp(u_pointerVel.x, -1.0, 1.0)
-    + pulseRing * 0.075 * sin((pulseDist - pulseFront) * 26.0);
-  vec3 col = u_colorLeft;
-  col = mix(col, u_colorAccent, smoothstep(0.08, 0.46, xDiag + (vUv.y - 0.35) * 0.18) * 0.52);
+  float xDiag = vUv.x - (vUv.y - 0.5) * 0.14 + n1 * 0.09 + 0.03 * sin(u_time * 0.30 + vUv.y * 2.4)
+    + ptrField * 0.05 * clamp(u_pointerVel.x, -1.0, 1.0)
+    + pulseRing * 0.08 * sin((pulseDist - pulseFront) * 26.0);
 
-  float midBand = clamp(exp(-pow((xDiag - 0.34) / 0.24, 2.0)) * (0.48 + 0.56 * smoothstep(-0.15, 0.80, vUv.y + n2 * 0.16)), 0.0, 1.0);
-  col = mix(col, u_colorMid, midBand * 0.80);
+  // Spherical limb-darkening radial solar field centered above top center
+  float dx = (vUv.x - 0.5) * 2.0;
+  float topProx = smoothstep(0.08, 1.0, vUv.y + n2 * 0.10);
+  float centerRadial = exp(-dx * dx * 1.35) * (0.45 + 0.55 * topProx);
 
-  float topGlow = smoothstep(0.24, 1.0, vUv.y + n2 * 0.12) * smoothstep(0.78, 0.0, abs(vUv.x - 0.44));
-  col = mix(col, u_colorAccent, topGlow * u_topAccentStrength);
+  vec3 col = mix(deepSolar, u_colorLeft, 0.45 + 0.55 * topProx);
+  col = mix(col, u_colorMid, clamp(0.32 + 0.68 * centerRadial + n1 * 0.16, 0.0, 1.0));
+  col = mix(col, u_rightReturnColor, smoothstep(0.55, 0.96, xDiag) * 0.52);
 
-  float rightBand = clamp(exp(-pow((xDiag - 0.82) / 0.24, 2.0)) * (0.48 + 0.56 * smoothstep(-0.10, 0.78, vUv.y + n1 * 0.15)), 0.0, 1.0);
-  col = mix(col, u_rightReturnColor, rightBand * 0.84);
+  // Rolling golden-orange convection bands
+  float w1 = sin((p.x * 2.6 + p.y * 1.8) + n1 * 1.6 - u_time * 0.68 + pulseRing * 2.4);
+  float w2 = sin((p.x * 1.7 - p.y * 3.1) + n2 * 1.4 - u_time * 0.44);
+  col = mix(col, u_creviceTint, smoothstep(0.05, 0.92, -w1) * 0.36);
+  col = mix(col, moltenCore, smoothstep(0.22, 0.96, w1) * 0.48);
+  col = mix(col, u_colorAccent, smoothstep(0.36, 0.98, w2) * 0.42 * topProx);
 
-  float w1 = sin((p.x * 2.4 + p.y * 1.6) + n1 * 1.4 - u_time * 0.58 + pulseRing * 2.2);
-  float w2 = sin((p.x * 1.5 - p.y * 2.8) + n2 * 1.2 - u_time * 0.38);
-  vec3 troughHue = mix(col * 0.85 + u_creviceTint * 0.15, mix(deepLeft, deepMid, smoothstep(0.18, 0.70, xDiag)), 0.32);
-  col = mix(col, troughHue, smoothstep(-0.04, 0.90, -w1) * 0.30);
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.34), smoothstep(0.32, 0.96, w1) * 0.46);
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.24), smoothstep(0.42, 0.98, w2) * 0.30);
+  // Radiant upper-center photosphere wash (warm golden core, preserving deep orange contrast for yellow/white ASCII)
+  float washDist = (vUv.x - u_washCenter) / u_washWidth;
+  float coreGlow = exp(-washDist * washDist) * smoothstep(0.24, 1.0, vUv.y + n2 * 0.08);
+  col = mix(col, mix(u_colorAccent, u_colorHighlight, 0.32), coreGlow * u_washStrength * u_topAccentStrength * 0.62);
 
-  float washDist = (xDiag - u_washCenter) / u_washWidth;
-  col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.22), exp(-washDist * washDist) * u_washStrength * 0.42);
-
-  vec3 tactileCobalt = vec3(0.48, 0.58, 1.0);
-  vec3 tactileOrchid = vec3(0.92, 0.74, 0.99);
-  col = mix(col, mix(tactileCobalt, u_colorHighlight, 0.42), ptrField * 0.32);
-  col = mix(col, mix(tactileCobalt, tactileOrchid, 0.32), pulseRing * 0.42);
+  // Tactile solar flare glow on pointer & click pulse
+  vec3 flareGold = vec3(1.0, 0.78, 0.16);
+  vec3 flareHot = vec3(1.0, 0.94, 0.68);
+  col = mix(col, flareGold, ptrField * 0.38);
+  col = mix(col, flareHot, pulseRing * 0.46);
 
   float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);
   fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
 }
 `;
 
-// PASS 2: Curved S-curve fluted glass refracting BOTH frosted pastel backdrop
-// AND crisp upside-down water-physics ASCII art with Snell RGB dispersion
+// PASS 2: Wide semicircular orange fluted-glass Sun refracting dense blazing
+// yellow / bright orange / white-spec ASCII plasma into seamless #06070A dark space
 const PASS2_FRAG_SRC = `#version 300 es
 precision highp float;
 
@@ -208,6 +224,13 @@ uniform vec2 u_pulseOrigin;
 
 ${NOISE_GLSL}
 
+const vec3 SPACE_BG = vec3(6.0 / 255.0, 7.0 / 255.0, 10.0 / 255.0);
+
+float solarLimbReach(float uvx) {
+  float dx = (uvx - 0.5) * 2.0;
+  return clamp(sqrt(max(0.01, 1.5376 - dx * dx)) - 0.42, 0.22, 0.86);
+}
+
 vec2 mirrorUv(vec2 uv) {
   vec2 m = mod(abs(uv), 2.0);
   return vec2(m.x > 1.0 ? 2.0 - m.x : m.x, m.y > 1.0 ? 2.0 - m.y : m.y);
@@ -224,17 +247,25 @@ vec3 sampleRefracted(vec2 uvR, vec2 uvG, vec2 uvB, vec2 tangentStep) {
   vec3 c3 = texture(u_backdropTex, mirrorUv(uvG + tangentStep * 2.0)).rgb;
   vec3 c4 = texture(u_backdropTex, mirrorUv(uvG - tangentStep * 2.0)).rgb;
   vec3 blur = (c1 + c2) * 0.34 + (c3 + c4) * 0.16;
-  return c0 * 0.48 + blur * 0.52;
+  return c0 * 0.54 + blur * 0.46;
 }
 
-// Single-tap crisp sampler for upside-down ASCII water texture (no vertical wrap)
-vec4 sampleAsciiWater(vec2 uv) {
+// Crisp single-tap sampler for high-density solar ASCII plasma texture
+vec4 sampleAsciiPlasma(vec2 uv) {
   if (uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
-  vec2 clamped = vec2(clamp(uv.x, 0.001, 0.999), clamp(uv.y, 0.001, 0.999));
+  vec2 clamped = vec2(clamp(uv.x, 0.0008, 0.9992), clamp(uv.y, 0.0008, 0.9992));
   return texture(u_asciiWaterTex, clamped);
 }
 
 void main() {
+  float topDepth = 1.0 - vUv.y;
+  float limbReach = solarLimbReach(vUv.x);
+  float dLimb = topDepth - limbReach;
+
+  // Smooth semicircular solar glass mask (1 inside Sun, 0 in dark space below arc)
+  float sunGlassMask = 1.0 - smoothstep(-0.045, 0.035, dLimb);
+  float bottomSafety = smoothstep(0.0, 0.042, vUv.y);
+
   vec2 p = (vUv - 0.5) * vec2(u_aspect, 1.0);
   float ct = cos(u_angle);
   float st = sin(u_angle);
@@ -257,12 +288,12 @@ void main() {
   float pulseEnv = exp(-pow((pulseDist - pulseFront) / 0.078, 2.0)) * pulseAmp;
   float pulseWave = sin((pulseDist - pulseFront) * 34.0) * pulseEnv;
 
-  float sFreq = 2.4;
+  float sFreq = 2.45;
   float sAmp = max(0.018, u_curvature * 1.15);
   float waveOffset = sAmp * sin(v * sFreq + 0.35);
   float slope = sAmp * sFreq * cos(v * sFreq + 0.35);
   float pointerPhaseWarp = ptrLocal * (0.32 * clamp(u_pointerVel.x * 0.55, -1.0, 1.0) - ptrDx * 2.4);
-  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.32;
+  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.34;
   vec2 axisU = normalize(baseU + slope * baseV);
   vec2 axisV = vec2(-axisU.y, axisU.x);
 
@@ -274,7 +305,7 @@ void main() {
   float leftSeam = smoothstep(0.0, max(0.036, fw * 2.0), t);
   float rightEdge = smoothstep(1.0, 1.0 - max(0.022, fw * 1.6), t);
   float seam = leftSeam * rightEdge;
-  float edgeShadow = smoothstep(0.0, 0.10, t) * smoothstep(1.0, 0.92, t);
+  float edgeShadow = smoothstep(0.0, 0.11, t) * smoothstep(1.0, 0.90, t);
 
   float s = pow(clamp(t, 0.0001, 1.0), 0.72);
   float nx = mix(-0.88, 0.96, s);
@@ -291,9 +322,9 @@ void main() {
   vec3 Nscreen = normalize(vec3(nScreenXY, nzFlute));
 
   // Snell's law RGB refraction & chromatic dispersion
-  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.30 + pulseEnv * 0.40);
+  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.32 + pulseEnv * 0.42);
   vec3 incident = vec3(0.0, 0.0, -1.0);
-  float dispSpread = 0.072 * min(localRefraction, 2.5) + (ptrLocal * 0.036 + pulseEnv * 0.052);
+  float dispSpread = 0.072 * min(localRefraction, 2.5) + (ptrLocal * 0.038 + pulseEnv * 0.055);
   vec3 refrR = refract(incident, Nscreen, 1.0 / max(1.12, 1.46 - dispSpread));
   vec3 refrG = refract(incident, Nscreen, 1.0 / 1.52);
   vec3 refrB = refract(incident, Nscreen, 1.0 / (1.58 + dispSpread));
@@ -306,72 +337,70 @@ void main() {
   vec2 uvG = vUv + refrG.xy * opticalThickness * aspectScale;
   vec2 uvB = vUv + refrB.xy * opticalThickness * aspectScale;
 
-  // 1. Silky frosted pastel glass body from Pass 1 backdrop
-  vec2 tangentStep = axisV * (0.0082 * clamp(localRefraction, 0.25, 2.2) * u_frost) * aspectScale;
+  // 1. Molten orange frosted solar glass body from Pass 1 backdrop
+  vec2 tangentStep = axisV * (0.0076 * clamp(localRefraction, 0.25, 2.2) * u_frost) * aspectScale;
   vec3 refractedCol = sampleRefracted(uvR, uvG, uvB, tangentStep);
 
-  // Subtle chromatic bevel shimmer + internal lens caustics on glass body
+  // Subtle solar-limb deepening near the semicircular edge so the blazing inner core & rim pop
+  float innerRimBand = smoothstep(-0.26, 0.0, dLimb);
+  refractedCol = mix(refractedCol, refractedCol * vec3(0.86, 0.56, 0.32) + vec3(0.14, 0.03, 0.0), innerRimBand * 0.44);
+
+  // Warm molten golden bevel shimmer + internal lens caustics
   float edgeDispMask = clamp(bevelL * 0.92 + bevelR * 0.82, 0.0, 1.0);
-  vec3 prismTint = vec3(
-    0.5 + 0.5 * sin(t * 6.2831 + 0.4 + fluteId * 0.7),
-    0.5 + 0.5 * sin(t * 6.2831 + 2.4 + fluteId * 0.7),
-    0.5 + 0.5 * sin(t * 6.2831 + 4.5 + fluteId * 0.7)
-  );
+  vec3 solarPrism = mix(vec3(1.0, 0.38, 0.02), vec3(1.0, 0.86, 0.24), smoothstep(0.12, 0.88, t));
   refractedCol = mix(
     refractedCol,
-    mix(u_colorHighlight, prismTint, 0.26 + 0.22 * (ptrLocal + pulseEnv)),
-    edgeDispMask * (0.12 + 0.22 * ptrLocal + 0.26 * pulseEnv) * min(localRefraction, 2.2)
+    mix(u_colorHighlight, solarPrism, 0.55),
+    edgeDispMask * (0.14 + 0.24 * ptrLocal + 0.28 * pulseEnv) * min(localRefraction, 2.2)
   );
 
   float causticPrimary = exp(-pow((t - 0.24) / 0.10, 2.0));
   float causticSecondary = exp(-pow((t - 0.78) / 0.06, 2.0));
   float causticEnergy = clamp(
-    (causticPrimary * 0.13 + causticSecondary * 0.08) * clamp(localRefraction, 0.0, 2.2) * 1.08 * seam
+    (causticPrimary * 0.14 + causticSecondary * 0.09) * clamp(localRefraction, 0.0, 2.2) * seam
       + (ptrWide * 0.22 + pulseEnv * 0.30) * causticPrimary * seam,
     0.0,
-    0.72
+    0.65
   );
-  refractedCol = mix(refractedCol, u_colorHighlight, causticEnergy);
+  refractedCol = mix(refractedCol, vec3(1.0, 0.76, 0.20), causticEnergy * 0.65);
 
-  // 2. Crisp optical Snell-refracted upside-down water-physics ASCII layer
-  //    Uses the exact same curved cylindrical reed normal & RGB Snell dispersion vectors,
-  //    calibrated so every monospace glyph bends visibly across reeds without blurring to mush.
-  float bottomMask = smoothstep(0.0, max(0.001, u_bottomFade), vUv.y);
-  float glassFeather = pow(bottomMask, 0.88);
-  float asciiGlassAmt = smoothstep(0.04, max(0.20, u_bottomFade * 0.88), vUv.y);
-
-  // Cylindrical reed magnification & bevel compression shift
+  // 2. High-density emissive Snell-refracted blazing yellow / bright orange / white-spec ASCII plasma
   float asciiBevelAmp = 1.0 + 1.15 * (bevelL + bevelR);
-  float asciiThickness = 0.115 * localRefraction * asciiBevelAmp * asciiGlassAmt;
-  // Slightly amplify chromatic dispersion near cylindrical reed bevels for unmistakable Snell prism rim
+  float asciiThickness = 0.095 * localRefraction * asciiBevelAmp * sunGlassMask;
   vec2 asciiDispCenter = refrG.xy * asciiThickness * aspectScale;
-  vec2 asciiDispR = (refrR.xy - refrG.xy) * (1.35 + 1.15 * edgeDispMask) * asciiThickness * aspectScale;
-  vec2 asciiDispB = (refrB.xy - refrG.xy) * (1.35 + 1.15 * edgeDispMask) * asciiThickness * aspectScale;
+  vec2 asciiDispR = (refrR.xy - refrG.xy) * (1.25 + 1.05 * edgeDispMask) * asciiThickness * aspectScale;
+  vec2 asciiDispB = (refrB.xy - refrG.xy) * (0.42 + 0.35 * edgeDispMask) * asciiThickness * aspectScale;
 
   vec2 asciiUvR = vUv + asciiDispCenter + asciiDispR;
   vec2 asciiUvG = vUv + asciiDispCenter;
   vec2 asciiUvB = vUv + asciiDispCenter + asciiDispB;
 
-  vec4 aR = sampleAsciiWater(asciiUvR);
-  vec4 aG = sampleAsciiWater(asciiUvG);
-  vec4 aB = sampleAsciiWater(asciiUvB);
+  vec4 aR = sampleAsciiPlasma(asciiUvR);
+  vec4 aG = sampleAsciiPlasma(asciiUvG);
+  vec4 aB = sampleAsciiPlasma(asciiUvB);
   float asciiCoverage = max(aG.a, max(aR.a, aB.a));
 
-  // Physically faithful per-channel RGB ink absorption behind the curved glass reed
-  float inkBehindGlass = 0.90;
-  vec3 refractedWithAscii = vec3(
-    mix(refractedCol.r, aR.r, aR.a * inkBehindGlass),
-    mix(refractedCol.g, aG.g, aG.a * inkBehindGlass),
-    mix(refractedCol.b, aB.b, aB.a * inkBehindGlass)
-  );
-  // Subtle cylindrical lens focal brightening along the flute center where light focuses through water
-  refractedCol = mix(refractedCol, refractedWithAscii, asciiGlassAmt);
+  // Keep Snell dispersion strictly fiery solar (red-orange -> electric yellow -> pure white core,
+  // zero cold cyan/blue fringe when white specs refract near reed bevels)
+  float safeBlueAlpha = min(aB.a, min(aR.a, aG.a));
+  float safeBlueVal = min(aB.b, min(aR.r, aG.g));
+  vec3 asciiRgb = vec3(aR.r, aG.g, safeBlueVal);
 
-  // 3. Schlick Fresnel + daylight softbox clearcoat reflections over the fluted glass surface
+  // Keep molten orange glass deep enough behind glyphs so yellow/orange/white ASCII waves blaze dramatically
+  vec3 glassBase = refractedCol * vec3(0.76, 0.64, 0.50);
+  vec3 asciiBlended = vec3(
+    mix(glassBase.r, min(1.0, aR.r * 1.14), aR.a * 0.96),
+    mix(glassBase.g, min(1.0, aG.g * 1.14), aG.a * 0.96),
+    mix(glassBase.b, min(1.0, safeBlueVal * 1.08), safeBlueAlpha * 0.95)
+  );
+  float asciiLum = dot(asciiRgb, vec3(0.30, 0.55, 0.15)) * asciiCoverage;
+  vec3 refractedSolar = clamp(asciiBlended + asciiRgb * (asciiLum * 0.22), 0.0, 1.0);
+
+  // 3. Warm golden-amber Schlick Fresnel & cylindrical reed speculars (zero blue/grey wash)
   vec3 V = vec3(0.0, 0.0, 1.0);
-  vec3 L = normalize(vec3(-0.48, 0.36, 0.80));
+  vec3 L = normalize(vec3(-0.46, 0.38, 0.80));
   vec3 H = normalize(L + V);
-  vec3 L2 = normalize(vec3(0.62, -0.28, 0.73));
+  vec3 L2 = normalize(vec3(0.60, -0.26, 0.75));
   vec3 H2 = normalize(L2 + V);
   vec3 Lp = normalize(vec3(clamp(-ptrDx * 3.8, -0.92, 0.92), clamp(-ptrDy * 1.6, -0.5, 0.5), 0.76));
   vec3 Hp = normalize(Lp + V);
@@ -382,46 +411,56 @@ void main() {
   float NdotV = clamp(dot(N, V), 0.0, 1.0);
   float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 3.2);
 
-  float pointerSpec = (pow(NdotHp, 18.0) * 0.48 + pow(NdotHp, 56.0) * 0.68) * ptrWide;
-  float rippleSpec = pow(NdotH, 16.0) * 0.60 * pulseEnv;
-  float spec = pow(NdotH, 9.5) * 0.24 + pow(NdotH, 40.0) * 0.56 + pow(NdotH2, 30.0) * 0.20 * min(u_refraction, 1.8) + pointerSpec + rippleSpec;
-  float shoulder = smoothstep(0.02, 0.10, t) * smoothstep(0.28, 0.09, t) * (0.22 + 0.20 * (ptrWide + pulseEnv));
-  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.26 * min(localRefraction, 1.8) * seam) * 1.02, 0.0, 1.0);
+  float pointerSpec = (pow(NdotHp, 18.0) * 0.45 + pow(NdotHp, 56.0) * 0.68) * ptrWide;
+  float rippleSpec = pow(NdotH, 16.0) * 0.58 * pulseEnv;
+  float spec = pow(NdotH, 10.0) * 0.22 + pow(NdotH, 42.0) * 0.52 + pow(NdotH2, 30.0) * 0.18 * min(u_refraction, 1.8) + pointerSpec + rippleSpec;
+  float shoulder = smoothstep(0.02, 0.10, t) * smoothstep(0.28, 0.09, t) * (0.20 + 0.18 * (ptrWide + pulseEnv));
+  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.22 * min(localRefraction, 1.8) * seam) * 0.92, 0.0, 1.0);
 
-  // Preserve crisp dark ASCII readability beneath specular glass sheen
-  float specPreserve = mix(1.0, 0.56, asciiCoverage * asciiGlassAmt);
-  vec3 litCol = mix(refractedCol, u_colorHighlight, reflectionAmt * 0.68 * specPreserve);
+  vec3 warmSpecColor = vec3(1.0, 0.88, 0.52);
+  float specPreserve = mix(1.0, 0.42, asciiCoverage);
+  vec3 litCol = mix(refractedSolar, warmSpecColor, reflectionAmt * 0.56 * specPreserve);
 
-  vec3 prismEdgeAccent = mix(vec3(0.133, 0.20, 1.0), vec3(0.851, 0.275, 0.937), smoothstep(0.15, 0.85, t));
-  litCol = mix(litCol, mix(u_colorHighlight, prismEdgeAccent, 0.42), clamp((ptrLocal * 0.22 + pulseEnv * 0.34) * edgeDispMask * seam, 0.0, 0.45));
+  // Tactile solar flare rim highlight along curved reed bevels
+  vec3 flareAccent = mix(vec3(1.0, 0.54, 0.04), vec3(1.0, 0.92, 0.42), smoothstep(0.15, 0.85, t));
+  litCol = mix(litCol, flareAccent, clamp((ptrLocal * 0.26 + pulseEnv * 0.36) * edgeDispMask * seam, 0.0, 0.48));
 
-  // Soft studio wash + delicate flute crevice depth (preserving ASCII clarity)
-  float xDiagWash = vUv.x - (vUv.y - 0.5) * 0.18;
-  float washDist = (xDiagWash - u_washCenter) / u_washWidth;
-  float wash = exp(-washDist * washDist);
-  litCol = mix(litCol, mix(u_colorHighlight, u_colorAccent, 0.22), wash * u_washStrength * 0.28 * specPreserve);
+  // Deep burnt-crimson-orange flute crevice ribs carving clear vertical cylindrical reeds
+  vec3 deepRibTint = mix(refractedSolar * 0.48 + u_creviceTint * 0.52, u_creviceTint * 0.72, 0.36);
+  float seamMix = mix(0.46, 1.0, seam);
+  float aoMix = mix(0.72, 1.0, edgeShadow);
+  litCol = mix(deepRibTint, litCol, seamMix * aoMix);
 
-  vec3 glassEdgeTint = mix(refractedCol * 0.80 + u_creviceTint * 0.20, u_creviceTint, 0.24);
-  vec3 washAwareEdge = mix(glassEdgeTint, mix(u_creviceTint, u_colorHighlight, 0.70), wash * 0.52);
-  float seamMix = mix(0.58, 1.0, seam);
-  float aoMix = mix(0.88, 1.0, edgeShadow);
-  litCol = mix(washAwareEdge, litCol, seamMix * aoMix);
-
+  // Delicate golden-white edge catch along each glass reed
   float glassEdgeCatch = exp(-pow((t - 0.062) / 0.017, 2.0)) * clamp(u_refraction, 0.25, 2.0);
-  litCol = mix(litCol, u_colorHighlight, clamp(glassEdgeCatch * 0.52 * specPreserve, 0.0, 0.88));
+  litCol = mix(litCol, vec3(1.0, 0.92, 0.64), clamp(glassEdgeCatch * 0.46 * specPreserve, 0.0, 0.82));
 
-  // 4. Seamless bottom dissolve of glass into #FFFFFF studio ground,
-  //    letting inverted-gravity splash droplets that dip into the lowest 20% emerge crisply!
-  litCol = mix(vec3(1.0), litCol, glassFeather);
+  // 4. Curved semicircular solar limb + fiery coronal glow melting cleanly into #06070A dark space
+  float corona = exp(-max(0.0, dLimb + 0.008) * 19.5) * smoothstep(0.18, -0.02, dLimb) * bottomSafety;
+  float coronaFluteMod = 0.86 + 0.14 * (causticPrimary * seam);
+  vec3 coronaColor = mix(vec3(0.46, 0.08, 0.01), vec3(1.0, 0.44, 0.04), pow(corona, 0.78));
+  vec3 spaceWithCorona = mix(SPACE_BG, coronaColor, clamp(corona * 0.74 * coronaFluteMod, 0.0, 0.80));
 
-  float emergingWeight = (1.0 - asciiGlassAmt) * smoothstep(0.0, 0.045, vUv.y);
-  if (emergingWeight > 0.005) {
-    vec4 dropSample = sampleAsciiWater(asciiUvG);
-    litCol = mix(litCol, dropSample.rgb, dropSample.a * emergingWeight * 0.94);
+  vec3 finalCol = mix(spaceWithCorona, litCol, sunGlassMask);
+
+  // Fiery golden-orange rim energy right along the curved semicircular solar horizon
+  float limbRim = exp(-pow((dLimb + 0.006) / 0.042, 2.0)) * bottomSafety;
+  finalCol = clamp(finalCol + vec3(1.0, 0.48, 0.06) * limbRim * 0.22 * (0.72 + 0.28 * seam), 0.0, 1.0);
+
+  // 5. Inverted-gravity ASCII flare droplets dipping below the curved solar limb into dark space
+  float emergingWeight = (1.0 - sunGlassMask) * smoothstep(0.0, 0.038, vUv.y);
+  if (emergingWeight > 0.004) {
+    vec2 dropUv = mix(vUv, asciiUvG, smoothstep(0.14, -0.02, dLimb));
+    vec4 dropSample = sampleAsciiPlasma(dropUv);
+    vec3 dropGlow = dropSample.rgb * 1.08;
+    finalCol = mix(finalCol, clamp(dropGlow, 0.0, 1.0), dropSample.a * emergingWeight * 0.98);
   }
 
-  float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.5 / 255.0);
-  fragColor = vec4(clamp(litCol + dither, 0.0, 1.0), 1.0);
+  // Guarantee exact #06070A obsidian edge on the very lowest 1.2% so zero rectangular seam can ever appear
+  finalCol = mix(SPACE_BG, finalCol, smoothstep(0.0, 0.014, vUv.y));
+
+  float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.4 / 255.0);
+  fragColor = vec4(clamp(finalCol + dither, 0.0, 1.0), 1.0);
 }
 `;
 
@@ -429,10 +468,6 @@ function hexToRgb(hex) {
   const clean = hex.replace('#', '');
   const n = parseInt(clean, 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-function clamp(v, lo, hi) {
-  return v < lo ? lo : v > hi ? hi : v;
 }
 
 function compileShader(gl, type, src) {
@@ -465,72 +500,149 @@ function createProgram(gl, vsSrc, fsSrc) {
 }
 
 /**
- * Live 2D Upside-Down Shallow-Water Physics ASCII Simulation
+ * High-Density Live 2D Semicircular Solar ASCII Plasma Simulation
  *
- * - Inverted ceiling-pool wave heightfield clinging to the top edge (y = 0)
- * - Hanging undulating meniscus around ~56% of band height
- * - Inverted-gravity droplets (ay < 0) detaching downward and falling BACK UPWARD
- *   into the ceiling pool, triggering secondary capillary ripples on re-entry.
+ * - Curved upside-down solar photosphere clinging to the top edge (y = 0)
+ *   whose resting meniscus follows `solarLimbReach(nx)` (~82% at center, ~31% at edges).
+ * - High-density JetBrains Mono grid (~6px x 8.5px spacing -> ~240x25, 3,200+ active glyphs
+ *   on 1440px) blitted from a crisp 2x DPR pre-baked sprite atlas for smooth 60fps.
+ * - Blazing incandescent palette:
+ *     ~15%-20% pure white-hot specs (#FFFFFF / #FFF9D6)
+ *     ~45% electric blazing yellow (#FFE600 / #FFD000 / #FFB800)
+ *     ~35%-40% bright incandescent orange (#FF9100 / #FF7700 / #FF5500)
+ * - Inverted-gravity solar flare droplets detach downward below the curved limb into
+ *   dark space, decelerate, and accelerate BACK UPWARD into the Sun!
  */
-function createUpsideDownAsciiWaterSim() {
+function createSolarAsciiPlasmaSim() {
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { alpha: true });
 
-  let cols = 148;
-  let rows = 14;
+  const atlasCanvas = document.createElement('canvas');
+  const atlasCtx = atlasCanvas.getContext('2d', { alpha: true });
+
+  const GLYPHS = ['≈', '~', '*', '+', '#', '=', '◦', 'o', ':', '-', '·'];
+  const COLORS = [
+    '#FFFFFF', // 0: pure incandescent white spec
+    '#FFF9D6', // 1: white-hot cream spec
+    '#FFE600', // 2: electric blazing yellow
+    '#FFD000', // 3: bright solar yellow
+    '#FFB800', // 4: warm golden yellow
+    '#FF9100', // 5: vivid bright orange
+    '#FF7700', // 6: blazing solar orange
+    '#FF5500', // 7: molten flare orange
+  ];
+
+  // Glyph indices for quick lookup
+  const G_WAVE2 = 0; // ≈
+  const G_WAVE1 = 1; // ~
+  const G_STAR = 2;  // *
+  const G_PLUS = 3;  // +
+  const G_HASH = 4;  // #
+  const G_EQ = 5;    // =
+  const G_RING = 6;  // ◦
+  const G_O = 7;     // o
+  const G_COLON = 8; // :
+  const G_DASH = 9;  // -
+  const G_DOT = 10;  // ·
+
+  const DROP_GLYPH_INDICES = [G_STAR, G_RING, G_PLUS, G_COLON, G_DOT];
+
+  let cols = 240;
+  let rows = 25;
   let pxW = 1440;
-  let pxH = 180;
+  let pxH = 212;
+  let cssW = 1440;
+  let cssH = 212;
   let dpr = 1;
+  let atlasCW = 12;
+  let atlasCH = 14;
+  let atlasFontPx = 0;
+  let atlasDirty = true;
+
   let h = new Float32Array(cols);
   let v = new Float32Array(cols);
   let surface = new Float32Array(cols);
 
   const droplets = [];
-  const MAX_DROPLETS = 38;
-  const DROP_GLYPHS = ['◦', 'o', '·', ':', '+'];
-  let simClock = 1.65;
-  let nextAmbientDripAt = 1.85;
+  const MAX_DROPLETS = 64;
+  let simClock = 2.15;
+  let nextAmbientDripAt = 2.35;
   let dripSeq = 0;
   let totalDropletsSpawned = 0;
   let disturbanceCount = 0;
   let lastActiveGlyphCells = 0;
   let lastWaveEnergy = 0;
 
-  // Deterministic pseudo-random helper for calm, reproducible organic drips
   function hashRand(seed) {
     let n = Math.imul((seed | 0) ^ 0x45d9f3b, 0x27d4eb2d);
     n = Math.imul(n ^ (n >>> 15), 0x165667b1);
     return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
   }
 
+  function rebuildAtlas() {
+    const cellW = pxW / cols;
+    const cellH = pxH / rows;
+    const fontPx = Math.max(8, Math.round(Math.min(cellH * 1.04, cellW * 1.56)));
+    atlasCW = Math.max(8, Math.ceil(cellW * 1.5));
+    atlasCH = Math.max(10, Math.ceil(cellH * 1.38));
+    atlasFontPx = fontPx;
+
+    atlasCanvas.width = atlasCW * GLYPHS.length;
+    atlasCanvas.height = atlasCH * COLORS.length;
+    atlasCtx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+    atlasCtx.font = `600 ${fontPx}px ${MONO_FONT}`;
+    atlasCtx.textAlign = 'center';
+    atlasCtx.textBaseline = 'middle';
+
+    for (let ci = 0; ci < COLORS.length; ci += 1) {
+      atlasCtx.fillStyle = COLORS[ci];
+      const cy = (ci + 0.5) * atlasCH;
+      for (let gi = 0; gi < GLYPHS.length; gi += 1) {
+        const cx = (gi + 0.5) * atlasCW;
+        atlasCtx.fillText(GLYPHS[gi], cx, cy);
+      }
+    }
+    atlasDirty = false;
+  }
+
+  function markFontDirty() {
+    atlasDirty = true;
+  }
+
   function ambientSurfaceOffset(nx, t) {
     return (
-      0.072 * Math.sin(nx * 9.6 - t * 1.38) +
-      0.044 * Math.sin(nx * 17.6 + t * 1.02 + 0.8) +
-      0.022 * Math.cos(nx * 28.4 - t * 1.96)
+      0.044 * Math.sin(nx * 11.4 - t * 1.72) +
+      0.028 * Math.sin(nx * 21.8 + t * 1.24 + 0.8) +
+      0.016 * Math.cos(nx * 34.6 - t * 2.35)
     );
   }
 
   function recomputeSurface() {
-    const baseMeniscus = 0.56;
     const denom = Math.max(1, cols - 1);
     let energySum = 0;
     for (let i = 0; i < cols; i += 1) {
       const nx = i / denom;
-      const amb = ambientSurfaceOffset(nx, simClock);
-      surface[i] = clamp(baseMeniscus + amb + h[i], 0.16, 0.84);
+      const limb = solarLimbReach(nx);
+      // Keep turbulent plasma meniscus strictly inside the curved semicircular glass limb
+      // so only individual inverted-gravity flare droplets emerge cleanly into dark space
+      const waveScale = 0.45 + 0.40 * clamp((limb - 0.28) / 0.54, 0, 1);
+      const amb = ambientSurfaceOffset(nx, simClock) * waveScale;
+      surface[i] = clamp(limb - 0.036 + amb + h[i] * 0.34, 0.14, limb - 0.014);
       energySum += h[i] * h[i] + v[i] * v[i] * 0.04;
     }
     lastWaveEnergy = Math.sqrt(energySum / cols);
   }
 
-  function resize(cssWidth, cssHeight, nextDpr) {
-    const safeW = Math.max(240, cssWidth);
-    const safeH = Math.max(110, cssHeight);
+  function resize(nextCssW, nextCssH, nextDpr) {
+    const safeW = Math.max(240, nextCssW);
+    const safeH = Math.max(120, nextCssH);
     const nextPxW = Math.max(2, Math.round(safeW * nextDpr));
     const nextPxH = Math.max(2, Math.round(safeH * nextDpr));
-    const targetCols = clamp(Math.round(safeW / 9.2), 48, 168);
-    const targetRows = clamp(Math.round(safeH / 12.6), 11, 16);
+    const targetCols = clamp(Math.round(safeW / 6.0), 66, 248);
+    const targetRows = clamp(Math.round(safeH / 8.5), 18, 28);
+
+    cssW = safeW;
+    cssH = safeH;
 
     if (
       nextPxW === pxW &&
@@ -567,27 +679,33 @@ function createUpsideDownAsciiWaterSim() {
       surface = new Float32Array(cols);
     }
     rows = targetRows;
+    atlasDirty = true;
     recomputeSurface();
     return true;
   }
 
-  function spawnDroplet(nx, yStart, vx, vy, accent = false) {
+  function spawnDroplet(nx, yStart, vx, vy, hot = false) {
     if (droplets.length >= MAX_DROPLETS) {
       droplets.shift();
     }
     dripSeq += 1;
     const r = hashRand(dripSeq * 97 + Math.floor(simClock * 60));
-    const glyph = accent && r > 0.45 ? (r > 0.72 ? '+' : '◦') : DROP_GLYPHS[Math.floor(r * DROP_GLYPHS.length)];
+    const glyphIdx =
+      hot && r > 0.35
+        ? r > 0.68
+          ? G_STAR
+          : G_PLUS
+        : DROP_GLYPH_INDICES[Math.floor(r * DROP_GLYPH_INDICES.length)];
+    const colorIdx = hot ? (r > 0.45 ? 0 : 2) : r > 0.62 ? 2 : r > 0.3 ? 5 : 1;
     droplets.push({
       x: clamp(nx, 0.02, 0.98),
-      y: clamp(yStart, 0.24, 0.92),
+      y: clamp(yStart, 0.24, 0.94),
       vx,
-      vy, // positive = traveling downward away from ceiling; inverted gravity pulls vy negative (UPWARD!)
-      glyph,
-      accent,
+      vy, // positive = arcing downward into dark corona; inverted gravity accelerates vy negative (UPWARD into Sun!)
+      glyphIdx,
+      colorIdx,
       age: 0,
-      maxAge: 2.8,
-      reentered: false,
+      maxAge: 2.6,
     });
     totalDropletsSpawned += 1;
   }
@@ -596,13 +714,12 @@ function createUpsideDownAsciiWaterSim() {
     recomputeSurface();
     dripSeq += 1;
     let bestCol = Math.floor(
-      clamp(preferredNx !== null ? preferredNx : 0.08 + hashRand(dripSeq * 131 + 17) * 0.84, 0.05, 0.95) * (cols - 1),
+      clamp(preferredNx !== null ? preferredNx : 0.06 + hashRand(dripSeq * 131 + 17) * 0.88, 0.04, 0.96) * (cols - 1),
     );
-    // Snap to a nearby local hanging wave crest for natural droplet detachment
     if (preferredNx === null) {
       let bestSurf = -1;
-      const start = Math.max(2, bestCol - 10);
-      const end = Math.min(cols - 3, bestCol + 10);
+      const start = Math.max(2, bestCol - 12);
+      const end = Math.min(cols - 3, bestCol + 12);
       for (let i = start; i <= end; i += 1) {
         if (surface[i] > bestSurf) {
           bestSurf = surface[i];
@@ -613,38 +730,38 @@ function createUpsideDownAsciiWaterSim() {
     const nx = bestCol / Math.max(1, cols - 1);
     const r1 = hashRand(dripSeq * 41 + 9);
     const r2 = hashRand(dripSeq * 73 + 5);
-    const vy = 0.42 + r1 * 0.30; // arcs gracefully downward into open lower band & feather zone, then accelerates UPWARD
-    const vx = (r2 - 0.5) * 0.045;
-    spawnDroplet(nx, surface[bestCol] + 0.025, vx, vy, r1 > 0.74);
-    // Gentle upward recoil ripple where droplet detaches
-    v[bestCol] -= 0.16;
+    const limbAtCol = solarLimbReach(nx);
+    const roomBelow = Math.max(0.10, 0.95 - limbAtCol);
+    const vy = Math.min(0.68, (0.36 + r1 * 0.28) * Math.sqrt(roomBelow / 0.22));
+    const vx = (r2 - 0.5) * 0.05;
+    spawnDroplet(nx, limbAtCol + 0.012, vx, vy, r1 > 0.56);
+    v[bestCol] -= 0.22;
   }
 
   function injectPointerWake(nx, vxNorm, vyNorm, energy) {
     if (energy <= 0.01) return;
     const centerCol = clamp(nx, 0, 1) * (cols - 1);
-    const speed = Math.min(3.5, Math.hypot(vxNorm, vyNorm));
-    const radius = Math.max(2.6, cols * 0.036);
+    const speed = Math.min(3.8, Math.hypot(vxNorm, vyNorm));
+    const radius = Math.max(3.5, cols * 0.036);
     const minC = Math.max(0, Math.floor(centerCol - radius * 2.2));
     const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 2.2));
-    const impulse = clamp(vyNorm * 0.55 + Math.abs(vxNorm) * 0.42, -1.6, 1.6) * energy;
+    const impulse = clamp(vyNorm * 0.58 + Math.abs(vxNorm) * 0.46, -1.8, 1.8) * energy;
 
     for (let i = minC; i <= maxC; i += 1) {
       const dist = (i - centerCol) / radius;
       const w = Math.exp(-dist * dist);
-      // Directional asymmetric push: crest ahead of sweep, trough behind
-      const dirTerm = (i - centerCol) * clamp(vxNorm, -1.5, 1.5) * 0.16 * w;
-      v[i] = clamp(v[i] + (impulse * 0.72 + dirTerm) * w, -3.2, 3.2);
+      const dirTerm = (i - centerCol) * clamp(vxNorm, -1.6, 1.6) * 0.14 * w;
+      v[i] = clamp(v[i] + (impulse * 0.78 + dirTerm) * w, -3.6, 3.6);
     }
     disturbanceCount += 1;
 
-    if (speed > 0.38 && droplets.length < MAX_DROPLETS) {
+    if (speed > 0.32 && droplets.length < MAX_DROPLETS) {
       const colIdx = clamp(Math.round(centerCol), 0, cols - 1);
       const r = hashRand(disturbanceCount * 53 + colIdx);
-      if (r > 0.42) {
-        const dropVy = 0.44 + Math.min(0.42, speed * 0.14);
-        const dropVx = clamp(vxNorm * 0.06, -0.14, 0.14) + (r - 0.5) * 0.05;
-        spawnDroplet(nx, surface[colIdx] + 0.02, dropVx, dropVy, r > 0.68);
+      if (r > 0.28) {
+        const dropVy = 0.36 + Math.min(0.42, speed * 0.13);
+        const dropVx = clamp(vxNorm * 0.06, -0.15, 0.15) + (r - 0.5) * 0.05;
+        spawnDroplet(nx, surface[colIdx] + 0.015, dropVx, dropVy, r > 0.55);
       }
     }
   }
@@ -652,30 +769,29 @@ function createUpsideDownAsciiWaterSim() {
   function injectClickSplash(nx) {
     recomputeSurface();
     const centerCol = clamp(nx, 0.02, 0.98) * (cols - 1);
-    const radius = Math.max(3.2, cols * 0.044);
+    const radius = Math.max(4.5, cols * 0.044);
     const minC = Math.max(0, Math.floor(centerCol - radius * 3.0));
     const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 3.0));
 
-    // Dramatic splash crater: center recessed upward toward ceiling, rim pushed downward
     for (let i = minC; i <= maxC; i += 1) {
       const d = (i - centerCol) / radius;
       const mexicanHat = (1.0 - 1.35 * d * d) * Math.exp(-0.55 * d * d);
-      h[i] = clamp(h[i] - mexicanHat * 0.16, -0.32, 0.28);
-      v[i] = clamp(v[i] - mexicanHat * 1.45, -3.6, 3.6);
+      h[i] = clamp(h[i] - mexicanHat * 0.14, -0.28, 0.24);
+      v[i] = clamp(v[i] - mexicanHat * 1.55, -3.8, 3.8);
     }
     disturbanceCount += 1;
 
     const colIdx = clamp(Math.round(centerCol), 0, cols - 1);
-    const baseY = surface[colIdx] + 0.02;
-    const burstCount = 8;
+    const baseY = solarLimbReach(nx) + 0.014;
+    const burstCount = 14;
     for (let k = 0; k < burstCount; k += 1) {
-      const frac = (k / (burstCount - 1)) * 2 - 1; // -1..+1 fan
+      const frac = (k / (burstCount - 1)) * 2 - 1;
       const jitter = hashRand(disturbanceCount * 101 + k * 29);
-      const dropVx = frac * (0.09 + jitter * 0.06);
-      const dropVy = 0.52 + (1 - Math.abs(frac) * 0.45) * (0.28 + jitter * 0.18);
+      const dropVx = frac * (0.11 + jitter * 0.07);
+      const dropVy = 0.42 + (1 - Math.abs(frac) * 0.42) * (0.28 + jitter * 0.16);
       spawnDroplet(
-        clamp(nx + frac * 0.022, 0.02, 0.98),
-        baseY + jitter * 0.03,
+        clamp(nx + frac * 0.028, 0.02, 0.98),
+        baseY + jitter * 0.026,
         dropVx,
         dropVy,
         k % 2 === 0,
@@ -687,12 +803,12 @@ function createUpsideDownAsciiWaterSim() {
     const safeDt = clamp(dt, 0.001, 0.05);
     simClock += safeDt;
 
-    // 1. Integrate 1D damped shallow-water wave PDE (2 sub-steps for crisp stability)
+    // 1. 1D damped shallow-water plasma wave PDE
     const subSteps = 2;
     const subDt = safeDt / subSteps;
-    const c2 = 175.0; // capillary propagation stiffness
-    const springK = 6.5;
-    const damping = 1.62;
+    const c2 = 220.0;
+    const springK = 7.4;
+    const damping = 1.65;
 
     for (let s = 0; s < subSteps; s += 1) {
       for (let i = 0; i < cols; i += 1) {
@@ -703,44 +819,46 @@ function createUpsideDownAsciiWaterSim() {
         v[i] += acc * subDt;
       }
       for (let i = 0; i < cols; i += 1) {
-        h[i] = clamp(h[i] + v[i] * subDt, -0.32, 0.30);
+        h[i] = clamp(h[i] + v[i] * subDt, -0.28, 0.24);
       }
     }
 
     recomputeSurface();
 
-    // 2. Ambient autonomous micro-drips at rest (~every 1.6-2.0s)
+    // 2. Frequent autonomous solar flare droplets along the curved limb
     if (simClock >= nextAmbientDripAt) {
       spawnAmbientDrip();
+      if (droplets.length < 14) {
+        spawnAmbientDrip();
+      }
       dripSeq += 1;
-      nextAmbientDripAt = simClock + 1.55 + hashRand(dripSeq * 61 + 3) * 0.55;
+      nextAmbientDripAt = simClock + 0.44 + hashRand(dripSeq * 61 + 3) * 0.34;
     }
 
-    // 3. Advance inverted-gravity ASCII droplets (ay < 0 -> fall UPWARD back into ceiling pool!)
-    const invertedGravity = -1.28;
+    // 3. Inverted-gravity droplets (ay < 0 -> fall UPWARD back into the curved Sun!)
+    const invertedGravity = -1.45;
     for (let i = droplets.length - 1; i >= 0; i -= 1) {
       const d = droplets[i];
       d.age += safeDt;
       d.vy += invertedGravity * safeDt;
       d.x += d.vx * safeDt;
       d.y += d.vy * safeDt;
-      d.vx *= Math.exp(-safeDt * 1.1);
+      d.vx *= Math.exp(-safeDt * 1.05);
 
-      // Soft bottom cushion so droplets never escape canvas bottom before reversing upward
-      if (d.y > 0.94) {
-        d.y = 0.94;
-        if (d.vy > 0) d.vy *= -0.35;
+      if (d.y > 0.95) {
+        d.y = 0.95;
+        if (d.vy > 0) d.vy *= -0.4;
       }
 
       const colIdx = clamp(Math.round(d.x * (cols - 1)), 0, cols - 1);
       const localMeniscus = surface[colIdx];
 
-      // Re-entry into the inverted ceiling pool triggers a real secondary capillary ripple!
-      if (d.vy < 0 && d.y <= localMeniscus + 0.012 && d.age > 0.14) {
-        const impact = clamp(Math.abs(d.vy) * 0.82, 0.18, 0.95);
-        v[colIdx] = clamp(v[colIdx] - impact, -3.2, 3.2);
-        if (colIdx > 0) v[colIdx - 1] = clamp(v[colIdx - 1] - impact * 0.52, -3.2, 3.2);
-        if (colIdx < cols - 1) v[colIdx + 1] = clamp(v[colIdx + 1] - impact * 0.52, -3.2, 3.2);
+      // Re-entry back into curved solar limb sparks secondary plasma ripples
+      if (d.vy < 0 && d.y <= localMeniscus + 0.01 && d.age > 0.14) {
+        const impact = clamp(Math.abs(d.vy) * 0.88, 0.22, 1.05);
+        v[colIdx] = clamp(v[colIdx] - impact, -3.4, 3.4);
+        if (colIdx > 0) v[colIdx - 1] = clamp(v[colIdx - 1] - impact * 0.56, -3.4, 3.4);
+        if (colIdx < cols - 1) v[colIdx + 1] = clamp(v[colIdx + 1] - impact * 0.56, -3.4, 3.4);
         droplets.splice(i, 1);
         continue;
       }
@@ -753,146 +871,180 @@ function createUpsideDownAsciiWaterSim() {
 
   function renderToCanvas() {
     if (!offCtx || pxW < 2 || pxH < 2) return;
+    if (atlasDirty || atlasFontPx === 0) {
+      rebuildAtlas();
+    }
+
     offCtx.clearRect(0, 0, pxW, pxH);
 
     const cellW = pxW / cols;
     const cellH = pxH / rows;
-    const fontPx = Math.max(9, Math.round(Math.min(cellH * 0.94, cellW * 1.46)));
-
-    offCtx.font = `500 ${fontPx}px ${MONO_FONT}`;
-    offCtx.textAlign = 'center';
-    offCtx.textBaseline = 'middle';
-
-    let activeCells = 0;
+    const halfACW = atlasCW * 0.5;
+    const halfACH = atlasCH * 0.5;
     const cellNormH = 1 / rows;
     const denomCols = Math.max(1, cols - 1);
 
-    // 1. Render upside-down ceiling pool body & undulating meniscus
+    let activeCells = 0;
+
+    // 1. Dense blazing solar plasma waves filling the curved semicircular Sun interior
     for (let i = 0; i < cols; i += 1) {
       const nx = i / denomCols;
       const surfY = surface[i];
       const leftS = i > 0 ? surface[i - 1] : surfY;
       const rightS = i < cols - 1 ? surface[i + 1] : surfY;
-      const slope = (rightS - leftS) * cols * 0.5;
-      const curv = (leftS + rightS - 2 * surfY) * cols;
-      const localEnergy = Math.abs(h[i]) * 5.2 + Math.abs(v[i]) * 0.55;
+      const slope = (rightS - leftS) * cols * 0.32;
+      const curv = (leftS + rightS - 2 * surfY) * cols * 0.5;
+      const localEnergy = Math.abs(h[i]) * 6.0 + Math.abs(v[i]) * 0.62;
+      const dxCenter = Math.abs(nx - 0.5) * 2.0; // 0 at center, 1 at edges
+      const centerHeat = Math.max(0, 1.0 - dxCenter * 0.85);
       const cx = (i + 0.5) * cellW;
+      const drawX = Math.round(cx - halfACW);
 
       for (let r = 0; r < rows; r += 1) {
         const rowY = (r + 0.5) / rows;
-        if (rowY > surfY + cellNormH * 0.36) continue;
+        if (rowY > surfY) continue;
 
         const distToMeniscus = surfY - rowY;
-        const isMeniscus = distToMeniscus <= cellNormH * 0.88;
+        const isMeniscus = distToMeniscus <= cellNormH * 1.05;
         const depth = clamp(rowY / Math.max(0.14, surfY), 0, 1);
 
-        // Moving fluid caustic interference pattern inside the upside-down water volume
-        const caustic =
-          Math.sin(nx * 16.5 - rowY * 8.5 - simClock * 1.75 + slope * 0.55) +
-          0.55 * Math.cos(nx * 29.0 + rowY * 12.0 + simClock * 1.25 - curv * 0.8);
+        // Multi-scale turbulent solar plasma wave field
+        const wA = Math.sin(nx * 24.0 - rowY * 14.5 - simClock * 2.2 + slope * 0.85);
+        const wB = Math.cos(nx * 41.0 + rowY * 18.5 + simClock * 1.55 - curv * 0.75);
+        const wC = Math.sin(nx * 13.5 + rowY * 25.0 - simClock * 2.75);
+        const plasma = wA * 0.56 + wB * 0.34 + wC * 0.28; // ~[-1.18, +1.18]
+        const heatScore = plasma + centerHeat * (0.40 - depth * 0.16) + localEnergy * 0.45;
+        const specRoll = hashRand(((i * 73856093) ^ (r * 19349663) ^ Math.floor(simClock * 6)) & 0x7fffffff);
 
-        let glyph = '';
-        let fill = '';
+        let glyphIdx = -1;
+        let colorIdx = 3;
 
         if (isMeniscus) {
-          // Crisp high-contrast inverted waterline crest
-          if (localEnergy > 0.55 || caustic > 1.05) {
-            glyph = caustic > 1.2 ? '+' : '◦';
-            fill = localEnergy > 0.8 ? 'rgba(192, 38, 211, 0.96)' : 'rgba(22, 40, 230, 0.96)';
-          } else if (Math.abs(slope) > 0.35) {
-            glyph = '~';
-            fill = 'rgba(22, 40, 230, 0.94)';
+          // Blazing turbulent semicircular solar horizon rim
+          if (localEnergy > 0.48 || heatScore > 0.86 || specRoll > 0.84) {
+            glyphIdx = specRoll > 0.55 ? G_STAR : G_PLUS;
+            colorIdx = specRoll > 0.35 ? 0 : 1; // pure white-hot specs
+          } else if (Math.abs(slope) > 0.24 || heatScore > 0.12) {
+            glyphIdx = (i + r) % 2 === 0 ? G_WAVE2 : G_WAVE1;
+            colorIdx = heatScore > 0.45 ? 2 : 3; // electric blazing yellow
           } else {
-            glyph = (i + Math.floor(simClock * 3)) % 5 === 0 ? '◦' : '≈';
-            fill = (i % 3 === 0) ? 'rgba(17, 22, 37, 0.92)' : 'rgba(22, 40, 230, 0.92)';
-          }
-        } else if (depth > 0.56) {
-          // Mid-to-lower hanging water band: dynamic capillary wave contours + caustic sparkle
-          if (caustic > 1.08) {
-            glyph = localEnergy > 0.35 ? '*' : '+';
-            fill = localEnergy > 0.45 ? 'rgba(192, 38, 211, 0.88)' : 'rgba(22, 40, 230, 0.90)';
-          } else if (caustic > 0.25) {
-            glyph = Math.abs(slope) > 0.25 ? '~' : '≈';
-            fill = 'rgba(22, 40, 230, 0.82)';
-          } else if (caustic > -0.45) {
-            glyph = (i + r) % 2 === 0 ? '-' : ':';
-            fill = 'rgba(17, 22, 37, 0.78)';
-          } else if (caustic > -1.0) {
-            glyph = '·';
-            fill = 'rgba(22, 40, 230, 0.68)';
-          } else {
-            // Subtle open liquid breathing pocket
-            continue;
+            glyphIdx = (i + Math.floor(simClock * 4)) % 3 === 0 ? G_RING : G_WAVE1;
+            colorIdx = 5; // bright orange flare rim
           }
         } else {
-          // Deep top-ceiling volume (y near 0): rich architectural fluid density lines
-          if (caustic > 1.02) {
-            glyph = (i + r) % 3 === 0 ? '*' : '≈';
-            fill = 'rgba(22, 40, 230, 0.88)';
-          } else if (caustic > 0.15) {
-            glyph = depth < 0.26 ? '≈' : '~';
-            fill = 'rgba(17, 22, 37, 0.82)';
-          } else if (caustic > -0.55) {
-            glyph = (r % 2 === 0) ? '=' : '-';
-            fill = 'rgba(22, 40, 230, 0.72)';
-          } else if (caustic > -1.05) {
-            glyph = ':';
-            fill = 'rgba(17, 22, 37, 0.62)';
+          // Dense interior boiling convection layers (~92% occupancy!)
+          if (heatScore > 0.94 || (heatScore > 0.42 && specRoll > 0.88)) {
+            // Incandescent white-hot plasma specs (~16-20%)
+            glyphIdx = specRoll > 0.65 ? G_STAR : specRoll > 0.34 ? G_PLUS : specRoll > 0.15 ? G_RING : G_HASH;
+            colorIdx = specRoll > 0.42 ? 0 : 1;
+          } else if (heatScore > 0.08) {
+            // Blazing bright solar yellow wave bands (~45%)
+            if (heatScore > 0.62) {
+              glyphIdx = (i + r) % 3 === 0 ? G_HASH : G_WAVE2;
+              colorIdx = 2; // #FFE600
+            } else if (heatScore > 0.32) {
+              glyphIdx = Math.abs(slope) > 0.22 ? G_WAVE1 : G_WAVE2;
+              colorIdx = 3; // #FFD000
+            } else {
+              glyphIdx = (i + r) % 2 === 0 ? G_EQ : G_WAVE1;
+              colorIdx = 4; // #FFB800
+            }
+          } else if (heatScore > -0.78) {
+            // Vivid incandescent bright orange solar plasma (~35-40%)
+            if (heatScore > -0.22) {
+              glyphIdx = (i + r) % 2 === 0 ? G_WAVE1 : G_EQ;
+              colorIdx = 5; // #FF9100
+            } else if (heatScore > -0.52) {
+              glyphIdx = (i + r) % 3 === 0 ? G_O : G_DASH;
+              colorIdx = 6; // #FF7700
+            } else {
+              glyphIdx = (i + r) % 2 === 0 ? G_COLON : G_DOT;
+              colorIdx = 7; // #FF5500
+            }
           } else {
-            glyph = '·';
-            fill = 'rgba(17, 22, 37, 0.46)';
+            // Organic micro convection trough (~6% sparse breathing pockets so wave bands stay dynamic)
+            if (specRoll > 0.52) {
+              glyphIdx = G_DOT;
+              colorIdx = 7;
+            }
           }
         }
 
-        if (glyph) {
-          offCtx.fillStyle = fill;
-          offCtx.fillText(glyph, cx, (r + 0.5) * cellH);
+        if (glyphIdx >= 0) {
+          const drawY = Math.round((r + 0.5) * cellH - halfACH);
+          offCtx.drawImage(
+            atlasCanvas,
+            glyphIdx * atlasCW,
+            colorIdx * atlasCH,
+            atlasCW,
+            atlasCH,
+            drawX,
+            drawY,
+            atlasCW,
+            atlasCH,
+          );
           activeCells += 1;
         }
       }
     }
 
-    // 2. Render inverted-gravity ASCII splash droplets (arcing down & accelerating BACK UP)
+    // 2. Inverted-gravity ASCII solar flare droplets arcing below the curved limb & rising back up
     for (let k = 0; k < droplets.length; k += 1) {
       const d = droplets[k];
       const dx = d.x * pxW;
       const dy = d.y * pxH;
-      const fade = clamp(1 - d.age / d.maxAge, 0.25, 1);
+      const fade = clamp(1 - d.age / d.maxAge, 0.32, 1);
 
-      // Delicate trailing wake dot behind fast droplets
-      if (Math.abs(d.vy) > 0.22) {
-        const trailX = dx - d.vx * pxW * 0.035;
-        const trailY = dy - d.vy * pxH * 0.045;
-        offCtx.fillStyle = `rgba(22, 40, 230, ${(0.44 * fade).toFixed(3)})`;
-        offCtx.fillText('·', trailX, trailY);
+      offCtx.globalAlpha = fade;
+
+      // Glowing trailing spark behind fast flare droplets
+      if (Math.abs(d.vy) > 0.18) {
+        const trailX = Math.round(dx - d.vx * pxW * 0.032 - halfACW);
+        const trailY = Math.round(dy - d.vy * pxH * 0.044 - halfACH);
+        const trailColor = d.vy < 0 ? 2 : 5;
+        offCtx.globalAlpha = fade * 0.65;
+        offCtx.drawImage(
+          atlasCanvas,
+          G_DOT * atlasCW,
+          trailColor * atlasCH,
+          atlasCW,
+          atlasCH,
+          trailX,
+          trailY,
+          atlasCW,
+          atlasCH,
+        );
+        offCtx.globalAlpha = fade;
       }
 
-      if (d.accent) {
-        offCtx.fillStyle =
-          d.vy < 0
-            ? `rgba(192, 38, 211, ${(0.92 * fade).toFixed(3)})` // orchid shimmer as droplet rises back up
-            : `rgba(22, 40, 230, ${(0.96 * fade).toFixed(3)})`;
-      } else {
-        offCtx.fillStyle =
-          k % 3 === 0
-            ? `rgba(17, 22, 37, ${(0.92 * fade).toFixed(3)})`
-            : `rgba(22, 40, 230, ${(0.95 * fade).toFixed(3)})`;
-      }
-      offCtx.fillText(d.glyph, dx, dy);
+      // Brighten droplets as they accelerate back upward into the Sun!
+      const liveColorIdx = d.vy < -0.15 ? (d.colorIdx === 5 ? 2 : 0) : d.colorIdx;
+      offCtx.drawImage(
+        atlasCanvas,
+        d.glyphIdx * atlasCW,
+        liveColorIdx * atlasCH,
+        atlasCW,
+        atlasCH,
+        Math.round(dx - halfACW),
+        Math.round(dy - halfACH),
+        atlasCW,
+        atlasCH,
+      );
       activeCells += 1;
     }
+    offCtx.globalAlpha = 1;
 
     lastActiveGlyphCells = activeCells;
   }
 
-  // Pre-warm initial resting wave state + seed 4 serene suspended droplets for immediate life
+  // Pre-warm initial resting wave state + seed 12 active flare droplets along the curved limb
   recomputeSurface();
-  spawnAmbientDrip(0.18);
-  spawnAmbientDrip(0.42);
-  spawnAmbientDrip(0.67);
-  spawnAmbientDrip(0.86);
+  const seedXs = [0.09, 0.17, 0.25, 0.33, 0.41, 0.48, 0.54, 0.62, 0.70, 0.78, 0.85, 0.92];
+  for (let s = 0; s < seedXs.length; s += 1) {
+    spawnAmbientDrip(seedXs[s]);
+  }
   for (let i = 0; i < 16; i += 1) {
-    step(0.024);
+    step(0.022);
   }
 
   return {
@@ -900,9 +1052,12 @@ function createUpsideDownAsciiWaterSim() {
     resize,
     step,
     renderToCanvas,
+    markFontDirty,
     injectPointerWake,
     injectClickSplash,
     getTelemetry() {
+      const centerLimbPx = Math.round(solarLimbReach(0.5) * cssH);
+      const edgeLimbPx = Math.round(solarLimbReach(0.0) * cssH);
       return {
         asciiWaterReady: true,
         asciiCols: cols,
@@ -912,6 +1067,9 @@ function createUpsideDownAsciiWaterSim() {
         totalDropletsSpawned,
         waveEnergy: Number(lastWaveEnergy.toFixed(4)),
         disturbanceCount,
+        centerLimbPx,
+        edgeLimbPx,
+        limbShape: 'semicircular',
       };
     },
   };
@@ -920,7 +1078,7 @@ function createUpsideDownAsciiWaterSim() {
 // Module-level single-lease registry (guarantees <= 1 WebGL2 context globally)
 let activeLease = null;
 
-export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = 'studio_mist') {
+export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = 'solar_sun') {
   if (!canvas || !stageEl) return null;
 
   if (activeLease) {
@@ -928,7 +1086,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     activeLease = null;
   }
 
-  const preset = FLUTED_PRESETS[initialPresetId] || FLUTED_PRESETS.studio_mist;
+  const preset = FLUTED_PRESETS[initialPresetId] || FLUTED_PRESETS.solar_sun;
   const state = {
     presetId: preset.id,
     glassPattern: preset.glassPattern,
@@ -938,7 +1096,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     pageVisible: !document.hidden,
   };
 
-  const asciiSim = createUpsideDownAsciiWaterSim();
+  const asciiSim = createSolarAsciiPlasmaSim();
 
   let gl = null;
   try {
@@ -971,7 +1129,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     const rect = stageEl.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(240, rect.width || 1200);
-    const h = Math.max(120, rect.height || 180);
+    const h = Math.max(120, rect.height || 212);
     asciiSim.resize(w, h, dpr);
     asciiSim.renderToCanvas();
 
@@ -979,13 +1137,34 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     if (ctx2d) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
-      const grad = ctx2d.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, '#DDE7FF');
-      grad.addColorStop(0.55, '#ECF4FF');
-      grad.addColorStop(1, '#FFFFFF');
-      ctx2d.fillStyle = grad;
+      ctx2d.fillStyle = '#06070A';
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw curved semicircular molten solar glow
+      ctx2d.save();
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, 0);
+      ctx2d.lineTo(canvas.width, 0);
+      for (let x = canvas.width; x >= 0; x -= 8) {
+        const nx = x / Math.max(1, canvas.width);
+        ctx2d.lineTo(x, solarLimbReach(nx) * canvas.height);
+      }
+      ctx2d.closePath();
+      const grad = ctx2d.createRadialGradient(
+        canvas.width * 0.5,
+        0,
+        canvas.height * 0.05,
+        canvas.width * 0.5,
+        0,
+        canvas.width * 0.58,
+      );
+      grad.addColorStop(0, '#FFAA1A');
+      grad.addColorStop(0.55, '#E85200');
+      grad.addColorStop(1, '#7A1A00');
+      ctx2d.fillStyle = grad;
+      ctx2d.fill();
+      ctx2d.restore();
+
       ctx2d.drawImage(asciiSim.canvas, 0, 0);
       Object.assign(telemetry, asciiSim.getTelemetry());
       return true;
@@ -1044,7 +1223,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  // Texture unit 1: live offscreen Canvas2D upside-down ASCII water simulation
   const asciiTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, asciiTex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -1141,7 +1319,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     asciiSim.renderToCanvas();
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, asciiTex);
-    // Flip Y so Canvas2D top (y = 0 ceiling pool) maps to WebGL top (vUv.y = 1.0)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
     if (!asciiTexAllocated) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, asciiSim.canvas);
@@ -1155,7 +1332,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   let lastNow = performance.now();
   let rafId = 0;
 
-  // Tactile pointer & click-pulse uniforms (strictly 0 at rest)
   const interaction = {
     targetX: 0.5,
     targetY: 0.5,
@@ -1185,7 +1361,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     uploadAsciiTexture();
 
     const aspect = width / Math.max(1, height);
-    const targetFlutes = Math.max(9, cssW / preset.fluteWidthPx);
+    const targetFlutes = Math.max(11, cssW / preset.fluteWidthPx);
     const freq = targetFlutes / Math.max(aspect, 1.0);
     const pulseVal = interaction.pulseActive ? interaction.pulse : 0;
 
@@ -1263,9 +1439,8 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     }
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
-    simTime += dt * 0.42;
+    simTime += dt * 0.48;
 
-    // Smoothly track pointer position, velocity & tactile energy decay
     const prevX = interaction.x;
     const prevY = interaction.y;
     const follow = 1 - Math.exp(-dt * 14);
@@ -1295,7 +1470,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       }
     }
 
-    // Step upside-down shallow-water ASCII physics & upward-falling droplets
     asciiSim.step(dt);
 
     renderFrame();
@@ -1341,12 +1515,11 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       const dxNorm = interaction.lastWakeX !== null ? nx - interaction.lastWakeX : 0;
       const vxNorm = clamp(dxNorm / dtWake, -3.5, 3.5);
       if (Math.abs(dxNorm) > 0.003 || dtWake > 0.06) {
-        asciiSim.injectPointerWake(nx, vxNorm, 0.35, 0.92);
+        asciiSim.injectPointerWake(nx, vxNorm, 0.35, 0.94);
         interaction.lastWakeX = nx;
         interaction.lastWakeAt = now;
       }
     } else if (rawNy > 1.06 && rawNy <= 2.15) {
-      // Gentle sympathetic optical shimmer & soft capillary wake when gliding in upper hero
       const prox = Math.max(0, 1 - (rawNy - 1.06) / 1.09);
       interaction.targetX = nx;
       interaction.targetY = 0.08;
@@ -1424,10 +1597,10 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   };
   mq.addEventListener('change', onReducedMotion);
 
-  // Re-render once JetBrains Mono font finishes loading so ASCII glyphs use exact metrics
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       if (activeLease === api) {
+        asciiSim.markFontDirty();
         renderFrame();
       }
     });
