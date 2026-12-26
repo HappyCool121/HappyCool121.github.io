@@ -1,12 +1,11 @@
 /**
  * Centralized public identity, live showcase URLs, and configurable social links.
  * Fill in xUrl, linkedinUrl, or email to automatically surface those links in
- * the header and footer with zero code changes. Empty fields are omitted cleanly.
+ * the closing colophon with zero code changes. Empty fields are omitted cleanly.
  */
 export const PROFILE_CONFIG = Object.freeze({
-  name: 'Imari',
-  handle: '@HappyCool121',
-  tagline: 'Computer graphics & real-time shaders, spatial AI canvases, mobile products, and agentic systems engineering.',
+  name: 'imari',
+  handle: '@happycool121',
   siteUrl: 'https://happycool121.github.io/',
 
   liveLinks: Object.freeze({
@@ -17,7 +16,7 @@ export const PROFILE_CONFIG = Object.freeze({
     mh1201: 'https://happycool121.github.io/mh1201-textbook/',
   }),
 
-  // Populate any non-empty string below to auto-render social pills in header & footer.
+  // Populate any non-empty string below to auto-render social links in the colophon.
   social: Object.freeze({
     xUrl: '',
     linkedinUrl: '',
@@ -35,7 +34,7 @@ export function getActiveSocialLinks(config = PROFILE_CONFIG) {
   if (social?.xUrl && social.xUrl.trim()) {
     links.push({
       id: 'x',
-      label: 'X',
+      label: 'x',
       href: social.xUrl.trim(),
       external: true,
     });
@@ -43,7 +42,7 @@ export function getActiveSocialLinks(config = PROFILE_CONFIG) {
   if (social?.linkedinUrl && social.linkedinUrl.trim()) {
     links.push({
       id: 'linkedin',
-      label: 'LinkedIn',
+      label: 'linkedin',
       href: social.linkedinUrl.trim(),
       external: true,
     });
@@ -53,7 +52,7 @@ export function getActiveSocialLinks(config = PROFILE_CONFIG) {
     const href = raw.startsWith('mailto:') ? raw : `mailto:${raw}`;
     links.push({
       id: 'email',
-      label: 'Email',
+      label: 'email',
       href,
       external: false,
     });

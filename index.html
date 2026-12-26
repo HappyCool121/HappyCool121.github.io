@@ -3,745 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Imari (@HappyCool121) — Graphics, Spatial AI &amp; Systems</title>
-  <meta name="description" content="Portfolio of Imari (@HappyCool121): real-time GLSL &amp; Metal-cpp computer graphics, spatial AI canvases, SwiftUI mobile products, and agentic systems engineering.">
+  <title>imari — i like to build</title>
+  <meta name="description" content="Ultra-minimalist portfolio of Imari (@HappyCool121): real-time GLSL shaders, Metal-cpp raytracing, spatial AI canvases, SwiftUI products, and systems engineering.">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://happycool121.github.io/">
-  <meta property="og:title" content="Imari (@HappyCool121) — Graphics, Spatial AI &amp; Systems">
-  <meta property="og:description" content="Real-time GLSL &amp; Metal-cpp shaders, spatial AI canvases, SwiftUI mobile products, and agentic systems engineering.">
+  <meta property="og:title" content="imari — i like to build">
+  <meta property="og:description" content="Real-time optical shaders, Metal-cpp geodesics, spatial AI canvases, SwiftUI products, and systems engineering.">
   <meta property="og:image" content="https://happycool121.github.io/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Imari (@HappyCool121) — Graphics, Spatial AI &amp; Systems">
-  <meta name="twitter:description" content="Real-time GLSL &amp; Metal-cpp shaders, spatial AI canvases, SwiftUI mobile products, and agentic systems engineering.">
+  <meta name="twitter:title" content="imari — i like to build">
+  <meta name="twitter:description" content="Real-time optical shaders, Metal-cpp geodesics, spatial AI canvases, SwiftUI products, and systems engineering.">
   <meta name="twitter:image" content="https://happycool121.github.io/assets/img/og-card.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap">
 
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#projects">skip to projects</a>
 
-  <!-- Architectural Contiguous Cell Header (Old AdRouter Pillar) -->
-  <header class="site-header">
-    <div class="header-grid">
-      <a class="nav-brand" href="#top" aria-label="Imari home">
-        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="brand-name">Imari</span>
-        <span class="brand-handle">@HappyCool121</span>
-      </a>
-
-      <nav class="nav-cells" aria-label="Primary navigation">
-        <a class="nav-cell" href="#flagships">Flagships</a>
-        <a class="nav-cell" href="#graphics">Graphics</a>
-        <a class="nav-cell" href="#workshop-map">Workshop Map</a>
-        <a class="nav-cell" href="#index">Index</a>
-      </nav>
-
-      <div class="nav-actions">
-        <button
-          type="button"
-          class="versine-pill motion-toggle"
-          id="motion-toggle-btn"
-          aria-pressed="false"
-        >Motion: On</button>
-        <div class="header-social-slot" id="header-social-slot" hidden></div>
-        <a
-          class="versine-pill is-dark header-github-pill"
-          href="https://github.com/HappyCool121"
-          target="_blank"
-          rel="noopener noreferrer"
-        >GitHub ↗</a>
-        <button
-          type="button"
-          class="mobile-menu-btn"
-          id="mobile-menu-btn"
-          aria-expanded="false"
-          aria-controls="mobile-nav-drawer"
-        >Menu</button>
+  <main id="top">
+    <!-- ================================================================
+         HERO: PLAIN FLUTED GLASS -> "I like to build" -> MONOCHROME GLOBE -> PROJECT TICKER
+         ================================================================ -->
+    <section class="hero" id="hero" aria-labelledby="hero-heading">
+      <div class="fluted-band" id="hero-fluted-stage" aria-hidden="true">
+        <canvas class="fluted-canvas" id="hero-fluted-canvas" data-webgl-fluted="true"></canvas>
       </div>
-    </div>
-  </header>
 
-  <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
-    <nav class="mobile-nav-links" aria-label="Mobile navigation">
-      <a href="#flagships">Flagships</a>
-      <a href="#graphics">Graphics</a>
-      <a href="#workshop-map">Workshop Map</a>
-      <a href="#index">Index</a>
-    </nav>
-    <a
-      class="versine-pill is-dark"
-      style="width:100%"
-      href="https://github.com/HappyCool121"
-      target="_blank"
-      rel="noopener noreferrer"
-    >GitHub @HappyCool121 ↗</a>
-    <div class="mobile-social-slot" id="mobile-social-slot" hidden></div>
-  </div>
+      <div class="hero-center">
+        <h1 class="hero-title" id="hero-heading">I like to build</h1>
 
-  <!-- Desktop Architectural Outer Frame Rails -->
-  <div class="page-frame" id="top">
-    <aside class="frame-rail frame-rail-left" aria-hidden="true">
-      <span class="rail-tag rail-tag-left">IMARI · @HAPPYCOOL121</span>
-      <span class="rail-tag rail-tag-left">GLSL · METAL · MCP · SWIFTUI</span>
-    </aside>
-    <aside class="frame-rail frame-rail-right" aria-hidden="true">
-      <span class="rail-tag">DAYLIGHT STUDIO · 2026</span>
-      <span class="rail-tag">WORKSHOP PORTFOLIO</span>
-    </aside>
-
-    <main class="studio-main" id="main-content">
-      <!-- ================================================================
-           HERO: CHERRY-BLOSSOM IMARI ASCII CANOPY + EDITORIAL INTRO + LIVE FLUTED GLASS
-           ================================================================ -->
-      <section class="hero-section" aria-labelledby="hero-heading">
-        <canvas class="hero-ascii-canopy" id="hero-ascii-canopy" aria-hidden="true"></canvas>
-        <canvas class="ascii-petal-canvas" id="ascii-petal-canvas" aria-hidden="true"></canvas>
-
-        <div class="container">
-          <div class="hero-grid">
-            <div class="hero-intro">
-              <div class="eyebrow-pill">
-                <span class="eyebrow-dot" aria-hidden="true"></span>
-                <span>Imari · @HappyCool121</span>
-              </div>
-
-              <h1 class="hero-title" id="hero-heading">
-                Computer graphics, spatial AI canvases &amp; native systems.
-              </h1>
-
-              <p class="hero-lead">
-                Building two-pass GLSL optical shaders, Metal-cpp GPU raytracers,
-                multiplayer visual workspaces, SwiftUI mobile apps, and agentic tools.
-              </p>
-
-              <div class="hero-cta-row">
-                <a class="versine-pill is-active" href="#flagships">Explore Flagships ↓</a>
-                <a class="versine-pill" href="#workshop-map">Open Workshop Map</a>
-                <a
-                  class="versine-pill"
-                  href="https://github.com/HappyCool121"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >GitHub ↗</a>
-              </div>
-            </div>
-
-            <div class="telemetry-strip" aria-label="Engineering focus areas">
-              <div class="telemetry-card">
-                <strong>Graphics &amp; Shaders</strong>
-                <span>Two-pass WebGL2 refraction · Metal-cpp RK4 raytracing</span>
-              </div>
-              <div class="telemetry-card">
-                <strong>Spatial AI Canvases</strong>
-                <span>Branching conversation trees · MCP visual grounding</span>
-              </div>
-              <div class="telemetry-card">
-                <strong>Native Mobile &amp; UI</strong>
-                <span>iOS 17+ SwiftUI · Declarative mobile simulators</span>
-              </div>
-              <div class="telemetry-card">
-                <strong>Systems &amp; Quant</strong>
-                <span>Sandboxed repair · Risk graphs · OANDA v20 MCP</span>
-              </div>
-            </div>
-
-            <!-- Single-Lease Two-Pass WebGL2 Optical Fluted Glass Focal Stage -->
-            <div class="fluted-stage" id="hero-fluted-stage" aria-label="Interactive two-pass WebGL2 fluted glass studio">
-              <canvas class="fluted-canvas" id="hero-fluted-canvas" data-webgl-fluted="true"></canvas>
-
-              <div class="fluted-stage-top">
-                <span class="glass-badge">Live Two-Pass GLSL Fluted Optics</span>
-                <span class="glass-badge glass-badge-mono" id="fluted-readout">13 flutes · 0.22 curve</span>
-              </div>
-
-              <div class="glass-dock">
-                <div class="glass-dock-head">
-                  <span class="glass-dock-title">Fluted Glass Shader Stage</span>
-                  <span class="glass-dock-subtitle" id="fluted-preset-subtitle">Deep Cobalt · Cerulean · Frost Blue</span>
-                </div>
-
-                <div class="glass-preset-row" id="fluted-preset-pills" role="group" aria-label="Optical studio presets">
-                  <button type="button" class="versine-pill is-active" data-fluted-preset="cobalt_glacier" aria-pressed="true">Cobalt Glacier</button>
-                  <button type="button" class="versine-pill" data-fluted-preset="cyber_violet" aria-pressed="false">Cyber Violet</button>
-                  <button type="button" class="versine-pill" data-fluted-preset="rose_pearl" aria-pressed="false">Rose Pearl</button>
-                  <button type="button" class="versine-pill" data-fluted-preset="solar_prism" aria-pressed="false">Solar Prism</button>
-                </div>
-
-                <div class="glass-controls-row">
-                  <div class="glass-pattern-group" id="fluted-pattern-pills" role="group" aria-label="Glass curvature geometry">
-                    <button type="button" class="versine-pill is-active" data-glass-pattern="s_curve" aria-pressed="true">S-Curve</button>
-                    <button type="button" class="versine-pill" data-glass-pattern="c_curve" aria-pressed="false">C-Curve</button>
-                  </div>
-
-                  <div class="glass-sliders">
-                    <label class="slider-field">
-                      <span>Flutes</span>
-                      <input id="fluted-count-range" type="range" min="8" max="20" step="1" value="13">
-                    </label>
-                    <label class="slider-field">
-                      <span>Curve</span>
-                      <input id="fluted-curve-range" type="range" min="0.08" max="0.34" step="0.01" value="0.22">
-                    </label>
-                  </div>
-
-                  <a
-                    class="glass-studio-link"
-                    href="https://happycool121.github.io/Fluted-Glass-Shader-Showcase/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >Full Showcase ↗</a>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="globe-stage">
+          <canvas
+            class="globe-canvas"
+            id="hero-globe-canvas"
+            role="img"
+            aria-label="Interactive monochrome dot and ring matrix 3D Earth globe"
+          ></canvas>
         </div>
-      </section>
+      </div>
 
-      <!-- ================================================================
-           FLAGSHIP DEEP-DIVE SHOWCASES
-           ================================================================ -->
-      <section class="studio-section is-band" id="flagships" aria-labelledby="flagships-heading">
-        <div class="container">
-          <div class="section-header">
-            <div>
-              <span class="section-kicker">Selected Flagships</span>
-              <h2 class="section-title" id="flagships-heading">Products, spatial canvases &amp; infrastructure.</h2>
-            </div>
-            <p class="section-desc">
-              Each showcase reflects the interface craft of the build itself—simulated device viewports,
-              branching AI workspaces, optical glass physics, and isolated inference routing.
-            </p>
-          </div>
-
-          <div class="flagship-stack">
-            <!-- Flagship 1: Slarp -->
-            <article class="flagship-card">
-              <div class="flagship-copy">
-                <span class="versine-chip">iOS 17+ · SwiftUI · Live Beta</span>
-                <h3>Slarp</h3>
-                <p>
-                  Native iOS 17+ video-to-knowledge and action app. Save short-form videos directly
-                  from the iOS Share Extension, scrub timestamped <strong>Heard / Read / Saw</strong>
-                  citations, turn takeaways into tasks, track background extraction in Dynamic Island
-                  and Live Activities, and <strong>Ask Slarpy</strong> across a single video or your
-                  entire library.
-                </p>
-                <div class="flagship-meta-row">
-                  <span class="versine-chip">SwiftUI</span>
-                  <span class="versine-chip">iOS Share Extension</span>
-                  <span class="versine-chip">Heard / Read / Saw</span>
-                  <span class="versine-chip">Dynamic Island</span>
-                  <span class="versine-chip">Ask Slarpy</span>
-                </div>
-                <div class="flagship-actions">
-                  <a
-                    class="versine-pill is-active"
-                    href="https://slarp.adrouter.co"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >Visit slarp.adrouter.co ↗</a>
-                </div>
-              </div>
-
-              <!-- MUR-Inspired Simulated iPhone 16 Pro Viewport on Pastel Fluted Mat -->
-              <div class="slarp-stage-mat">
-                <div class="iphone-shell" aria-label="Interactive Slarp iPhone preview">
-                  <div class="iphone-screen">
-                    <div class="iphone-top-bar">
-                      <span class="iphone-time">9:41</span>
-                      <div class="dynamic-island">
-                        <span class="island-pulse" aria-hidden="true"></span>
-                        <span>Slarp · Live Activity · 0:44</span>
-                      </div>
-                    </div>
-
-                    <div class="slarp-video-header">
-                      <div>
-                        <strong>Saved via Share Extension</strong>
-                        <small>Timestamped Citations Ready</small>
-                      </div>
-                      <span class="versine-chip">3 modes</span>
-                    </div>
-
-                    <div class="slarp-tabs" id="slarp-citation-tabs" role="group" aria-label="Slarp citation modes">
-                      <button type="button" class="versine-pill is-active" data-slarp-mode="heard" aria-pressed="true">Heard</button>
-                      <button type="button" class="versine-pill" data-slarp-mode="read" aria-pressed="false">Read</button>
-                      <button type="button" class="versine-pill" data-slarp-mode="saw" aria-pressed="false">Saw</button>
-                    </div>
-
-                    <div class="slarp-citation-box">
-                      <span class="slarp-citation-meta" id="slarp-citation-meta">Heard · Spoken Transcript · 0:18</span>
-                      <p class="slarp-citation-quote" id="slarp-citation-quote"></p>
-                    </div>
-
-                    <div class="slarp-ask-card">
-                      <span class="slarp-ask-label">Ask Slarpy · Library Answer</span>
-                      <p class="slarp-ask-answer" id="slarp-ask-answer"></p>
-                    </div>
-
-                    <div class="slarp-task-bar">
-                      <span class="slarp-task-text" id="slarp-task-text"></span>
-                      <button type="button" class="versine-pill" id="slarp-task-toggle">+ Turn Into Task</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Flagship 2: Canvas & Design Canvas -->
-            <article class="flagship-card is-reversed">
-              <div class="canvas-preview-board" aria-label="Interactive Canvas branching tree and spatial pin preview">
-                <div class="canvas-board-bar">
-                  <span class="canvas-board-label">SPATIAL TREE · CLICK BRANCHES TO INSPECT</span>
-                  <span class="versine-chip">MCP Grounded</span>
-                </div>
-
-                <div class="canvas-tree-diagram" id="canvas-mini-tree" role="group" aria-label="Conversation tree branches">
-                  <div class="canvas-root-row">
-                    <button type="button" class="canvas-node-btn canvas-root-node" data-canvas-branch="root" aria-pressed="false">
-                      <strong>Root Prompt</strong>
-                      <span>Optical vs. Compute Architecture</span>
-                    </button>
-                  </div>
-
-                  <svg class="canvas-fork-svg" id="canvas-fork-svg" viewBox="0 0 420 44" preserveAspectRatio="none" aria-hidden="true">
-                    <path class="canvas-fork-path is-active" data-fork-target="glsl" d="M 210 0 C 210 24, 68 18, 68 44" />
-                    <path class="canvas-fork-path" data-fork-target="metal" d="M 210 0 C 210 22, 210 22, 210 44" />
-                    <path class="canvas-fork-path" data-fork-target="compare" d="M 210 0 C 210 24, 352 18, 352 44" />
-                  </svg>
-
-                  <div class="canvas-children-row">
-                    <button type="button" class="canvas-node-btn is-active" data-canvas-branch="glsl" aria-pressed="true">
-                      <strong>Branch A · GLSL</strong>
-                      <span>Fluted Refraction</span>
-                    </button>
-                    <button type="button" class="canvas-node-btn" data-canvas-branch="metal" aria-pressed="false">
-                      <strong>Branch B · Metal</strong>
-                      <span>RK4 Geodesics</span>
-                    </button>
-                    <button type="button" class="canvas-node-btn" data-canvas-branch="compare" aria-pressed="false">
-                      <strong>Merged</strong>
-                      <span>Daylight System</span>
-                    </button>
-                  </div>
-
-                  <svg class="canvas-stem-svg" id="canvas-stem-svg" viewBox="0 0 420 26" preserveAspectRatio="none" aria-hidden="true">
-                    <path class="canvas-fork-path is-active" data-stem-source="glsl" d="M 68 0 C 68 16, 210 10, 210 26" />
-                    <path class="canvas-fork-path" data-stem-source="metal" d="M 210 0 C 210 13, 210 13, 210 26" />
-                    <path class="canvas-fork-path" data-stem-source="compare" d="M 352 0 C 352 16, 210 10, 210 26" />
-                  </svg>
-                </div>
-
-                <div class="canvas-detail-card">
-                  <h4 class="canvas-detail-title" id="canvas-branch-title">Branch A · Two-Pass WebGL2 Fluted Refraction</h4>
-                  <p class="canvas-detail-note" id="canvas-branch-note"></p>
-                  <div class="canvas-pin-pill" id="canvas-pin-thread"></div>
-                </div>
-              </div>
-
-              <div class="flagship-copy">
-                <span class="versine-chip">TypeScript · Spatial AI &amp; MCP</span>
-                <h3>Canvas &amp; Design Canvas</h3>
-                <p>
-                  <strong>Canvas</strong> is a local-first and multiplayer visual conversation tree
-                  for branching AI chats across ~30 providers and local models—continue downward,
-                  fork sideways, and revisit any node without losing context.
-                </p>
-                <p>
-                  <strong>Design Canvas</strong> and its native <strong>Orca Design Canvas</strong>
-                  sidebar plugin bring human + AI agent collaboration onto an infinite DOM canvas
-                  with spatial comment pins, live responsive website previews, Focus Sessions, and
-                  pin-annotated MCP visual grounding.
-                </p>
-                <div class="flagship-actions">
-                  <a
-                    class="versine-pill is-active"
-                    href="https://canvas.adrouter.co"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >Live Canvas ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/HappyCool121/canvas"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >canvas ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/HappyCool121/design-canvas"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >design-canvas ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/HappyCool121/orca-design-canvas"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >orca-design-canvas ↗</a>
-                </div>
-              </div>
-            </article>
-
-            <!-- Flagship 3 & 4: Mobile UI Renderer (MUR) & AdRouter -->
-            <div class="dual-flagship-grid">
-              <article class="mur-card">
-                <span class="versine-chip" style="align-self:flex-start">TypeScript · Private Preview</span>
-                <h3>Mobile UI Renderer (MUR)</h3>
-                <p>
-                  Browser-based declarative UI preview engine rendering SwiftUI and Jetpack Compose
-                  manifests inside accurate simulated iPhone and Android viewports for rapid visual
-                  QA and motion capture.
-                </p>
-
-                <div class="toggle-pair" id="mur-platform-toggle" role="group" aria-label="MUR target device simulator">
-                  <button type="button" class="versine-pill is-active" data-mur-platform="ios" aria-pressed="true">iPhone · SwiftUI</button>
-                  <button type="button" class="versine-pill" data-mur-platform="android" aria-pressed="false">Android · Compose</button>
-                </div>
-
-                <div class="mur-workbench">
-                  <div>
-                    <span class="versine-chip" id="mur-device-badge">iPhone 16 Pro · SwiftUI Manifest</span>
-                    <pre class="mur-code-block" id="mur-manifest-code"></pre>
-                  </div>
-                  <div class="mur-device-frame" id="mur-device-frame" data-platform="ios" aria-hidden="true">
-                    <div class="mur-device-screen">
-                      <div class="mur-notch"></div>
-                      <span class="mur-mini-pill">Live Beta</span>
-                      <div class="mur-mini-card">Declarative viewport render · 0px border Versine surface</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="flagship-actions">
-                  <span class="versine-pill is-static">Private Preview Showcase</span>
-                </div>
-              </article>
-
-              <article class="adrouter-card">
-                <span class="versine-chip" style="align-self:flex-start">TypeScript · Sponsored-Compute AI Gateway</span>
-                <h3>AdRouter</h3>
-                <p>
-                  Revenue-aware inference gateway that offsets developer AI-agent compute costs with
-                  clearly disclosed sponsorship while keeping every placement strictly isolated
-                  outside model and tool context.
-                </p>
-
-                <div class="toggle-pair" id="adrouter-mode-toggle" role="group" aria-label="AdRouter sponsorship isolation demo">
-                  <button type="button" class="versine-pill is-active" data-adrouter-mode="on" aria-pressed="true">Sponsorship: Enabled</button>
-                  <button type="button" class="versine-pill" data-adrouter-mode="off" aria-pressed="false">Sponsorship: Disabled</button>
-                </div>
-
-                <div class="adrouter-ascii-stage" aria-hidden="true">
-                  <canvas class="adrouter-ascii-canopy" id="adrouter-ascii-canopy"></canvas>
-                  <span class="adrouter-ascii-caption">IMARI · #0038A8 ASCII CANOPY ECHO</span>
-                </div>
-
-                <div class="adrouter-terminal">
-<pre class="adrouter-ascii" aria-label="AdRouter channel isolation diagram">  CLIENT TURN ──┬──▶ [MODEL &amp; TOOL CONTEXT]   100% Isolated · Untouched
-                └──▶ [DISPLAY SIDE-CHANNEL]   Disclosed · Toggleable</pre>
-                  <div class="adrouter-channel-line" id="adrouter-display-channel"></div>
-                  <div class="adrouter-settlement-line" id="adrouter-settlement-line"></div>
-                </div>
-
-                <div class="flagship-actions">
-                  <a
-                    class="versine-pill is-active"
-                    href="https://github.com/HappyCool121/launchpad-submission-"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >LaunchPad Repo ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/adrouter/browser-sdk"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >browser-sdk ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/adrouter/agent-collector"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >agent-collector ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/HappyCool121/AdRouter_OPC"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >OPC Hackathon ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/HappyCool121/qoder-hackathon-submission"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >Qoder Snapshot ↗</a>
-                  <a
-                    class="versine-pill"
-                    href="https://github.com/HappyCool121/adrouter-opencode"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >OpenCode Plugin ↗</a>
-                </div>
-              </article>
-            </div>
-          </div>
+      <div class="ticker-band" aria-label="Projects directory">
+        <div class="ticker-viewport">
+          <div class="ticker-track" id="project-ticker-track"></div>
         </div>
-      </section>
-
-      <!-- ================================================================
-           COMPUTER GRAPHICS & SHADERS: IRIS METAL-CPP + FLUTED GLASS
-           ================================================================ -->
-      <section class="studio-section" id="graphics" aria-labelledby="graphics-heading">
-        <div class="container">
-          <div class="section-header">
-            <div>
-              <span class="section-kicker">Computer Graphics &amp; Real-Time Shaders</span>
-              <h2 class="section-title" id="graphics-heading">Relativistic geodesics &amp; optical glass physics.</h2>
-            </div>
-            <p class="section-desc">
-              From custom Apple Silicon Metal compute kernels solving curved spacetime light paths
-              to two-pass GLSL architectural refraction shaders.
-            </p>
-          </div>
-
-          <div class="graphics-grid">
-            <article class="graphics-card">
-              <div class="iris-media-frame">
-                <img
-                  src="assets/img/iris-render.jpg"
-                  alt="Iris real-time Metal-cpp Schwarzschild black hole render showing gravitational lensing and glowing accretion disk"
-                  width="1440"
-                  height="718"
-                >
-              </div>
-
-              <div class="spec-row">
-                <span class="versine-chip">C++ · Metal-cpp</span>
-                <span class="versine-chip">~70 fps · ~14 ms/frame</span>
-                <span class="versine-chip">1000×800 · MacBook Air M4</span>
-                <span class="versine-chip">RK4 · 0.05 rad · 1000 steps</span>
-              </div>
-
-              <h3>Iris — Real-Time Black Hole Raytracer</h3>
-              <p>
-                GPU-accelerated macOS Metal-cpp render engine solving non-linear Schwarzschild null
-                geodesic equations via Runge-Kutta (RK4) compute kernels in real time, rendering
-                gravitational lensing, relativistic accretion disk distortion, and the photon ring.
-              </p>
-
-              <div class="lineage-trail" aria-label="Black hole renderer evolution lineage">
-                <span>Lineage:</span>
-                <a class="lineage-inline-link" href="https://github.com/HappyCool121/renderenginev2" target="_blank" rel="noopener noreferrer">renderenginev2</a>
-                <span>→</span>
-                <a class="lineage-inline-link" href="https://github.com/HappyCool121/blackholeRendererv1" target="_blank" rel="noopener noreferrer">blackholeRendererv1</a>
-                <span>→</span>
-                <strong>Iris</strong>
-                <span>→</span>
-                <a class="lineage-inline-link" href="https://github.com/HappyCool121/blackholev4" target="_blank" rel="noopener noreferrer">blackholev4 (Kerr spin)</a>
-              </div>
-
-              <div class="flagship-actions">
-                <a
-                  class="versine-pill is-active"
-                  href="https://github.com/HappyCool121/Iris"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >View Iris on GitHub ↗</a>
-              </div>
-            </article>
-
-            <article class="graphics-card">
-              <div class="fluted-preview-ribbon" role="group" aria-label="Jump to live fluted glass presets">
-                <button type="button" class="fluted-swatch-btn" data-swatch="cobalt" data-jump-preset="cobalt_glacier"><span>Cobalt</span></button>
-                <button type="button" class="fluted-swatch-btn" data-swatch="violet" data-jump-preset="cyber_violet"><span>Violet</span></button>
-                <button type="button" class="fluted-swatch-btn" data-swatch="rose" data-jump-preset="rose_pearl"><span>Rose</span></button>
-                <button type="button" class="fluted-swatch-btn" data-swatch="solar" data-jump-preset="solar_prism"><span>Solar</span></button>
-              </div>
-
-              <div class="spec-row">
-                <span class="versine-chip">Three.js · GLSL</span>
-                <span class="versine-chip">8 Wave Patterns</span>
-                <span class="versine-chip">6 Glass Geometries</span>
-                <span class="versine-chip">4 Cross-Sections</span>
-              </div>
-
-              <h3>Fluted Glass Shader Showcase</h3>
-              <p>
-                Two-pass custom GLSL refraction studio combining continuous domain-warped animated
-                pastel waves with Snell’s-law RGB chromatic dispersion, frosted directional
-                transmission, internal lens caustics, and WebCodecs seamless video export.
-              </p>
-
-              <div class="flagship-actions" style="margin-bottom:22px">
-                <a
-                  class="versine-pill is-active"
-                  href="https://happycool121.github.io/Fluted-Glass-Shader-Showcase/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >Open Live Studio ↗</a>
-                <a
-                  class="versine-pill"
-                  href="https://github.com/HappyCool121/Fluted-Glass-Shader-Showcase"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >GitHub ↗</a>
-                <button type="button" class="versine-pill" data-jump-preset="rose_pearl">Try Rose Pearl ↑</button>
-              </div>
-
-              <div class="graphics-subcard">
-                <span class="versine-chip" style="margin-bottom:8px">Jupyter · CUDA / T4 GPU</span>
-                <h4>4D Sine Wave Optical Fields</h4>
-                <p>
-                  Reproducible Colab GPU rendering workflow synthesizing seamless looping 4D
-                  sine-wave mathematical fields from 2swap/swaptube on cloud T4 GPUs.
-                </p>
-                <a
-                  class="versine-pill"
-                  href="https://github.com/HappyCool121/swaptube-4d-sine-colab"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >swaptube-4d-sine-colab ↗</a>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================
-           INTERACTIVE SPATIAL LINEAGE CANVAS ("THE WORKSHOP MAP")
-           ================================================================ -->
-      <section class="studio-section is-band" id="workshop-map" aria-labelledby="map-heading">
-        <div class="container">
-          <div class="section-header">
-            <div>
-              <span class="section-kicker">Interactive Spatial Lineage</span>
-              <h2 class="section-title" id="map-heading">The Workshop Map.</h2>
-            </div>
-            <p class="section-desc">
-              Explore how graphics shaders, spatial AI workspaces, mobile simulators, hackathon
-              builds, and quant tools connect. Drag to pan, filter by cluster, or click any node.
-            </p>
-          </div>
-
-          <div class="lineage-controls">
-            <div class="lineage-cluster-pills" id="lineage-cluster-pills" role="group" aria-label="Workshop cluster filters"></div>
-            <div class="lineage-zoom-bar" aria-label="Canvas zoom controls">
-              <button type="button" class="versine-pill" id="lineage-zoom-out" aria-label="Zoom out">−</button>
-              <span class="lineage-zoom-label" id="lineage-zoom-label">72%</span>
-              <button type="button" class="versine-pill" id="lineage-zoom-in" aria-label="Zoom in">+</button>
-              <button type="button" class="versine-pill" id="lineage-zoom-fit">Fit</button>
-              <button type="button" class="versine-pill" id="lineage-zoom-100">100%</button>
-            </div>
-          </div>
-
-          <div class="lineage-workspace">
-            <div class="lineage-viewport" id="lineage-viewport" aria-label="Spatial lineage canvas">
-              <div class="lineage-stage" id="lineage-stage">
-                <svg class="lineage-edges" id="lineage-edges" aria-hidden="true"></svg>
-                <div class="lineage-nodes" id="lineage-nodes"></div>
-              </div>
-              <span class="lineage-hint">Drag to pan · Click node to inspect</span>
-            </div>
-
-            <aside class="inspector-panel" id="lineage-inspector" aria-live="polite" aria-label="Selected project details"></aside>
-          </div>
-
-          <div class="lineage-mobile-parity">
-            <span class="lineage-mobile-label">Quick Node Jump (Touch &amp; Keyboard Parity)</span>
-            <div class="lineage-mobile-list" id="lineage-mobile-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================
-           COMPLETE FILTERABLE PROJECT INDEX
-           ================================================================ -->
-      <section class="studio-section" id="index" aria-labelledby="index-heading">
-        <div class="container">
-          <div class="section-header">
-            <div>
-              <span class="section-kicker">Complete Catalog</span>
-              <h2 class="section-title" id="index-heading">Curated Project Index.</h2>
-            </div>
-            <p class="section-desc">
-              All approved flagships, graphics engines, spatial AI tools, hackathon prototypes,
-              academic open source, and quantitative frameworks in one searchable archive.
-            </p>
-          </div>
-
-          <div class="index-toolbar">
-            <div class="index-filter-pills" id="index-filter-pills" role="group" aria-label="Filter projects by category"></div>
-            <div class="index-search-wrap">
-              <label class="skip-link" for="index-search-input">Search projects</label>
-              <input
-                type="search"
-                id="index-search-input"
-                class="index-search-input"
-                placeholder="Search shaders, Metal, MCP, Python…"
-                autocomplete="off"
-              >
-            </div>
-          </div>
-
-          <p class="index-result-count" id="index-result-count">Showing 22 of 22 builds</p>
-          <div class="project-grid" id="index-project-grid"></div>
-        </div>
-      </section>
-    </main>
+      </div>
+    </section>
 
     <!-- ================================================================
-         MONUMENTAL #000000 ARCHITECTURAL FOOTER (AdRouter + Slarp Signature)
+         18 ONE-PAGE, ONE-PROJECT GALLERY SPREADS (HYDRATED FROM projects.js)
          ================================================================ -->
-    <footer class="site-footer" aria-label="Site directory and colophon">
-      <div class="footer-inner">
-        <div class="footer-upper">
-          <div class="footer-signoff">
-            <h2>Imari · @HappyCool121</h2>
-            <p>
-              Independent builder across real-time computer graphics, spatial AI interfaces,
-              native mobile applications, and verifiable systems software.
-            </p>
-<pre class="footer-ascii-sprig" aria-hidden="true">      *  .  ~  I M A R I  ~  .  *
-   *  \   :  +  /   .  *   \  :
-       \__|_/__/  fluted · spatial · systems</pre>
-          </div>
+    <div class="projects-gallery" id="projects" aria-label="Selected projects"></div>
+  </main>
 
-          <div class="footer-directory">
-            <div class="footer-col">
-              <h3>Live Deployments</h3>
-              <div class="footer-links">
-                <a href="https://slarp.adrouter.co" target="_blank" rel="noopener noreferrer">Slarp Beta ↗</a>
-                <a href="https://canvas.adrouter.co" target="_blank" rel="noopener noreferrer">Canvas Live ↗</a>
-                <a href="https://happycool121.github.io/Fluted-Glass-Shader-Showcase/" target="_blank" rel="noopener noreferrer">Fluted Glass Studio ↗</a>
-                <a href="https://happycool121.github.io/mh1201-textbook/" target="_blank" rel="noopener noreferrer">MH1201 Linear Algebra II ↗</a>
-              </div>
-            </div>
-
-            <div class="footer-col">
-              <h3>Profiles &amp; Links</h3>
-              <div class="footer-links">
-                <a href="https://github.com/HappyCool121" target="_blank" rel="noopener noreferrer">GitHub @HappyCool121 ↗</a>
-                <div class="footer-social-slot" id="footer-social-slot" hidden></div>
-                <button type="button" class="footer-top-btn" id="footer-back-top">Back to Top ↑</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-bleed-wrap">
-        <div class="footer-ascii-bar">
-          <span>STATIC GITHUB PAGES BUILD · ZERO TRACKERS · SINGLE-LEASE WEBGL2</span>
-          <span>© 2026 IMARI (@HAPPYCOOL121)</span>
-        </div>
-        <div class="footer-wordmark" aria-hidden="true">IMARI</div>
-      </div>
-    </footer>
+  <!-- Whisper-minimal corner coordinate (surfaces only after scrolling past Hero) -->
+  <div class="corner-coord" id="corner-coord" aria-live="off">
+    <span class="corner-index" id="corner-index">01 / 18</span>
+    <a class="corner-top-link" href="#top" aria-label="Back to top">↑</a>
   </div>
+
+  <!-- Minimalist Closing Colophon -->
+  <footer class="colophon" id="colophon" aria-label="Colophon">
+    <div class="colophon-inner">
+      <span class="colophon-mark" aria-hidden="true">+</span>
+      <p class="colophon-identity">imari · @happycool121</p>
+      <div class="colophon-links">
+        <a href="https://github.com/HappyCool121" target="_blank" rel="noopener noreferrer">github ↗</a>
+        <a href="https://slarp.adrouter.co" target="_blank" rel="noopener noreferrer">slarp ↗</a>
+        <a href="https://canvas.adrouter.co" target="_blank" rel="noopener noreferrer">canvas ↗</a>
+        <a href="https://happycool121.github.io/Fluted-Glass-Shader-Showcase/" target="_blank" rel="noopener noreferrer">fluted glass ↗</a>
+        <a href="https://happycool121.github.io/mh1201-textbook/" target="_blank" rel="noopener noreferrer">mh1201 ↗</a>
+        <span class="colophon-social-slot" id="footer-social-slot" hidden></span>
+      </div>
+      <button type="button" class="colophon-top-btn" id="colophon-back-top">↑ top</button>
+    </div>
+  </footer>
 
   <script type="module" src="assets/js/app.js"></script>
 </body>
