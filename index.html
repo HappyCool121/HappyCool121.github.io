@@ -64,9 +64,11 @@
     <div class="projects-gallery" id="projects" aria-label="Selected projects"></div>
   </main>
 
-  <!-- Whisper-minimal corner coordinate (surfaces only after scrolling past Hero) -->
+  <!-- Whisper-minimal corner coordinate & micro-stepper (surfaces only after scrolling past Hero) -->
   <div class="corner-coord" id="corner-coord" aria-live="off">
+    <button type="button" class="corner-step-btn" id="corner-prev" aria-label="Previous section">←</button>
     <span class="corner-index" id="corner-index">01 / 18</span>
+    <button type="button" class="corner-step-btn" id="corner-next" aria-label="Next section">→</button>
     <a class="corner-top-link" href="#top" aria-label="Back to top">↑</a>
   </div>
 
@@ -76,11 +78,11 @@
       <span class="colophon-mark" aria-hidden="true">+</span>
       <p class="colophon-identity">imari · @happycool121</p>
       <div class="colophon-links">
-        <a href="https://github.com/HappyCool121" target="_blank" rel="noopener noreferrer">github ↗</a>
-        <a href="https://slarp.adrouter.co" target="_blank" rel="noopener noreferrer">slarp ↗</a>
-        <a href="https://canvas.adrouter.co" target="_blank" rel="noopener noreferrer">canvas ↗</a>
-        <a href="https://happycool121.github.io/Fluted-Glass-Shader-Showcase/" target="_blank" rel="noopener noreferrer">fluted glass ↗</a>
-        <a href="https://happycool121.github.io/mh1201-textbook/" target="_blank" rel="noopener noreferrer">mh1201 ↗</a>
+        <a href="https://github.com/HappyCool121" target="_blank" rel="noopener noreferrer">github <span class="link-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://slarp.adrouter.co" target="_blank" rel="noopener noreferrer">slarp <span class="link-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://canvas.adrouter.co" target="_blank" rel="noopener noreferrer">canvas <span class="link-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://happycool121.github.io/Fluted-Glass-Shader-Showcase/" target="_blank" rel="noopener noreferrer">fluted glass <span class="link-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://happycool121.github.io/mh1201-textbook/" target="_blank" rel="noopener noreferrer">mh1201 <span class="link-arrow" aria-hidden="true">↗</span></a>
         <span class="colophon-social-slot" id="footer-social-slot" hidden></span>
       </div>
       <button type="button" class="colophon-top-btn" id="colophon-back-top">↑ top</button>

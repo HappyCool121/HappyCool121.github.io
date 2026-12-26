@@ -102,6 +102,11 @@ uniform float u_washCenter;
 uniform float u_washWidth;
 uniform float u_washStrength;
 uniform float u_topAccentStrength;
+uniform vec2 u_pointer;
+uniform float u_pointerEnergy;
+uniform vec2 u_pointerVel;
+uniform float u_pulse;
+uniform vec2 u_pulseOrigin;
 
 ${NOISE_GLSL}
 
@@ -111,11 +116,24 @@ void main() {
   vec3 deepLeft = mix(u_colorLeft, u_creviceTint, 0.36);
   vec3 deepMid = mix(u_colorMid, u_creviceTint, 0.42);
 
-  vec2 flowA = vec2(p.x * 0.48, p.y * 0.85) + vec2(-0.14, 0.05) * u_time;
+  // Tactile pointer advection & click-pulse lateral wave behind the glass
+  vec2 ptrDelta = (vUv - u_pointer) * vec2(waveAspect * 0.55, 1.0);
+  float ptrField = exp(-dot(ptrDelta, ptrDelta) * 5.2) * u_pointerEnergy;
+  vec2 velPush = clamp(u_pointerVel, vec2(-1.6), vec2(1.6)) * (0.14 * ptrField);
+
+  float pulseActive = step(0.001, u_pulse) * step(u_pulse, 0.999);
+  float pulseAmp = pulseActive * pow(max(0.0, 1.0 - u_pulse), 1.65);
+  float pulseDist = abs(vUv.x - u_pulseOrigin.x);
+  float pulseFront = u_pulse * 1.18;
+  float pulseRing = exp(-pow((pulseDist - pulseFront) / 0.11, 2.0)) * pulseAmp;
+
+  vec2 flowA = vec2(p.x * 0.48, p.y * 0.85) + vec2(-0.14, 0.05) * u_time - velPush;
   float n1 = snoise(flowA + vec2(u_phaseOffset * 6.0, 0.0));
   float n2 = snoise(flowA * 1.55 + vec2(n1 * 0.65 + 3.1, -n1 * 0.52) + vec2(0.0, -0.09) * u_time);
 
-  float xDiag = vUv.x - (vUv.y - 0.5) * 0.16 + n1 * 0.08 + 0.03 * sin(u_time * 0.25 + vUv.y * 2.2);
+  float xDiag = vUv.x - (vUv.y - 0.5) * 0.16 + n1 * 0.08 + 0.03 * sin(u_time * 0.25 + vUv.y * 2.2)
+    + ptrField * 0.045 * clamp(u_pointerVel.x, -1.0, 1.0)
+    + pulseRing * 0.075 * sin((pulseDist - pulseFront) * 26.0);
   vec3 col = u_colorLeft;
   col = mix(col, u_colorAccent, smoothstep(0.08, 0.46, xDiag + (vUv.y - 0.35) * 0.18) * 0.50);
 
@@ -128,7 +146,7 @@ void main() {
   float rightBand = clamp(exp(-pow((xDiag - 0.82) / 0.24, 2.0)) * (0.48 + 0.58 * smoothstep(-0.10, 0.78, vUv.y + n1 * 0.15)), 0.0, 1.0);
   col = mix(col, u_rightReturnColor, rightBand * 0.88);
 
-  float w1 = sin((p.x * 2.4 + p.y * 1.6) + n1 * 1.4 - u_time * 0.58);
+  float w1 = sin((p.x * 2.4 + p.y * 1.6) + n1 * 1.4 - u_time * 0.58 + pulseRing * 2.2);
   float w2 = sin((p.x * 1.5 - p.y * 2.8) + n2 * 1.2 - u_time * 0.38);
   vec3 troughHue = mix(col * 0.82 + u_creviceTint * 0.18, mix(deepLeft, deepMid, smoothstep(0.18, 0.70, xDiag)), 0.36);
   col = mix(col, troughHue, smoothstep(-0.04, 0.90, -w1) * 0.36);
@@ -137,6 +155,12 @@ void main() {
 
   float washDist = (xDiag - u_washCenter) / u_washWidth;
   col = mix(col, mix(u_colorHighlight, u_colorAccent, 0.22), exp(-washDist * washDist) * u_washStrength * 0.42);
+
+  // Subtle luminous Klein-blue & whisper-orchid optical bloom directly beneath fingertip / pulse
+  vec3 tactileCobalt = vec3(0.48, 0.58, 1.0);
+  vec3 tactileOrchid = vec3(0.92, 0.74, 0.99);
+  col = mix(col, mix(tactileCobalt, u_colorHighlight, 0.38), ptrField * 0.34);
+  col = mix(col, mix(tactileCobalt, tactileOrchid, 0.32), pulseRing * 0.44);
 
   float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);
   fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
@@ -165,6 +189,11 @@ uniform vec3 u_creviceTint;
 uniform float u_washCenter;
 uniform float u_washWidth;
 uniform float u_washStrength;
+uniform vec2 u_pointer;
+uniform float u_pointerEnergy;
+uniform vec2 u_pointerVel;
+uniform float u_pulse;
+uniform vec2 u_pulseOrigin;
 
 ${NOISE_GLSL}
 
@@ -197,12 +226,25 @@ void main() {
   float u = dot(p, baseU);
   float v = dot(p, baseV);
 
-  // Organic S-curve vertical optical flutes
+  // Organic S-curve vertical optical flutes + tactile pointer & click-ripple phase warp
+  float ptrDx = vUv.x - u_pointer.x;
+  float ptrDy = (vUv.y - u_pointer.y) * 0.65;
+  float ptrLocal = exp(-(ptrDx * ptrDx / 0.024 + ptrDy * ptrDy / 0.38)) * u_pointerEnergy;
+  float ptrWide = exp(-(ptrDx * ptrDx / 0.068)) * u_pointerEnergy;
+
+  float pulseActive = step(0.001, u_pulse) * step(u_pulse, 0.999);
+  float pulseAmp = pulseActive * pow(max(0.0, 1.0 - u_pulse), 1.55);
+  float pulseDist = abs(vUv.x - u_pulseOrigin.x);
+  float pulseFront = u_pulse * 1.16;
+  float pulseEnv = exp(-pow((pulseDist - pulseFront) / 0.078, 2.0)) * pulseAmp;
+  float pulseWave = sin((pulseDist - pulseFront) * 34.0) * pulseEnv;
+
   float sFreq = 2.4;
   float sAmp = max(0.018, u_curvature * 1.15);
   float waveOffset = sAmp * sin(v * sFreq + 0.35);
   float slope = sAmp * sFreq * cos(v * sFreq + 0.35);
-  float phase = (u + waveOffset) * u_freq + u_phaseOffset;
+  float pointerPhaseWarp = ptrLocal * (0.32 * clamp(u_pointerVel.x * 0.55, -1.0, 1.0) - ptrDx * 2.4);
+  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.32;
   vec2 axisU = normalize(baseU + slope * baseV);
   vec2 axisV = vec2(-axisU.y, axisU.x);
 
@@ -230,22 +272,23 @@ void main() {
   vec3 N = normalize(vec3(nxFlute, nyFlute, nzFlute));
   vec3 Nscreen = normalize(vec3(nScreenXY, nzFlute));
 
-  // Snell's law RGB refraction & chromatic dispersion
+  // Snell's law RGB refraction & chromatic dispersion (amplified silkily near pointer & ripple)
+  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.32 + pulseEnv * 0.42);
   vec3 incident = vec3(0.0, 0.0, -1.0);
-  float dispSpread = 0.062 * min(u_refraction, 2.5);
+  float dispSpread = 0.062 * min(localRefraction, 2.5) + (ptrLocal * 0.032 + pulseEnv * 0.048);
   vec3 refrR = refract(incident, Nscreen, 1.0 / max(1.12, 1.47 - dispSpread));
   vec3 refrG = refract(incident, Nscreen, 1.0 / 1.52);
   vec3 refrB = refract(incident, Nscreen, 1.0 / (1.57 + dispSpread));
 
   float bevelLensAmp = 1.0 + 1.45 * (bevelL + bevelR);
-  float opticalThickness = 0.20 * u_refraction * bevelLensAmp;
+  float opticalThickness = 0.20 * localRefraction * bevelLensAmp;
   vec2 aspectScale = vec2(1.0 / max(u_aspect, 0.25), 1.0);
 
   vec2 uvR = vUv + refrR.xy * opticalThickness * aspectScale;
   vec2 uvG = vUv + refrG.xy * opticalThickness * aspectScale;
   vec2 uvB = vUv + refrB.xy * opticalThickness * aspectScale;
 
-  vec2 tangentStep = axisV * (0.0082 * clamp(u_refraction, 0.25, 2.2) * u_frost) * aspectScale;
+  vec2 tangentStep = axisV * (0.0082 * clamp(localRefraction, 0.25, 2.2) * u_frost) * aspectScale;
   vec3 refractedCol = sampleRefracted(uvR, uvG, uvB, tangentStep);
 
   // Subtle chromatic bevel shimmer + internal lens caustics
@@ -255,30 +298,46 @@ void main() {
     0.5 + 0.5 * sin(t * 6.2831 + 2.4 + fluteId * 0.7),
     0.5 + 0.5 * sin(t * 6.2831 + 4.5 + fluteId * 0.7)
   );
-  refractedCol = mix(refractedCol, mix(u_colorHighlight, prismTint, 0.28), edgeDispMask * 0.14 * min(u_refraction, 2.0));
+  refractedCol = mix(
+    refractedCol,
+    mix(u_colorHighlight, prismTint, 0.28 + 0.22 * (ptrLocal + pulseEnv)),
+    edgeDispMask * (0.14 + 0.24 * ptrLocal + 0.28 * pulseEnv) * min(localRefraction, 2.2)
+  );
 
   float causticPrimary = exp(-pow((t - 0.24) / 0.10, 2.0));
   float causticSecondary = exp(-pow((t - 0.78) / 0.06, 2.0));
-  float causticEnergy = clamp((causticPrimary * 0.16 + causticSecondary * 0.09) * clamp(u_refraction, 0.0, 2.2) * 1.12 * seam, 0.0, 0.70);
+  float causticEnergy = clamp(
+    (causticPrimary * 0.16 + causticSecondary * 0.09) * clamp(localRefraction, 0.0, 2.2) * 1.12 * seam
+      + (ptrWide * 0.26 + pulseEnv * 0.34) * causticPrimary * seam,
+    0.0,
+    0.78
+  );
   refractedCol = mix(refractedCol, u_colorHighlight, causticEnergy);
 
-  // Schlick Fresnel + daylight softbox clearcoat reflections
+  // Schlick Fresnel + daylight softbox clearcoat reflections + gliding pointer prism highlight
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 L = normalize(vec3(-0.48, 0.36, 0.80));
   vec3 H = normalize(L + V);
   vec3 L2 = normalize(vec3(0.62, -0.28, 0.73));
   vec3 H2 = normalize(L2 + V);
+  vec3 Lp = normalize(vec3(clamp(-ptrDx * 3.8, -0.92, 0.92), clamp(-ptrDy * 1.6, -0.5, 0.5), 0.76));
+  vec3 Hp = normalize(Lp + V);
 
   float NdotH = clamp(dot(N, H), 0.0, 1.0);
   float NdotH2 = clamp(dot(N, H2), 0.0, 1.0);
+  float NdotHp = clamp(dot(N, Hp), 0.0, 1.0);
   float NdotV = clamp(dot(N, V), 0.0, 1.0);
   float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 3.2);
 
-  float spec = pow(NdotH, 9.5) * 0.28 + pow(NdotH, 40.0) * 0.66 + pow(NdotH2, 30.0) * 0.24 * min(u_refraction, 1.8);
-  float shoulder = smoothstep(0.02, 0.10, t) * smoothstep(0.28, 0.09, t) * 0.26;
-  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.30 * min(u_refraction, 1.8) * seam) * 1.10, 0.0, 1.0);
+  float pointerSpec = (pow(NdotHp, 18.0) * 0.52 + pow(NdotHp, 56.0) * 0.75) * ptrWide;
+  float rippleSpec = pow(NdotH, 16.0) * 0.65 * pulseEnv;
+  float spec = pow(NdotH, 9.5) * 0.28 + pow(NdotH, 40.0) * 0.66 + pow(NdotH2, 30.0) * 0.24 * min(u_refraction, 1.8) + pointerSpec + rippleSpec;
+  float shoulder = smoothstep(0.02, 0.10, t) * smoothstep(0.28, 0.09, t) * (0.26 + 0.22 * (ptrWide + pulseEnv));
+  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.30 * min(localRefraction, 1.8) * seam) * 1.10, 0.0, 1.0);
 
   vec3 litCol = mix(refractedCol, u_colorHighlight, reflectionAmt * 0.78);
+  vec3 prismEdgeAccent = mix(vec3(0.133, 0.20, 1.0), vec3(0.851, 0.275, 0.937), smoothstep(0.15, 0.85, t));
+  litCol = mix(litCol, mix(u_colorHighlight, prismEdgeAccent, 0.42), clamp((ptrLocal * 0.22 + pulseEnv * 0.34) * edgeDispMask * seam, 0.0, 0.45));
 
   // Soft studio wash + delicate flute crevice depth
   float xDiagWash = vUv.x - (vUv.y - 0.5) * 0.18;
@@ -380,6 +439,9 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     paused: state.reducedMotion,
     presetId: state.presetId,
     glassPattern: state.glassPattern,
+    pointerEnergy: 0,
+    pulseCount: 0,
+    pulseProgress: 0,
   };
   window.__flutedGlassState = telemetry;
 
@@ -446,6 +508,11 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       'u_washWidth',
       'u_washStrength',
       'u_topAccentStrength',
+      'u_pointer',
+      'u_pointerEnergy',
+      'u_pointerVel',
+      'u_pulse',
+      'u_pulseOrigin',
     ].map((k) => [k, gl.getUniformLocation(progPass1, k)]),
   );
 
@@ -466,6 +533,11 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       'u_washCenter',
       'u_washWidth',
       'u_washStrength',
+      'u_pointer',
+      'u_pointerEnergy',
+      'u_pointerVel',
+      'u_pulse',
+      'u_pulseOrigin',
     ].map((k) => [k, gl.getUniformLocation(progPass2, k)]),
   );
 
@@ -500,6 +572,22 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   let lastNow = performance.now();
   let rafId = 0;
 
+  // Tactile pointer & click-pulse uniforms (strictly 0 at rest)
+  const interaction = {
+    targetX: 0.5,
+    targetY: 0.5,
+    x: 0.5,
+    y: 0.5,
+    vx: 0,
+    vy: 0,
+    targetEnergy: 0,
+    energy: 0,
+    pulse: 0,
+    pulseActive: false,
+    pulseOriginX: 0.5,
+    pulseOriginY: 0.5,
+  };
+
   const cLeft = hexToRgb(preset.colorLeft);
   const cMid = hexToRgb(preset.colorMid);
   const cAccent = hexToRgb(preset.colorAccent);
@@ -512,6 +600,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     const aspect = width / Math.max(1, height);
     const targetFlutes = Math.max(9, cssW / preset.fluteWidthPx);
     const freq = targetFlutes / Math.max(aspect, 1.0);
+    const pulseVal = interaction.pulseActive ? interaction.pulse : 0;
 
     // Pass 1 -> FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -530,6 +619,11 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl.uniform1f(u1.u_washWidth, preset.washWidth);
     gl.uniform1f(u1.u_washStrength, preset.washStrength);
     gl.uniform1f(u1.u_topAccentStrength, preset.topAccentStrength);
+    gl.uniform2f(u1.u_pointer, interaction.x, interaction.y);
+    gl.uniform1f(u1.u_pointerEnergy, interaction.energy);
+    gl.uniform2f(u1.u_pointerVel, interaction.vx, interaction.vy);
+    gl.uniform1f(u1.u_pulse, pulseVal);
+    gl.uniform2f(u1.u_pulseOrigin, interaction.pulseOriginX, interaction.pulseOriginY);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
@@ -554,8 +648,16 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl.uniform1f(u2.u_washCenter, preset.washCenter);
     gl.uniform1f(u2.u_washWidth, preset.washWidth);
     gl.uniform1f(u2.u_washStrength, preset.washStrength);
+    gl.uniform2f(u2.u_pointer, interaction.x, interaction.y);
+    gl.uniform1f(u2.u_pointerEnergy, interaction.energy);
+    gl.uniform2f(u2.u_pointerVel, interaction.vx, interaction.vy);
+    gl.uniform1f(u2.u_pulse, pulseVal);
+    gl.uniform2f(u2.u_pulseOrigin, interaction.pulseOriginX, interaction.pulseOriginY);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindVertexArray(null);
+
+    telemetry.pointerEnergy = Number(interaction.energy.toFixed(3));
+    telemetry.pulseProgress = Number(pulseVal.toFixed(3));
   }
 
   function shouldAnimate() {
@@ -571,6 +673,38 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
     simTime += dt * 0.42;
+
+    // Smoothly track pointer position, velocity & tactile energy decay
+    const prevX = interaction.x;
+    const prevY = interaction.y;
+    const follow = 1 - Math.exp(-dt * 14);
+    interaction.x += (interaction.targetX - interaction.x) * follow;
+    interaction.y += (interaction.targetY - interaction.y) * follow;
+    const instVx = (interaction.x - prevX) / dt;
+    const instVy = (interaction.y - prevY) / dt;
+    const velBlend = 1 - Math.exp(-dt * 12);
+    interaction.vx += (instVx - interaction.vx) * velBlend;
+    interaction.vy += (instVy - interaction.vy) * velBlend;
+    if (interaction.targetEnergy === 0) {
+      interaction.vx *= Math.exp(-dt * 7);
+      interaction.vy *= Math.exp(-dt * 7);
+    }
+
+    const energyRate = interaction.targetEnergy > interaction.energy ? 9.5 : 3.2;
+    interaction.energy += (interaction.targetEnergy - interaction.energy) * (1 - Math.exp(-dt * energyRate));
+    if (interaction.energy < 0.002 && interaction.targetEnergy === 0) {
+      interaction.energy = 0;
+    }
+
+    // Advance click-pulse lateral refraction ripple (~1.1s duration)
+    if (interaction.pulseActive) {
+      interaction.pulse += dt / 1.1;
+      if (interaction.pulse >= 1) {
+        interaction.pulse = 0;
+        interaction.pulseActive = false;
+      }
+    }
+
     renderFrame();
     rafId = window.requestAnimationFrame(tick);
   }
@@ -595,6 +729,54 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     }
   }
 
+  // Tactile pointer & click-pulse listeners on fluted band + upper Hero proximity
+  const heroEl = stageEl.closest('#hero') || stageEl;
+
+  function updatePointerFromEvent(e) {
+    if (state.reducedMotion || !state.inViewport) return;
+    const rect = stageEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const rawNy = (e.clientY - rect.top) / rect.height;
+    if (rawNy >= 0 && rawNy <= 1.02) {
+      interaction.targetX = nx;
+      interaction.targetY = 1 - Math.max(0, Math.min(1, rawNy));
+      interaction.targetEnergy = 1;
+    } else if (rawNy > 1.02 && rawNy <= 2.35) {
+      // Gentle sympathetic optical shimmer when pointer glides through upper hero near the glass
+      interaction.targetX = nx;
+      interaction.targetY = 0.08;
+      interaction.targetEnergy = Math.max(0, 1 - (rawNy - 1.02) / 1.33) * 0.46;
+    } else {
+      interaction.targetEnergy = 0;
+    }
+  }
+
+  function onPointerLeaveHero() {
+    interaction.targetEnergy = 0;
+  }
+
+  function onStagePointerDown(e) {
+    if (state.reducedMotion) return;
+    const rect = stageEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ny = 1 - Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    interaction.targetX = nx;
+    interaction.targetY = ny;
+    interaction.targetEnergy = 1;
+    interaction.pulseOriginX = nx;
+    interaction.pulseOriginY = ny;
+    interaction.pulse = 0.005;
+    interaction.pulseActive = true;
+    telemetry.pulseCount += 1;
+    syncLoop(false);
+  }
+
+  heroEl.addEventListener('pointermove', updatePointerFromEvent, { passive: true });
+  heroEl.addEventListener('pointerleave', onPointerLeaveHero, { passive: true });
+  stageEl.addEventListener('pointerdown', onStagePointerDown, { passive: true });
+
   const ro = new ResizeObserver(() => renderFrame());
   ro.observe(stageEl);
 
@@ -616,6 +798,14 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
   const onReducedMotion = (e) => {
     state.reducedMotion = e.matches;
+    if (state.reducedMotion) {
+      interaction.energy = 0;
+      interaction.targetEnergy = 0;
+      interaction.vx = 0;
+      interaction.vy = 0;
+      interaction.pulse = 0;
+      interaction.pulseActive = false;
+    }
     syncLoop(true);
   };
   mq.addEventListener('change', onReducedMotion);
@@ -629,6 +819,9 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       if (rafId) window.cancelAnimationFrame(rafId);
       ro.disconnect();
       io.disconnect();
+      heroEl.removeEventListener('pointermove', updatePointerFromEvent);
+      heroEl.removeEventListener('pointerleave', onPointerLeaveHero);
+      stageEl.removeEventListener('pointerdown', onStagePointerDown);
       document.removeEventListener('visibilitychange', onVisibility);
       mq.removeEventListener('change', onReducedMotion);
       gl.deleteFramebuffer(fbo);

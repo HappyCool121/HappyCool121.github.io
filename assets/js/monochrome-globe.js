@@ -29,6 +29,44 @@ const SPARKLE_COLORS = Object.freeze([
 ]);
 
 const BASE_INK = [17, 19, 24]; // #111318
+const KLEIN_RGB = [34, 51, 255]; // #2233FF
+const ORCHID_RGB = [217, 70, 239]; // #D946EF
+const MONO_FONT = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function screenDiscToWorld(nx, ny, cosP, sinP, cosY, sinY) {
+  const r2 = nx * nx + ny * ny;
+  if (r2 > 0.996) return null;
+  const nz = Math.sqrt(Math.max(0.0001, 1 - r2));
+  const sx = nx;
+  const sy = -ny;
+  const sz = nz;
+
+  const y1 = sy * cosP + sz * sinP;
+  const z1 = -sy * sinP + sz * cosP;
+  const x1 = sx;
+
+  const wx = x1 * cosY + z1 * sinY;
+  const wz = -x1 * sinY + z1 * cosY;
+  const wy = y1;
+  return { wx, wy, wz, nz };
+}
+
+function formatGeoCoord(latRad, lonRad) {
+  const latDeg = (latRad * 180) / Math.PI;
+  const lonDeg = (lonRad * 180) / Math.PI;
+  const latStr = `${Math.abs(latDeg).toFixed(1).padStart(4, '0')}°${latDeg >= 0 ? 'N' : 'S'}`;
+  const lonStr = `${Math.abs(lonDeg).toFixed(1).padStart(5, '0')}°${lonDeg >= 0 ? 'E' : 'W'}`;
+  return `${latStr} · ${lonStr}`;
+}
 
 let decodedLandMask = null;
 
@@ -83,6 +121,8 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
   const tilt = typeof opts.tilt === 'number' ? opts.tilt : (18 * Math.PI) / 180;
   const sparkleHeat = opts.sparkleHeat || null;
   const sparkleColorIdx = opts.sparkleColorIdx || null;
+  const shockwaves = opts.shockwaves && opts.shockwaves.length ? opts.shockwaves : null;
+  const hoverCoord = opts.hoverCoord || null;
 
   const mask = getEarthLandMask();
   const pad = size * 0.032;
@@ -134,6 +174,30 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
       const cellIndex = iy * gridN + ix;
 
       const heat = sparkleHeat ? sparkleHeat[cellIndex] : 0;
+
+      // Evaluate 3D great-circle spherical shockwaves across the globe surface
+      let waveIntensity = 0;
+      let waveOrchidMix = 0;
+      if (shockwaves) {
+        for (let s = 0; s < shockwaves.length; s += 1) {
+          const sw = shockwaves[s];
+          const progress = clamp(sw.age / sw.duration, 0, 1);
+          const waveAngle = progress * Math.PI * 1.06;
+          const dot = clamp(wx * sw.wx + wy * sw.wy + wz * sw.wz, -1, 1);
+          const angle = Math.acos(dot);
+          const bandWidth = 0.22 + progress * 0.11;
+          const signedDiff = angle - waveAngle;
+          const normDiff = signedDiff / bandWidth;
+          const fade = Math.pow(1 - progress, 0.72) * smoothstep(0, 0.05, progress + 0.025);
+          const env = Math.exp(-normDiff * normDiff) * fade;
+          if (env > waveIntensity) {
+            waveIntensity = env;
+            // Leading edge in crisp Klein blue, inner trailing wake kissed with whisper orchid
+            waveOrchidMix = smoothstep(0.06, -0.22, signedDiff) * 0.75;
+          }
+        }
+      }
+
       let rCol = BASE_INK[0];
       let gCol = BASE_INK[1];
       let bCol = BASE_INK[2];
@@ -146,15 +210,26 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
         bCol = Math.round(bCol + (accent[2] - bCol) * mix);
       }
 
+      if (waveIntensity > 0.015) {
+        const wr = KLEIN_RGB[0] + (ORCHID_RGB[0] - KLEIN_RGB[0]) * waveOrchidMix;
+        const wg = KLEIN_RGB[1] + (ORCHID_RGB[1] - KLEIN_RGB[1]) * waveOrchidMix;
+        const wb = KLEIN_RGB[2] + (ORCHID_RGB[2] - KLEIN_RGB[2]) * waveOrchidMix;
+        const wMix = Math.min(1, waveIntensity * 0.96);
+        rCol = Math.round(rCol + (wr - rCol) * wMix);
+        gCol = Math.round(gCol + (wg - gCol) * wMix);
+        bCol = Math.round(bCol + (wb - bCol) * wMix);
+      }
+
       if (land >= 0.25) {
         landCount += 1;
         const landStrength = Math.min(1, (land - 0.20) / 0.72);
-        const outerR = cellStep * (0.24 + 0.175 * limb * landStrength);
-        const lw = Math.max(1.2, cellStep * (0.145 + 0.068 * limb));
+        const swell = 1 + waveIntensity * 0.28;
+        const outerR = cellStep * (0.24 + 0.175 * limb * landStrength) * swell;
+        const lw = Math.max(1.2, cellStep * (0.145 + 0.068 * limb) * (1 + waveIntensity * 0.14));
         const strokeR = Math.max(0.95, outerR - lw * 0.5);
         const alpha = Math.min(
           1,
-          (0.50 + 0.50 * landStrength * Math.pow(nz, 0.30)) + heat * 0.24,
+          (0.50 + 0.50 * landStrength * Math.pow(nz, 0.30)) + heat * 0.24 + waveIntensity * 0.36,
         );
 
         ctx.beginPath();
@@ -162,17 +237,50 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
         ctx.lineWidth = lw;
         ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},${alpha.toFixed(3)})`;
         ctx.stroke();
+
+        // Momentary inner pinpoint dot (◎) along the expanding great-circle wavefront
+        if (waveIntensity > 0.14) {
+          const coreR = Math.max(0.75, cellStep * (0.045 + 0.065 * waveIntensity));
+          ctx.beginPath();
+          ctx.arc(px, py, coreR, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rCol},${gCol},${bCol},${Math.min(1, waveIntensity * 0.92).toFixed(3)})`;
+          ctx.fill();
+        }
       } else {
         oceanCount += 1;
-        const dotR = cellStep * (0.075 + 0.085 * limb + heat * 0.065);
-        const alpha = Math.min(1, 0.22 + 0.34 * limb + heat * 0.55);
+        const dotR = cellStep * (0.075 + 0.085 * limb + heat * 0.065 + waveIntensity * 0.095);
+        const alpha = Math.min(1, 0.22 + 0.34 * limb + heat * 0.55 + waveIntensity * 0.62);
 
         ctx.beginPath();
         ctx.arc(px, py, dotR, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${rCol},${gCol},${bCol},${alpha.toFixed(3)})`;
         ctx.fill();
+
+        if (waveIntensity > 0.42) {
+          ctx.beginPath();
+          ctx.arc(px, py, dotR + cellStep * 0.10, 0, Math.PI * 2);
+          ctx.lineWidth = 0.85;
+          ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},${((waveIntensity - 0.42) * 0.85).toFixed(3)})`;
+          ctx.stroke();
+        }
       }
     }
+  }
+
+  // Transient whisper coordinate stamp (0 alpha at rest so untouched globe stays 100% pure)
+  if (hoverCoord && hoverCoord.alpha > 0.005 && hoverCoord.text) {
+    const a = clamp(hoverCoord.alpha, 0, 1);
+    ctx.save();
+    ctx.font = `400 10px ${MONO_FONT}`;
+    ctx.textBaseline = 'bottom';
+    ctx.textAlign = 'right';
+    const baseY = size - 2;
+    const plusX = size - 2;
+    ctx.fillStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},${(a * 0.78).toFixed(3)})`;
+    ctx.fillText('+', plusX, baseY);
+    ctx.fillStyle = `rgba(138,147,164,${(a * 0.9).toFixed(3)})`;
+    ctx.fillText(`${hoverCoord.text}  `, plusX - 8, baseY);
+    ctx.restore();
   }
 
   return { landCount, oceanCount };
@@ -201,12 +309,20 @@ export function mountMonochromeGlobe(canvas) {
     velTilt: 0,
     dragging: false,
     pointerId: null,
+    downX: 0,
+    downY: 0,
+    dragDist: 0,
     lastX: 0,
     lastY: 0,
     inViewport: true,
     pageVisible: !document.hidden,
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     hasActiveSparkles: false,
+    shockwaves: [],
+    lastShockwaveAt: 0,
+    pointerInDisc: false,
+    coordAlpha: 0,
+    coordText: '',
   };
 
   const telemetry = {
@@ -216,6 +332,10 @@ export function mountMonochromeGlobe(canvas) {
     tilt: state.tilt,
     landCells: 0,
     oceanCells: 0,
+    activeShockwaves: 0,
+    totalShockwaves: 0,
+    coordText: '',
+    coordAlpha: 0,
   };
   window.__monochromeGlobeState = telemetry;
 
@@ -250,16 +370,25 @@ export function mountMonochromeGlobe(canvas) {
       tilt: state.tilt,
       sparkleHeat,
       sparkleColorIdx,
+      shockwaves: state.shockwaves,
+      hoverCoord:
+        state.coordAlpha > 0.005
+          ? { text: state.coordText, alpha: state.coordAlpha }
+          : null,
     });
     telemetry.yaw = state.yaw;
     telemetry.tilt = state.tilt;
     telemetry.landCells = counts.landCount;
     telemetry.oceanCells = counts.oceanCount;
+    telemetry.activeShockwaves = state.shockwaves.length;
+    telemetry.coordText = state.coordAlpha > 0.005 ? state.coordText : '';
+    telemetry.coordAlpha = Number(state.coordAlpha.toFixed(3));
   }
 
   function shouldAnimate() {
     if (!state.inViewport || !state.pageVisible) return false;
     if (state.dragging || state.hasActiveSparkles) return true;
+    if (state.shockwaves.length > 0 || state.coordAlpha > 0.005 || state.pointerInDisc) return true;
     if (Math.abs(state.velYaw) > 0.0005 || Math.abs(state.velTilt) > 0.0005) return true;
     return !state.reducedMotion;
   }
@@ -304,6 +433,24 @@ export function mountMonochromeGlobe(canvas) {
       }
     }
     state.hasActiveSparkles = anySparkle;
+
+    // Advance great-circle spherical shockwaves (~1.25s radial expansion)
+    if (state.shockwaves.length > 0) {
+      for (let i = state.shockwaves.length - 1; i >= 0; i -= 1) {
+        state.shockwaves[i].age += dt;
+        if (state.shockwaves[i].age >= state.shockwaves[i].duration) {
+          state.shockwaves.splice(i, 1);
+        }
+      }
+    }
+
+    // Smoothly fade transient whisper coordinate stamp (in ~140ms, out ~800ms)
+    if (state.pointerInDisc) {
+      state.coordAlpha = Math.min(1, state.coordAlpha + dt / 0.14);
+    } else if (state.coordAlpha > 0) {
+      state.coordAlpha = Math.max(0, state.coordAlpha - dt / 0.8);
+      if (state.coordAlpha < 0.005) state.coordAlpha = 0;
+    }
 
     render();
 
@@ -377,13 +524,72 @@ export function mountMonochromeGlobe(canvas) {
     }
   }
 
+  function clientToWorldPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const lx = ((clientX - rect.left) / rect.width) * cssSize;
+    const ly = ((clientY - rect.top) / rect.height) * cssSize;
+    const pad = cssSize * 0.032;
+    const usable = cssSize - pad * 2;
+    const nx = ((lx - pad) / usable) * 2 - 1;
+    const ny = ((ly - pad) / usable) * 2 - 1;
+    return screenDiscToWorld(nx, ny, Math.cos(state.tilt), Math.sin(state.tilt), Math.cos(state.yaw), Math.sin(state.yaw));
+  }
+
+  function updateHoverCoordinate(clientX, clientY) {
+    const world = clientToWorldPoint(clientX, clientY);
+    if (!world) {
+      state.pointerInDisc = false;
+      return;
+    }
+    const lat = Math.asin(clamp(world.wy, -1, 1));
+    const lon = Math.atan2(world.wx, world.wz);
+    state.coordText = formatGeoCoord(lat, lon);
+    state.pointerInDisc = true;
+    ensureLoop();
+  }
+
+  function spawnShockwaveAt(clientX, clientY) {
+    const now = performance.now();
+    if (now - state.lastShockwaveAt < 60) return;
+    const world = clientToWorldPoint(clientX, clientY);
+    if (!world) return;
+    state.lastShockwaveAt = now;
+
+    // Also refresh coordinate readout on tap/click
+    const lat = Math.asin(clamp(world.wy, -1, 1));
+    const lon = Math.atan2(world.wx, world.wz);
+    state.coordText = formatGeoCoord(lat, lon);
+    state.coordAlpha = Math.max(state.coordAlpha, 0.92);
+
+    if (!state.reducedMotion) {
+      state.shockwaves.push({
+        wx: world.wx,
+        wy: world.wy,
+        wz: world.wz,
+        age: 0.015,
+        duration: 1.25,
+      });
+      if (state.shockwaves.length > 4) state.shockwaves.shift();
+      telemetry.totalShockwaves += 1;
+      render();
+      ensureLoop();
+    } else {
+      telemetry.totalShockwaves += 1;
+    }
+  }
+
   function onPointerDown(e) {
     state.dragging = true;
     state.pointerId = e.pointerId;
+    state.downX = e.clientX;
+    state.downY = e.clientY;
+    state.dragDist = 0;
     state.lastX = e.clientX;
     state.lastY = e.clientY;
     state.velYaw = 0;
     state.velTilt = 0;
+    updateHoverCoordinate(e.clientX, e.clientY);
     canvas.classList.add('is-grabbing');
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -399,6 +605,7 @@ export function mountMonochromeGlobe(canvas) {
       const dy = e.clientY - state.lastY;
       state.lastX = e.clientX;
       state.lastY = e.clientY;
+      state.dragDist = Math.max(state.dragDist, Math.hypot(e.clientX - state.downX, e.clientY - state.downY));
 
       const sensitivity = 0.0085;
       state.yaw -= dx * sensitivity;
@@ -406,27 +613,48 @@ export function mountMonochromeGlobe(canvas) {
       state.velYaw = -dx * sensitivity * 16;
       state.velTilt = dy * sensitivity * 16;
 
+      updateHoverCoordinate(e.clientX, e.clientY);
       energizeNearPointer(e.clientX, e.clientY);
       render();
       return;
     }
-    if (e.pointerType === 'mouse') {
+    if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+      updateHoverCoordinate(e.clientX, e.clientY);
       energizeNearPointer(e.clientX, e.clientY);
     }
   }
 
   function endDrag(e) {
     if (!state.dragging || (e && e.pointerId !== state.pointerId)) return;
+    const wasCleanTap = e && e.type === 'pointerup' && state.dragDist < 5;
     state.dragging = false;
     state.pointerId = null;
     canvas.classList.remove('is-grabbing');
+    if (wasCleanTap) {
+      spawnShockwaveAt(e.clientX, e.clientY);
+    }
+    if (e && e.pointerType !== 'mouse') {
+      state.pointerInDisc = false;
+    }
     ensureLoop();
+  }
+
+  function onPointerLeave() {
+    state.pointerInDisc = false;
+    ensureLoop();
+  }
+
+  function onSyntheticClick(e) {
+    if (state.dragDist >= 5) return;
+    spawnShockwaveAt(e.clientX, e.clientY);
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', onPointerLeave);
+  canvas.addEventListener('click', onSyntheticClick);
 
   const ro = new ResizeObserver(() => render());
   ro.observe(canvas);
@@ -452,6 +680,9 @@ export function mountMonochromeGlobe(canvas) {
     if (state.reducedMotion) {
       sparkleHeat.fill(0);
       state.hasActiveSparkles = false;
+      state.shockwaves.length = 0;
+      state.pointerInDisc = false;
+      state.coordAlpha = 0;
       state.velYaw = 0;
       state.velTilt = 0;
       render();
@@ -476,6 +707,8 @@ export function mountMonochromeGlobe(canvas) {
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', endDrag);
       canvas.removeEventListener('pointercancel', endDrag);
+      canvas.removeEventListener('pointerleave', onPointerLeave);
+      canvas.removeEventListener('click', onSyntheticClick);
     },
   };
 }

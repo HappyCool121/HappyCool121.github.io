@@ -42,7 +42,7 @@ const ssArgIdx = args.indexOf('--screenshots-dir');
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
-    : path.join(os.tmpdir(), 'happycool121-minimalist-v2-qa');
+    : path.join(os.tmpdir(), 'happycool121-interactive-v3-qa');
 
 // SHA-256 hashes of normalized lowercase blocklisted private repository slugs
 // (stored hashed ONLY so zero blocklisted names appear anywhere in tracked repository files)
@@ -373,6 +373,13 @@ async function runBrowserChecks(baseUrl) {
     // Desktop 1440x900 Deep Audit & Visual QA
     const desktopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await desktopCtx.newPage();
+    const desktopConsoleErrors = [];
+    const desktopPageErrors = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') desktopConsoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => desktopPageErrors.push(err.message));
+
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
@@ -531,6 +538,7 @@ async function runBrowserChecks(baseUrl) {
         '.colophon a',
         '.colophon-top-btn',
         '.corner-coord',
+        '.corner-step-btn',
         '.corner-top-link',
         '.project-page',
         '.project-info',
@@ -643,9 +651,211 @@ async function runBrowserChecks(baseUrl) {
       `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, colophonFullVh=${colophonState.colophonFullVh}, cornerAtProject=${midPageState.cornerVisible}, cornerAtColophon=${colophonState.cornerVisible}, pageCoord="${midPageState.pageCoordText}"`,
     );
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-colophon.png') });
+
+    // =========================================================================
+    // 7. INTERACTIVE DIRECT-MANIPULATION GATES + MID-INTERACTION QA CAPTURES
+    // =========================================================================
+    // Scroll cleanly back to Hero top before running interactive Hero checks
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(320);
+
+    // 7a. Fluted Glass Pointer/Click + Globe Spherical Shockwave + Transient Coordinate Test
+    const flutedBox = await page.locator('#hero-fluted-stage').boundingBox();
+    await page.mouse.move(flutedBox.x + flutedBox.width * 0.35, flutedBox.y + flutedBox.height * 0.48, { steps: 6 });
+    await page.mouse.move(flutedBox.x + flutedBox.width * 0.62, flutedBox.y + flutedBox.height * 0.48, { steps: 6 });
+    await page.mouse.click(flutedBox.x + flutedBox.width * 0.52, flutedBox.y + flutedBox.height * 0.50);
+    await page.waitForTimeout(160);
+
+    const flutedInteract = await page.evaluate(() => ({ ...window.__flutedGlassState }));
+
+    // Trigger tactile hero glyph micro-response briefly on 'b' and let it settle back
+    const headingChars = await page.locator('#hero-heading .hero-char').count();
+    const globeBox = await page.locator('#hero-globe-canvas').boundingBox();
+    const gx = globeBox.x + globeBox.width * 0.52;
+    const gy = globeBox.y + globeBox.height * 0.48;
+    await page.mouse.move(gx - 22, gy - 10, { steps: 5 });
+    await page.mouse.move(gx, gy, { steps: 4 });
+    await page.mouse.click(gx, gy);
+    await page.waitForTimeout(260);
+
+    const globeInteract = await page.evaluate(() => ({ ...window.__monochromeGlobeState }));
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-interactive-globe-shockwave.png') });
+
+    assertCheck(
+      'Interactive Gate 1: Fluted glass ripple & Globe spherical shockwave + transient lat/lon readout',
+      flutedInteract.pulseCount >= 1 &&
+        headingChars === 12 &&
+        globeInteract.totalShockwaves >= 1 &&
+        globeInteract.activeShockwaves >= 1 &&
+        globeInteract.coordAlpha > 0.2 &&
+        /^\d{2}\.\d°[NS] · \d{3}\.\d°[EW]$/.test(globeInteract.coordText) &&
+        desktopConsoleErrors.length === 0 &&
+        desktopPageErrors.length === 0,
+      `flutedPulses=${flutedInteract.pulseCount}, heroChars=${headingChars}, globeWaves=${globeInteract.activeShockwaves}/${globeInteract.totalShockwaves}, coord="${globeInteract.coordText}"(a=${globeInteract.coordAlpha})`,
+    );
+
+    // 7b. Physics Ticker Drag-Scrub Test (shifts offset without triggering anchor scroll)
+    const tickerBox = await page.locator('.ticker-viewport').boundingBox();
+    const beforeTicker = await page.evaluate(() => ({
+      offset: window.__tickerState?.offset ?? 0,
+      scrollY: window.scrollY,
+      scrubs: window.__tickerState?.dragScrubCount ?? 0,
+    }));
+    const ty = tickerBox.y + tickerBox.height * 0.5;
+    await page.mouse.move(tickerBox.x + tickerBox.width * 0.62, ty);
+    await page.mouse.down();
+    await page.mouse.move(tickerBox.x + tickerBox.width * 0.44, ty, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+
+    const afterTicker = await page.evaluate(() => ({
+      offset: window.__tickerState?.offset ?? 0,
+      scrollY: window.scrollY,
+      scrubs: window.__tickerState?.dragScrubCount ?? 0,
+    }));
+
+    assertCheck(
+      'Interactive Gate 2: Physics ticker drag-scrub shifts offset without premature navigation',
+      afterTicker.scrubs > beforeTicker.scrubs &&
+        Math.abs(afterTicker.offset - beforeTicker.offset) > 30 &&
+        afterTicker.scrollY < 40 &&
+        desktopConsoleErrors.length === 0 &&
+        desktopPageErrors.length === 0,
+      `offset ${beforeTicker.offset} -> ${afterTicker.offset}, scrubs=${afterTicker.scrubs}, scrollY=${afterTicker.scrollY}`,
+    );
+
+    // 7c. Artwork Direct-Manipulation Tests + Mid-Interaction QA Captures
+    const sampleCanvasHash = async (artworkKey) =>
+      page.evaluate((key) => {
+        const c = document.querySelector(`canvas[data-artwork="${key}"]`);
+        if (!c || !c.width || !c.height) return '';
+        const ctx = c.getContext('2d');
+        const data = ctx.getImageData(0, 0, c.width, c.height).data;
+        let h1 = 2166136261;
+        let nonZero = 0;
+        for (let i = 0; i < data.length; i += 32) {
+          h1 ^= data[i] ^ (data[i + 1] << 8) ^ (data[i + 2] << 16) ^ (data[i + 3] << 24);
+          h1 = Math.imul(h1, 16777619) >>> 0;
+          if (data[i + 3] > 20) nonZero += 1;
+        }
+        return `${h1}:${nonZero}`;
+      }, artworkKey);
+
+    const artworkTargets = [
+      { id: '#project-slarp', key: 'slarp', mode: 'sweep-click', shot: null },
+      { id: '#project-iris', key: 'iris', mode: 'iris-photons', shot: 'desktop-1440-interactive-p03-iris.png' },
+      { id: '#project-canvas', key: 'canvas', mode: 'double-click', shot: null },
+      { id: '#project-design-canvas', key: 'design-canvas', mode: 'drop-pins', shot: 'desktop-1440-interactive-p05-design-canvas.png' },
+      { id: '#project-adrouter', key: 'adrouter', mode: 'wind-gust', shot: 'desktop-1440-interactive-p07-adrouter.png' },
+      { id: '#project-hearthside', key: 'hearthside', mode: 'star-ripples', shot: 'desktop-1440-interactive-p18-hearthside.png' },
+    ];
+
+    const artworkResults = [];
+    for (const target of artworkTargets) {
+      await page.locator(target.id).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(220);
+      const box = await page.locator(`${target.id} canvas[data-artwork="${target.key}"]`).boundingBox();
+      const beforeHash = await sampleCanvasHash(target.key);
+
+      if (target.mode === 'iris-photons') {
+        await page.mouse.move(box.x + box.width * 0.28, box.y + box.height * 0.34, { steps: 6 });
+        await page.mouse.click(box.x + box.width * 0.74, box.y + box.height * 0.32);
+        await page.mouse.move(box.x + box.width * 0.26, box.y + box.height * 0.36, { steps: 6 });
+        await page.waitForTimeout(260);
+      } else if (target.mode === 'drop-pins') {
+        await page.mouse.click(box.x + box.width * 0.28, box.y + box.height * 0.62);
+        await page.waitForTimeout(90);
+        await page.mouse.click(box.x + box.width * 0.68, box.y + box.height * 0.44);
+        await page.mouse.move(box.x + box.width * 0.56, box.y + box.height * 0.56, { steps: 6 });
+        await page.waitForTimeout(180);
+      } else if (target.mode === 'wind-gust') {
+        await page.mouse.move(box.x + box.width * 0.66, box.y + box.height * 0.40, { steps: 4 });
+        await page.mouse.move(box.x + box.width * 0.44, box.y + box.height * 0.36, { steps: 10 });
+        await page.mouse.click(box.x + box.width * 0.56, box.y + box.height * 0.44);
+        await page.mouse.move(box.x + box.width * 0.34, box.y + box.height * 0.38, { steps: 8 });
+        await page.waitForTimeout(240);
+      } else if (target.mode === 'star-ripples') {
+        await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.28, { steps: 6 });
+        await page.mouse.click(box.x + box.width * 0.44, box.y + box.height * 0.74);
+        await page.waitForTimeout(120);
+        await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.80);
+        await page.mouse.move(box.x + box.width * 0.36, box.y + box.height * 0.26, { steps: 6 });
+        await page.waitForTimeout(220);
+      } else if (target.mode === 'double-click') {
+        await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.30);
+        await page.waitForTimeout(100);
+        await page.mouse.click(box.x + box.width * 0.82, box.y + box.height * 0.68);
+        await page.waitForTimeout(180);
+      } else {
+        await page.mouse.move(box.x + box.width * 0.22, box.y + box.height * 0.52, { steps: 5 });
+        await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.48, { steps: 6 });
+        await page.mouse.click(box.x + box.width * 0.30, box.y + box.height * 0.52);
+        await page.waitForTimeout(200);
+      }
+
+      const afterHash = await sampleCanvasHash(target.key);
+      const artTelemetry = await page.evaluate((key) => window.__projectArtworksState?.[key], target.key);
+      if (target.shot) {
+        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, target.shot) });
+      }
+      artworkResults.push({
+        key: target.key,
+        changed: beforeHash !== '' && afterHash !== '' && beforeHash !== afterHash,
+        clicks: artTelemetry?.clickCount ?? 0,
+      });
+    }
+
+    assertCheck(
+      'Interactive Gate 3: Project artworks respond directly to pointermove & click with pixel/state updates',
+      artworkResults.every((r) => r.changed && r.clicks >= 1) &&
+        desktopConsoleErrors.length === 0 &&
+        desktopPageErrors.length === 0,
+      artworkResults.map((r) => `${r.key}(changed=${r.changed},clicks=${r.clicks})`).join(', '),
+    );
+
+    // 7d. Corner Micro-Stepper & Keyboard Gallery Navigation Test
+    await page.evaluate(() => {
+      document.getElementById('project-slarp')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
+    await page.waitForTimeout(300);
+    const navStart = await page.evaluate(() => ({
+      index: document.getElementById('corner-index')?.textContent?.trim(),
+      visible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
+    }));
+
+    await page.locator('#corner-next').click();
+    await page.waitForTimeout(650);
+    const navAfterNextBtn = await page.evaluate(() => ({
+      index: document.getElementById('corner-index')?.textContent?.trim(),
+    }));
+
+    await page.keyboard.press('j');
+    await page.waitForTimeout(650);
+    const navAfterKeyJ = await page.evaluate(() => ({
+      index: document.getElementById('corner-index')?.textContent?.trim(),
+    }));
+
+    await page.locator('#corner-prev').click();
+    await page.waitForTimeout(650);
+    const navAfterPrevBtn = await page.evaluate(() => ({
+      index: document.getElementById('corner-index')?.textContent?.trim(),
+    }));
+
+    assertCheck(
+      'Interactive Gate 4: Corner micro-stepper (← / →) & keyboard (j) step cleanly across project spreads',
+      navStart.visible === true &&
+        navStart.index === '01 / 18' &&
+        navAfterNextBtn.index === '02 / 18' &&
+        navAfterKeyJ.index === '03 / 18' &&
+        navAfterPrevBtn.index === '02 / 18' &&
+        desktopConsoleErrors.length === 0 &&
+        desktopPageErrors.length === 0,
+      `start=${navStart.index} -> nextBtn=${navAfterNextBtn.index} -> key(j)=${navAfterKeyJ.index} -> prevBtn=${navAfterPrevBtn.index}, errors=${desktopConsoleErrors.length + desktopPageErrors.length}`,
+    );
+
     await desktopCtx.close();
 
-    // 7. prefers-reduced-motion: reduce check
+    // 8. prefers-reduced-motion: reduce check
     const rmCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
@@ -659,6 +869,7 @@ async function runBrowserChecks(baseUrl) {
       return {
         flutedPaused: window.__flutedGlassState?.paused,
         globePaused: window.__monochromeGlobeState?.paused,
+        tickerPaused: window.__tickerState?.paused,
         tickerAnim: track ? getComputedStyle(track).animationName : 'missing',
         animatingArt,
       };
@@ -667,6 +878,7 @@ async function runBrowserChecks(baseUrl) {
       'prefers-reduced-motion: reduce pauses WebGL2, Globe, Ticker, and Artworks',
       rmState.flutedPaused === true &&
         rmState.globePaused === true &&
+        rmState.tickerPaused === true &&
         rmState.tickerAnim === 'none' &&
         rmState.animatingArt === 0,
       JSON.stringify(rmState),
