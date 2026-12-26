@@ -31,7 +31,7 @@
 
   <main id="top">
     <!-- ================================================================
-         HERO: PLAIN FLUTED GLASS -> "I like to build" -> MONOCHROME GLOBE -> PROJECT TICKER
+         HERO (v4): FLUTED GLASS ASCII WATER -> TITLE + LINKS -> 18-BEACON GLOBE
          ================================================================ -->
     <section class="hero" id="hero" aria-labelledby="hero-heading">
       <div class="fluted-band" id="hero-fluted-stage" aria-hidden="true">
@@ -41,21 +41,44 @@
       <div class="hero-center">
         <h1 class="hero-title" id="hero-heading">I like to build</h1>
 
+        <div class="hero-actions" id="hero-actions" aria-label="Primary profile links">
+          <a
+            class="hero-action-link"
+            id="hero-action-github"
+            href="https://github.com/HappyCool121"
+            target="_blank"
+            rel="noopener noreferrer"
+          >github <span class="link-arrow" aria-hidden="true">↗</span></a>
+
+          <button
+            type="button"
+            class="hero-action-link hero-action-placeholder"
+            id="hero-action-linkedin"
+            data-placeholder-label="linkedin · soon"
+          >linkedin</button>
+
+          <a
+            class="hero-action-link"
+            id="hero-action-resume"
+            href="assets/docs/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+          >resume <span class="link-arrow" aria-hidden="true">↗</span></a>
+
+          <span class="sr-only" id="hero-action-status" aria-live="polite"></span>
+        </div>
+
         <div class="globe-stage">
           <canvas
             class="globe-canvas"
             id="hero-globe-canvas"
             role="img"
-            aria-label="Interactive monochrome dot and ring matrix 3D Earth globe"
+            aria-label="Interactive monochrome dot and ring matrix 3D Earth globe with 18 clickable project beacons"
           ></canvas>
         </div>
       </div>
 
-      <div class="ticker-band" aria-label="Projects directory">
-        <div class="ticker-viewport">
-          <div class="ticker-track" id="project-ticker-track"></div>
-        </div>
-      </div>
+      <div class="hero-globe-coord" id="hero-globe-coord" aria-hidden="true"></div>
     </section>
 
     <!-- ================================================================

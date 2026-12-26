@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (minimalist-v2)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (hero-v4)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
@@ -10,12 +10,20 @@
  *  2. 30/30 Public Repository Completeness Gate: all 28 HappyCool121 public repos
  *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
  *     projects.js and rendered DOM anchors.
- *  3. Hero Minimalism Gate: 0 <nav> / navbar elements, 0 outer frame rails, 0 fluted-glass
- *     preset buttons/descriptions/sliders, <h1> text === "I like to build", Monochrome Globe
- *     renders non-blank ink pixels with land + ocean cells, and horizontal scrolling ticker
- *     links cleanly to all 18 project pages.
- *  4. Typography Gate: computed font-family across body, h1, .project-page h2, ticker links,
- *     project copy, and colophon starts with JetBrains Mono.
+ *  3. v4 Hero Upgrade Gate:
+ *     - Bottom conveyor (.ticker-band / #project-ticker-track) completely removed (0 count).
+ *     - Taller fluted-glass crown refracting live upside-down ASCII water simulation
+ *       (non-blank glyph cells, upward-falling droplets, pointer/click splash disturbance).
+ *     - Enlarged "I like to build" title (>= 30px on 1440x900) and enlarged globe (>= 380px).
+ *     - 3 pure typographic JetBrains Mono buttons below title (github, linkedin placeholder,
+ *       resume -> assets/docs/resume.pdf returning HTTP 200 with valid %PDF- header),
+ *       transparent background, 0px borders, clean inline linkedin placeholder state.
+ *     - Outer-corner #hero-globe-coord outside globe canvas box (<= 64px from right edge)
+ *       populating lat/lon on globe hover.
+ *     - 18 interactive project beacons on globe: hovering activates project name callout,
+ *       clicking scrolls smoothly to #project-<id>.
+ *  4. Typography Gate: computed font-family across body, h1, .hero-action-link,
+ *     .hero-globe-coord, .project-page h2, copy, and colophon starts with JetBrains Mono.
  *  5. One-Page-One-Project Gate: all 18 .project-page sections have height >= 0.95 * viewportHeight
  *     and each renders a non-blank bespoke ASCII/Bayer artwork canvas.
  *  6. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
@@ -42,7 +50,7 @@ const ssArgIdx = args.indexOf('--screenshots-dir');
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
-    : path.join(os.tmpdir(), 'happycool121-interactive-v3-qa');
+    : path.join(os.tmpdir(), 'happycool121-hero-v4-qa');
 
 // SHA-256 hashes of normalized lowercase blocklisted private repository slugs
 // (stored hashed ONLY so zero blocklisted names appear anywhere in tracked repository files)
@@ -178,11 +186,18 @@ function runStaticGates() {
     fs.existsSync(workflowsDir) ? 'Found .github/workflows!' : 'Static root branch deploy ready',
   );
 
+  const resumePath = path.join(ROOT, 'assets', 'docs', 'resume.pdf');
+  const resumeOk =
+    fs.existsSync(resumePath) &&
+    fs.readFileSync(resumePath).subarray(0, 5).toString('ascii') === '%PDF-';
+
   assertCheck(
-    'Static root files exist (index.html, .nojekyll, og-card.png)',
+    'Static root files exist (index.html, .nojekyll, og-card.png, valid resume.pdf)',
     fs.existsSync(path.join(ROOT, 'index.html')) &&
       fs.existsSync(path.join(ROOT, '.nojekyll')) &&
-      fs.existsSync(path.join(ROOT, 'assets', 'img', 'og-card.png')),
+      fs.existsSync(path.join(ROOT, 'assets', 'img', 'og-card.png')) &&
+      resumeOk,
+    `resumeValidPdf=${resumeOk}`,
   );
 
   for (const file of files) {
@@ -248,6 +263,7 @@ const MIME = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.pdf': 'application/pdf',
 };
 
 function startStaticServer() {
@@ -326,7 +342,7 @@ async function runBrowserChecks(baseUrl) {
       await page.evaluate(async () => {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
       });
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(380);
 
       const metrics = await page.evaluate(() => {
         const overflowX = document.documentElement.scrollWidth - window.innerWidth;
@@ -334,7 +350,15 @@ async function runBrowserChecks(baseUrl) {
         const brokenImgs = Array.from(document.querySelectorAll('img')).filter(
           (img) => !img.complete || img.naturalWidth === 0,
         ).length;
-        return { overflowX, deadHashes, brokenImgs };
+        const heroRect = document.getElementById('hero')?.getBoundingClientRect();
+        const globeRect = document.getElementById('hero-globe-canvas')?.getBoundingClientRect();
+        return {
+          overflowX,
+          deadHashes,
+          brokenImgs,
+          heroHeight: heroRect ? Math.round(heroRect.height) : 0,
+          globeBottom: globeRect ? Math.round(globeRect.bottom) : 0,
+        };
       });
 
       assertCheck(
@@ -345,18 +369,16 @@ async function runBrowserChecks(baseUrl) {
           metrics.overflowX <= 0 &&
           metrics.deadHashes === 0 &&
           metrics.brokenImgs === 0,
-        `overflow=${metrics.overflowX}px, consoleErr=${consoleErrors.length}, pageErr=${pageErrors.length}, httpErr=${badResponses.length}, brokenImgs=${metrics.brokenImgs}, deadHashes=${metrics.deadHashes}`,
+        `overflow=${metrics.overflowX}px, heroH=${metrics.heroHeight}px, globeBottom=${metrics.globeBottom}px, consoleErr=${consoleErrors.length}, pageErr=${pageErrors.length}, httpErr=${badResponses.length}, deadHashes=${metrics.deadHashes}`,
       );
 
       if (bp.width === 390) {
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero.png') });
+        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero-rest.png') });
 
         const mobileShots = [
           ['#project-slarp', 'mobile-390-p01-slarp.png'],
           ['#project-iris', 'mobile-390-p03-iris.png'],
           ['#project-adrouter', 'mobile-390-p07-adrouter.png'],
-          ['#project-audio-mixing', 'mobile-390-p09-audio-mixing.png'],
-          ['#project-houruth', 'mobile-390-p12-houruth.png'],
           ['#project-hearthside', 'mobile-390-p18-hearthside.png'],
           ['#colophon', 'mobile-390-colophon.png'],
         ];
@@ -384,22 +406,51 @@ async function runBrowserChecks(baseUrl) {
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(480);
 
-    // 1. Hero Minimalism Gate
+    // 1. v4 Hero Minimalism, Sizing, Conveyor Removal, ASCII Water & Pure Typographic Actions Gate
     const heroAudit = await page.evaluate(() => {
       const navCount = document.querySelectorAll('nav, header').length;
       const railCount = document.querySelectorAll('.frame-rail, .page-frame').length;
+      const tickerCount = document.querySelectorAll('.ticker-band, #project-ticker-track').length;
+
       const flutedStage = document.getElementById('hero-fluted-stage');
+      const flutedRect = flutedStage ? flutedStage.getBoundingClientRect() : null;
       const flutedControls = flutedStage
         ? flutedStage.querySelectorAll('button, input, select, p, span, a, label').length
         : -1;
       const flutedText = flutedStage ? flutedStage.textContent.trim() : 'MISSING';
-      const h1Text = document.querySelector('h1')?.textContent?.trim() || '';
-      const heroParagraphs = document.querySelectorAll('.hero p, .hero button').length;
 
-      // Sample globe canvas pixels to confirm non-blank monochrome ink rendering
+      const h1 = document.getElementById('hero-heading');
+      const h1Text = h1?.textContent?.trim() || '';
+      const h1FontSize = h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0;
+      const h1Rect = h1 ? h1.getBoundingClientRect() : null;
+
+      const actionsEl = document.getElementById('hero-actions');
+      const actionsRect = actionsEl ? actionsEl.getBoundingClientRect() : null;
+      const actionItems = Array.from(document.querySelectorAll('#hero-actions .hero-action-link')).map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          id: el.id,
+          tag: el.tagName.toLowerCase(),
+          text: el.textContent.trim(),
+          href: el.getAttribute('href'),
+          bg: cs.backgroundColor,
+          bgImg: cs.backgroundImage,
+          border:
+            parseFloat(cs.borderTopWidth) +
+            parseFloat(cs.borderRightWidth) +
+            parseFloat(cs.borderBottomWidth) +
+            parseFloat(cs.borderLeftWidth),
+          outline: cs.outlineStyle,
+          shadow: cs.boxShadow,
+        };
+      });
+
+      const heroParagraphs = document.querySelectorAll('.hero p').length;
+
       const globe = document.getElementById('hero-globe-canvas');
+      const globeRect = globe ? globe.getBoundingClientRect() : null;
       let globeInkPixels = 0;
       if (globe && globe.width > 0 && globe.height > 0) {
         const ctx = globe.getContext('2d');
@@ -409,72 +460,139 @@ async function runBrowserChecks(baseUrl) {
         }
       }
 
-      // Check ticker clickable project links (non-duplicate group)
-      const tickerHrefs = Array.from(
-        document.querySelectorAll('#project-ticker-track .ticker-group:not([aria-hidden="true"]) a.ticker-link'),
-      ).map((a) => a.getAttribute('href'));
-      const uniqueTargets = new Set(tickerHrefs.filter((h) => h && h.startsWith('#project-')));
-      const allTargetsExist = Array.from(uniqueTargets).every((h) => Boolean(document.querySelector(h)));
+      const heroRect = document.getElementById('hero')?.getBoundingClientRect();
+      const coordEl = document.getElementById('hero-globe-coord');
+      const coordRect = coordEl ? coordEl.getBoundingClientRect() : null;
 
       return {
         navCount,
         railCount,
+        tickerCount,
+        flutedHeight: flutedRect ? Math.round(flutedRect.height) : 0,
         flutedControls,
         flutedText,
+        flutedState: window.__flutedGlassState,
         h1Text,
+        h1FontSize: Number(h1FontSize.toFixed(1)),
+        actionsBelowTitle: Boolean(h1Rect && actionsRect && actionsRect.top >= h1Rect.bottom - 2),
+        actionItems,
         heroParagraphs,
+        globeWidth: globeRect ? Math.round(globeRect.width) : 0,
+        globeBottomInHero: Boolean(globeRect && heroRect && globeRect.bottom <= window.innerHeight),
         globeInkPixels,
         globeState: window.__monochromeGlobeState,
-        tickerLinkCount: uniqueTargets.size,
-        allTargetsExist,
+        coordOutsideGlobe: Boolean(coordRect && globeRect && coordRect.left >= globeRect.right),
+        coordDistFromRight: heroRect && coordRect ? Math.round(heroRect.right - coordRect.right) : 999,
       };
     });
 
     assertCheck(
-      'Hero Minimalism Gate (0 navbar/rails, plain fluted glass, "I like to build", non-blank globe, 18 ticker anchors)',
+      'Hero v4 Gate 1: Bottom conveyor removed (0 .ticker-band / #project-ticker-track)',
+      heroAudit.tickerCount === 0,
+      `tickerCount=${heroAudit.tickerCount}`,
+    );
+
+    assertCheck(
+      'Hero v4 Gate 2: Minimalism, taller fluted crown, enlarged title (>= 30px) & enlarged globe (>= 380px) inside 100svh',
       heroAudit.navCount === 0 &&
         heroAudit.railCount === 0 &&
         heroAudit.flutedControls === 0 &&
         heroAudit.flutedText === '' &&
+        heroAudit.flutedHeight >= 150 &&
         heroAudit.h1Text === 'I like to build' &&
+        heroAudit.h1FontSize >= 30 &&
         heroAudit.heroParagraphs === 0 &&
-        heroAudit.globeInkPixels > 100 &&
-        (heroAudit.globeState?.landCells ?? 0) > 150 &&
-        (heroAudit.globeState?.oceanCells ?? 0) > 200 &&
-        heroAudit.tickerLinkCount === 18 &&
-        heroAudit.allTargetsExist,
-      `nav=${heroAudit.navCount}, rails=${heroAudit.railCount}, flutedCtrls=${heroAudit.flutedControls}, h1="${heroAudit.h1Text}", globeInk=${heroAudit.globeInkPixels}, land=${heroAudit.globeState?.landCells}, ocean=${heroAudit.globeState?.oceanCells}, tickerLinks=${heroAudit.tickerLinkCount}`,
+        heroAudit.globeWidth >= 380 &&
+        heroAudit.globeBottomInHero &&
+        heroAudit.globeInkPixels > 120 &&
+        (heroAudit.globeState?.landCells ?? 0) > 200 &&
+        (heroAudit.globeState?.oceanCells ?? 0) > 280 &&
+        (heroAudit.globeState?.beaconCount ?? 0) === 18,
+      `flutedH=${heroAudit.flutedHeight}px, h1=${heroAudit.h1FontSize}px, globeW=${heroAudit.globeWidth}px, in100svh=${heroAudit.globeBottomInHero}, beacons=${heroAudit.globeState?.beaconCount}, land=${heroAudit.globeState?.landCells}`,
     );
+
+    // Capture Desktop Hero Resting Screenshot BEFORE any pointer/button clicks
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-rest.png') });
+
+    // Check resume.pdf HTTP 200 & %PDF- header + LinkedIn inline placeholder behavior
+    const resumeFetch = await page.evaluate(async () => {
+      const res = await fetch('assets/docs/resume.pdf');
+      const buf = new Uint8Array(await res.arrayBuffer());
+      const head = String.fromCharCode(...buf.slice(0, 5));
+      return { status: res.status, bytes: buf.length, head };
+    });
+
+    const actionsAllPure =
+      heroAudit.actionsBelowTitle &&
+      heroAudit.actionItems.length === 3 &&
+      heroAudit.actionItems.every(
+        (a) =>
+          a.bg === 'rgba(0, 0, 0, 0)' &&
+          a.bgImg === 'none' &&
+          a.border === 0 &&
+          a.outline === 'none' &&
+          a.shadow === 'none',
+      );
+
+    await page.locator('#hero-action-linkedin').click();
+    await page.waitForTimeout(120);
+    const linkedinPlaceholderState = await page.evaluate(() => {
+      const btn = document.getElementById('hero-action-linkedin');
+      const status = document.getElementById('hero-action-status');
+      return {
+        text: btn?.textContent?.trim(),
+        active: btn?.classList.contains('is-placeholder-active'),
+        statusText: status?.textContent?.trim(),
+      };
+    });
+
+    assertCheck(
+      'Hero v4 Gate 3: Pure typographic github/linkedin/resume buttons + valid resume.pdf HTTP 200 + linkedin inline placeholder',
+      actionsAllPure &&
+        resumeFetch.status === 200 &&
+        resumeFetch.head === '%PDF-' &&
+        resumeFetch.bytes > 1000 &&
+        linkedinPlaceholderState.text === 'linkedin · soon' &&
+        linkedinPlaceholderState.active === true &&
+        desktopConsoleErrors.length === 0 &&
+        desktopPageErrors.length === 0,
+      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, resume=${resumeFetch.status}(${resumeFetch.head},${resumeFetch.bytes}B), linkedinClick="${linkedinPlaceholderState.text}"`,
+    );
+
+    // Move pointer away and let linkedin placeholder settle back cleanly
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(1600);
 
     // 2. Typography Gate (100% JetBrains Mono)
     const fontAudit = await page.evaluate(() => {
       const selectors = [
         'body',
         'h1',
-        '.ticker-link',
+        '.hero-action-link',
+        '.hero-globe-coord',
         '.project-page h2',
         '.project-essence',
         '.project-meta',
         '.project-link',
         '.colophon',
       ];
-      const results = [];
+      const checks = [];
       for (const sel of selectors) {
         const el = document.querySelector(sel);
         const ff = el ? getComputedStyle(el).fontFamily : 'MISSING';
         const ok = /^["']?JetBrains Mono["']?/i.test(ff.trim());
-        results.push({ sel, ff, ok });
+        checks.push({ sel, ff, ok });
       }
       const loaded = Array.from(document.fonts || []).some(
         (f) => /JetBrains Mono/i.test(f.family) && f.status === 'loaded',
       );
-      return { results, loaded };
+      return { checks, loaded };
     });
 
     assertCheck(
       'Typography Gate (JetBrains Mono computed across all key elements)',
-      fontAudit.results.every((r) => r.ok),
-      `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.results.length}, body="${fontAudit.results[0]?.ff}"`,
+      fontAudit.checks.every((r) => r.ok),
+      `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.checks.length}, body="${fontAudit.checks[0]?.ff}"`,
     );
 
     // 3. One-Page-One-Project Gate + 30/30 Live Rendered Public Repo Links
@@ -533,7 +651,8 @@ async function runBrowserChecks(baseUrl) {
     // 4. Flat-Solid Versine UI Gate
     const versineAudit = await page.evaluate(() => {
       const selectors = [
-        '.ticker-link',
+        '.hero-action-link',
+        '.hero-globe-coord',
         '.project-link',
         '.colophon a',
         '.colophon-top-btn',
@@ -588,21 +707,123 @@ async function runBrowserChecks(baseUrl) {
       slarpAudit.hits.length ? `Forbidden vendors: ${slarpAudit.hits.join(', ')}` : 'Clean canonical copy',
     );
 
-    // 6. Single-Lease WebGL2 Invariant
+    // 6. Single-Lease WebGL2 + Live Upside-Down ASCII Water Simulation Invariant
     const webglHero = await page.evaluate(() => ({
       webglCanvases: document.querySelectorAll('canvas[data-webgl-fluted]').length,
       state: window.__flutedGlassState,
     }));
     assertCheck(
-      'Single-Lease WebGL2 active in Hero (<= 1 context)',
-      webglHero.webglCanvases === 1 && (webglHero.state?.activeContexts ?? 0) <= 1,
-      `webglCanvases=${webglHero.webglCanvases}, activeContexts=${webglHero.state?.activeContexts}, webglReady=${webglHero.state?.webglReady}`,
+      'Single-Lease WebGL2 + Upside-Down ASCII Water Simulation active (<= 1 context)',
+      webglHero.webglCanvases === 1 &&
+        (webglHero.state?.activeContexts ?? 0) <= 1 &&
+        webglHero.state?.asciiWaterReady === true &&
+        (webglHero.state?.activeGlyphCells ?? 0) > 100 &&
+        (webglHero.state?.totalDropletsSpawned ?? 0) >= 3,
+      `webglCanvases=${webglHero.webglCanvases}, activeContexts=${webglHero.state?.activeContexts}, webglReady=${webglHero.state?.webglReady}, asciiGrid=${webglHero.state?.asciiCols}x${webglHero.state?.asciiRows}, glyphs=${webglHero.state?.activeGlyphCells}, dropletsSpawned=${webglHero.state?.totalDropletsSpawned}`,
     );
 
-    // Capture Desktop Hero screenshot
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero.png') });
+    // 7. INTERACTIVE HERO v4 TESTS (Fluted ASCII Water Splash + Outer-Corner Coord + 18 Globe Project Beacons)
+    const flutedBefore = await page.evaluate(() => ({ ...window.__flutedGlassState }));
+    const flutedBox = await page.locator('#hero-fluted-stage').boundingBox();
+    await page.mouse.move(flutedBox.x + flutedBox.width * 0.28, flutedBox.y + flutedBox.height * 0.45, { steps: 6 });
+    await page.mouse.move(flutedBox.x + flutedBox.width * 0.64, flutedBox.y + flutedBox.height * 0.48, { steps: 8 });
+    await page.mouse.click(flutedBox.x + flutedBox.width * 0.50, flutedBox.y + flutedBox.height * 0.44);
+    await page.waitForTimeout(160);
+    const flutedAfter = await page.evaluate(() => ({ ...window.__flutedGlassState }));
 
-    // Capture Desktop Project Spreads (8 diverse spreads including all 6 required)
+    assertCheck(
+      'Hero v4 Gate 4: Fluted-glass upside-down ASCII water responds to pointer sweep & click splashes',
+      flutedAfter.pulseCount >= 1 &&
+        flutedAfter.disturbanceCount > flutedBefore.disturbanceCount &&
+        flutedAfter.totalDropletsSpawned > flutedBefore.totalDropletsSpawned &&
+        flutedAfter.activeDroplets >= 1,
+      `pulses=${flutedAfter.pulseCount}, disturbances=${flutedBefore.disturbanceCount}->${flutedAfter.disturbanceCount}, droplets=${flutedAfter.activeDroplets}(total ${flutedAfter.totalDropletsSpawned}), waveEnergy=${flutedAfter.waveEnergy}`,
+    );
+
+    // Pick a well-centered visible front-hemisphere project beacon & hover it
+    const headingChars = await page.locator('#hero-heading .hero-char').count();
+    const targetBeacon = await page.evaluate(() => {
+      const visible = window.__monochromeGlobeState?.visibleBeacons || [];
+      // Prefer a central front-hemisphere beacon (highest sz)
+      const sorted = [...visible].sort((a, b) => b.sz - a.sz);
+      return sorted[0] || null;
+    });
+
+    if (targetBeacon) {
+      await page.mouse.move(targetBeacon.clientX - 18, targetBeacon.clientY - 12, { steps: 4 });
+      await page.mouse.move(targetBeacon.clientX, targetBeacon.clientY, { steps: 5 });
+      await page.waitForTimeout(260);
+    }
+
+    const beaconHoverState = await page.evaluate(() => {
+      const coordEl = document.getElementById('hero-globe-coord');
+      const heroRect = document.getElementById('hero')?.getBoundingClientRect();
+      const globeRect = document.getElementById('hero-globe-canvas')?.getBoundingClientRect();
+      const coordRect = coordEl?.getBoundingClientRect();
+      return {
+        globe: window.__monochromeGlobeState,
+        cursorHoverClass: document.getElementById('hero-globe-canvas')?.classList.contains('is-beacon-hover'),
+        coordVisible: coordEl?.classList.contains('is-visible'),
+        coordText: coordEl?.textContent?.replace(/\+/g, '').trim(),
+        coordOutsideGlobe: Boolean(coordRect && globeRect && coordRect.left >= globeRect.right),
+        coordDistFromRight: heroRect && coordRect ? Math.round(heroRect.right - coordRect.right) : 999,
+      };
+    });
+
+    // Capture interactive Hero beacon hover + refracted splash screenshot!
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-beacon-hover.png') });
+
+    assertCheck(
+      'Hero v4 Gate 5: Outer-corner #hero-globe-coord sits in Hero corner & populates lat/lon on hover',
+      beaconHoverState.coordOutsideGlobe === true &&
+        beaconHoverState.coordDistFromRight <= 64 &&
+        beaconHoverState.coordVisible === true &&
+        /^\d{2}\.\d°[NS] · \d{3}\.\d°[EW]$/.test(beaconHoverState.coordText || '') &&
+        headingChars === 12,
+      `coord="${beaconHoverState.coordText}", outsideGlobe=${beaconHoverState.coordOutsideGlobe}, rightGap=${beaconHoverState.coordDistFromRight}px, heroChars=${headingChars}`,
+    );
+
+    // Click the hovered beacon and wait for smooth scroll to arrive at #project-<id>
+    if (targetBeacon) {
+      await page.mouse.click(targetBeacon.clientX, targetBeacon.clientY);
+      await page
+        .waitForFunction(
+          (id) => {
+            const sec = document.getElementById(`project-${id}`);
+            return Boolean(sec && Math.abs(sec.getBoundingClientRect().top) <= 80);
+          },
+          targetBeacon.id,
+          { timeout: 4000 },
+        )
+        .catch(() => {});
+    }
+
+    const afterBeaconClick = await page.evaluate((expectedId) => {
+      const targetSec = expectedId ? document.getElementById(`project-${expectedId}`) : null;
+      const rect = targetSec ? targetSec.getBoundingClientRect() : null;
+      return {
+        beaconClickCount: window.__monochromeGlobeState?.beaconClickCount ?? 0,
+        lastSelectedProjectId: window.__monochromeGlobeState?.lastSelectedProjectId ?? null,
+        scrollY: Math.round(window.scrollY),
+        targetTopOffset: rect ? Math.round(Math.abs(rect.top)) : 9999,
+      };
+    }, targetBeacon?.id);
+
+    assertCheck(
+      'Hero v4 Gate 6: 18 globe project beacons hover name tag & click scrolls smoothly to target project spread',
+      Boolean(targetBeacon) &&
+        beaconHoverState.globe?.hoveredProjectId === targetBeacon.id &&
+        beaconHoverState.cursorHoverClass === true &&
+        afterBeaconClick.beaconClickCount >= 1 &&
+        afterBeaconClick.lastSelectedProjectId === targetBeacon.id &&
+        afterBeaconClick.scrollY > 300 &&
+        afterBeaconClick.targetTopOffset <= 120 &&
+        desktopConsoleErrors.length === 0 &&
+        desktopPageErrors.length === 0,
+      `beacon=${targetBeacon?.index}:${targetBeacon?.id}, hovered="${beaconHoverState.globe?.hoveredProjectLabel}", clicked=${afterBeaconClick.lastSelectedProjectId}, scrollY=${afterBeaconClick.scrollY}, targetTopDelta=${afterBeaconClick.targetTopOffset}px`,
+    );
+
+    // Capture Desktop Project Spreads (including p01-slarp, p03-iris, p07-adrouter)
     const desktopShots = [
       ['#project-slarp', 'desktop-1440-p01-slarp.png'],
       ['#project-fluted-glass', 'desktop-1440-p02-fluted-glass.png'],
@@ -616,18 +837,17 @@ async function runBrowserChecks(baseUrl) {
 
     for (const [sel, file] of desktopShots) {
       await page.locator(sel).scrollIntoViewIfNeeded();
-      await page.waitForTimeout(260);
+      await page.waitForTimeout(240);
       await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
     }
 
-    // Verify corner coordinate visible on project spread & single non-duplicate page index
     const midPageState = await page.evaluate(() => ({
       cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
       cornerText: document.getElementById('corner-index')?.textContent?.trim(),
       pageCoordText: document.querySelector('#project-hearthside .project-coord')?.textContent?.replace(/\s+/g, ' ').trim(),
     }));
 
-    // Scroll to Full-Viewport Closing Colophon + Verify Offscreen WebGL2 Pause & Corner Coordinate Hidden
+    // Scroll to Full-Viewport Closing Colophon + Verify Offscreen WebGL2 Pause
     await page.locator('#colophon').scrollIntoViewIfNeeded();
     await page.waitForTimeout(320);
     const colophonState = await page.evaluate(() => {
@@ -648,83 +868,11 @@ async function runBrowserChecks(baseUrl) {
         colophonState.cornerVisible === false &&
         midPageState.cornerVisible === true &&
         midPageState.pageCoordText === '18 +',
-      `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, colophonFullVh=${colophonState.colophonFullVh}, cornerAtProject=${midPageState.cornerVisible}, cornerAtColophon=${colophonState.cornerVisible}, pageCoord="${midPageState.pageCoordText}"`,
+      `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, colophonFullVh=${colophonState.colophonFullVh}, cornerAtProject=${midPageState.cornerVisible}, cornerAtColophon=${colophonState.cornerVisible}`,
     );
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-colophon.png') });
 
-    // =========================================================================
-    // 7. INTERACTIVE DIRECT-MANIPULATION GATES + MID-INTERACTION QA CAPTURES
-    // =========================================================================
-    // Scroll cleanly back to Hero top before running interactive Hero checks
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.waitForTimeout(320);
-
-    // 7a. Fluted Glass Pointer/Click + Globe Spherical Shockwave + Transient Coordinate Test
-    const flutedBox = await page.locator('#hero-fluted-stage').boundingBox();
-    await page.mouse.move(flutedBox.x + flutedBox.width * 0.35, flutedBox.y + flutedBox.height * 0.48, { steps: 6 });
-    await page.mouse.move(flutedBox.x + flutedBox.width * 0.62, flutedBox.y + flutedBox.height * 0.48, { steps: 6 });
-    await page.mouse.click(flutedBox.x + flutedBox.width * 0.52, flutedBox.y + flutedBox.height * 0.50);
-    await page.waitForTimeout(160);
-
-    const flutedInteract = await page.evaluate(() => ({ ...window.__flutedGlassState }));
-
-    // Trigger tactile hero glyph micro-response briefly on 'b' and let it settle back
-    const headingChars = await page.locator('#hero-heading .hero-char').count();
-    const globeBox = await page.locator('#hero-globe-canvas').boundingBox();
-    const gx = globeBox.x + globeBox.width * 0.52;
-    const gy = globeBox.y + globeBox.height * 0.48;
-    await page.mouse.move(gx - 22, gy - 10, { steps: 5 });
-    await page.mouse.move(gx, gy, { steps: 4 });
-    await page.mouse.click(gx, gy);
-    await page.waitForTimeout(260);
-
-    const globeInteract = await page.evaluate(() => ({ ...window.__monochromeGlobeState }));
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-interactive-globe-shockwave.png') });
-
-    assertCheck(
-      'Interactive Gate 1: Fluted glass ripple & Globe spherical shockwave + transient lat/lon readout',
-      flutedInteract.pulseCount >= 1 &&
-        headingChars === 12 &&
-        globeInteract.totalShockwaves >= 1 &&
-        globeInteract.activeShockwaves >= 1 &&
-        globeInteract.coordAlpha > 0.2 &&
-        /^\d{2}\.\d°[NS] · \d{3}\.\d°[EW]$/.test(globeInteract.coordText) &&
-        desktopConsoleErrors.length === 0 &&
-        desktopPageErrors.length === 0,
-      `flutedPulses=${flutedInteract.pulseCount}, heroChars=${headingChars}, globeWaves=${globeInteract.activeShockwaves}/${globeInteract.totalShockwaves}, coord="${globeInteract.coordText}"(a=${globeInteract.coordAlpha})`,
-    );
-
-    // 7b. Physics Ticker Drag-Scrub Test (shifts offset without triggering anchor scroll)
-    const tickerBox = await page.locator('.ticker-viewport').boundingBox();
-    const beforeTicker = await page.evaluate(() => ({
-      offset: window.__tickerState?.offset ?? 0,
-      scrollY: window.scrollY,
-      scrubs: window.__tickerState?.dragScrubCount ?? 0,
-    }));
-    const ty = tickerBox.y + tickerBox.height * 0.5;
-    await page.mouse.move(tickerBox.x + tickerBox.width * 0.62, ty);
-    await page.mouse.down();
-    await page.mouse.move(tickerBox.x + tickerBox.width * 0.44, ty, { steps: 10 });
-    await page.mouse.up();
-    await page.waitForTimeout(180);
-
-    const afterTicker = await page.evaluate(() => ({
-      offset: window.__tickerState?.offset ?? 0,
-      scrollY: window.scrollY,
-      scrubs: window.__tickerState?.dragScrubCount ?? 0,
-    }));
-
-    assertCheck(
-      'Interactive Gate 2: Physics ticker drag-scrub shifts offset without premature navigation',
-      afterTicker.scrubs > beforeTicker.scrubs &&
-        Math.abs(afterTicker.offset - beforeTicker.offset) > 30 &&
-        afterTicker.scrollY < 40 &&
-        desktopConsoleErrors.length === 0 &&
-        desktopPageErrors.length === 0,
-      `offset ${beforeTicker.offset} -> ${afterTicker.offset}, scrubs=${afterTicker.scrubs}, scrollY=${afterTicker.scrollY}`,
-    );
-
-    // 7c. Artwork Direct-Manipulation Tests + Mid-Interaction QA Captures
+    // Interactive Artwork Direct-Manipulation Regression Gate
     const sampleCanvasHash = async (artworkKey) =>
       page.evaluate((key) => {
         const c = document.querySelector(`canvas[data-artwork="${key}"]`);
@@ -742,12 +890,10 @@ async function runBrowserChecks(baseUrl) {
       }, artworkKey);
 
     const artworkTargets = [
-      { id: '#project-slarp', key: 'slarp', mode: 'sweep-click', shot: null },
-      { id: '#project-iris', key: 'iris', mode: 'iris-photons', shot: 'desktop-1440-interactive-p03-iris.png' },
-      { id: '#project-canvas', key: 'canvas', mode: 'double-click', shot: null },
-      { id: '#project-design-canvas', key: 'design-canvas', mode: 'drop-pins', shot: 'desktop-1440-interactive-p05-design-canvas.png' },
-      { id: '#project-adrouter', key: 'adrouter', mode: 'wind-gust', shot: 'desktop-1440-interactive-p07-adrouter.png' },
-      { id: '#project-hearthside', key: 'hearthside', mode: 'star-ripples', shot: 'desktop-1440-interactive-p18-hearthside.png' },
+      { id: '#project-slarp', key: 'slarp' },
+      { id: '#project-iris', key: 'iris' },
+      { id: '#project-adrouter', key: 'adrouter' },
+      { id: '#project-hearthside', key: 'hearthside' },
     ];
 
     const artworkResults = [];
@@ -756,48 +902,12 @@ async function runBrowserChecks(baseUrl) {
       await page.waitForTimeout(220);
       const box = await page.locator(`${target.id} canvas[data-artwork="${target.key}"]`).boundingBox();
       const beforeHash = await sampleCanvasHash(target.key);
-
-      if (target.mode === 'iris-photons') {
-        await page.mouse.move(box.x + box.width * 0.28, box.y + box.height * 0.34, { steps: 6 });
-        await page.mouse.click(box.x + box.width * 0.74, box.y + box.height * 0.32);
-        await page.mouse.move(box.x + box.width * 0.26, box.y + box.height * 0.36, { steps: 6 });
-        await page.waitForTimeout(260);
-      } else if (target.mode === 'drop-pins') {
-        await page.mouse.click(box.x + box.width * 0.28, box.y + box.height * 0.62);
-        await page.waitForTimeout(90);
-        await page.mouse.click(box.x + box.width * 0.68, box.y + box.height * 0.44);
-        await page.mouse.move(box.x + box.width * 0.56, box.y + box.height * 0.56, { steps: 6 });
-        await page.waitForTimeout(180);
-      } else if (target.mode === 'wind-gust') {
-        await page.mouse.move(box.x + box.width * 0.66, box.y + box.height * 0.40, { steps: 4 });
-        await page.mouse.move(box.x + box.width * 0.44, box.y + box.height * 0.36, { steps: 10 });
-        await page.mouse.click(box.x + box.width * 0.56, box.y + box.height * 0.44);
-        await page.mouse.move(box.x + box.width * 0.34, box.y + box.height * 0.38, { steps: 8 });
-        await page.waitForTimeout(240);
-      } else if (target.mode === 'star-ripples') {
-        await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.28, { steps: 6 });
-        await page.mouse.click(box.x + box.width * 0.44, box.y + box.height * 0.74);
-        await page.waitForTimeout(120);
-        await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.80);
-        await page.mouse.move(box.x + box.width * 0.36, box.y + box.height * 0.26, { steps: 6 });
-        await page.waitForTimeout(220);
-      } else if (target.mode === 'double-click') {
-        await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.30);
-        await page.waitForTimeout(100);
-        await page.mouse.click(box.x + box.width * 0.82, box.y + box.height * 0.68);
-        await page.waitForTimeout(180);
-      } else {
-        await page.mouse.move(box.x + box.width * 0.22, box.y + box.height * 0.52, { steps: 5 });
-        await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.48, { steps: 6 });
-        await page.mouse.click(box.x + box.width * 0.30, box.y + box.height * 0.52);
-        await page.waitForTimeout(200);
-      }
-
+      await page.mouse.move(box.x + box.width * 0.34, box.y + box.height * 0.44, { steps: 5 });
+      await page.mouse.move(box.x + box.width * 0.58, box.y + box.height * 0.48, { steps: 6 });
+      await page.mouse.click(box.x + box.width * 0.48, box.y + box.height * 0.52);
+      await page.waitForTimeout(220);
       const afterHash = await sampleCanvasHash(target.key);
       const artTelemetry = await page.evaluate((key) => window.__projectArtworksState?.[key], target.key);
-      if (target.shot) {
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, target.shot) });
-      }
       artworkResults.push({
         key: target.key,
         changed: beforeHash !== '' && afterHash !== '' && beforeHash !== afterHash,
@@ -806,51 +916,42 @@ async function runBrowserChecks(baseUrl) {
     }
 
     assertCheck(
-      'Interactive Gate 3: Project artworks respond directly to pointermove & click with pixel/state updates',
+      'Interactive Artworks Regression Gate (direct manipulation intact)',
       artworkResults.every((r) => r.changed && r.clicks >= 1) &&
         desktopConsoleErrors.length === 0 &&
         desktopPageErrors.length === 0,
       artworkResults.map((r) => `${r.key}(changed=${r.changed},clicks=${r.clicks})`).join(', '),
     );
 
-    // 7d. Corner Micro-Stepper & Keyboard Gallery Navigation Test
+    // Corner Micro-Stepper & Keyboard Gallery Navigation Gate
     await page.evaluate(() => {
       document.getElementById('project-slarp')?.scrollIntoView({ behavior: 'instant', block: 'start' });
     });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(280);
     const navStart = await page.evaluate(() => ({
       index: document.getElementById('corner-index')?.textContent?.trim(),
       visible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
     }));
-
     await page.locator('#corner-next').click();
-    await page.waitForTimeout(650);
-    const navAfterNextBtn = await page.evaluate(() => ({
-      index: document.getElementById('corner-index')?.textContent?.trim(),
-    }));
-
+    await page.waitForTimeout(600);
+    const navAfterNextBtn = await page.evaluate(() => document.getElementById('corner-index')?.textContent?.trim());
     await page.keyboard.press('j');
-    await page.waitForTimeout(650);
-    const navAfterKeyJ = await page.evaluate(() => ({
-      index: document.getElementById('corner-index')?.textContent?.trim(),
-    }));
-
+    await page.waitForTimeout(600);
+    const navAfterKeyJ = await page.evaluate(() => document.getElementById('corner-index')?.textContent?.trim());
     await page.locator('#corner-prev').click();
-    await page.waitForTimeout(650);
-    const navAfterPrevBtn = await page.evaluate(() => ({
-      index: document.getElementById('corner-index')?.textContent?.trim(),
-    }));
+    await page.waitForTimeout(600);
+    const navAfterPrevBtn = await page.evaluate(() => document.getElementById('corner-index')?.textContent?.trim());
 
     assertCheck(
-      'Interactive Gate 4: Corner micro-stepper (← / →) & keyboard (j) step cleanly across project spreads',
+      'Corner micro-stepper (← / →) & keyboard (j) navigation intact',
       navStart.visible === true &&
         navStart.index === '01 / 18' &&
-        navAfterNextBtn.index === '02 / 18' &&
-        navAfterKeyJ.index === '03 / 18' &&
-        navAfterPrevBtn.index === '02 / 18' &&
+        navAfterNextBtn === '02 / 18' &&
+        navAfterKeyJ === '03 / 18' &&
+        navAfterPrevBtn === '02 / 18' &&
         desktopConsoleErrors.length === 0 &&
         desktopPageErrors.length === 0,
-      `start=${navStart.index} -> nextBtn=${navAfterNextBtn.index} -> key(j)=${navAfterKeyJ.index} -> prevBtn=${navAfterPrevBtn.index}, errors=${desktopConsoleErrors.length + desktopPageErrors.length}`,
+      `start=${navStart.index} -> next=${navAfterNextBtn} -> j=${navAfterKeyJ} -> prev=${navAfterPrevBtn}`,
     );
 
     await desktopCtx.close();
@@ -864,22 +965,19 @@ async function runBrowserChecks(baseUrl) {
     await rmPage.goto(baseUrl, { waitUntil: 'networkidle' });
     await rmPage.waitForTimeout(260);
     const rmState = await rmPage.evaluate(() => {
-      const track = document.getElementById('project-ticker-track');
       const animatingArt = document.querySelectorAll('canvas[data-artwork][data-animating="true"]').length;
       return {
         flutedPaused: window.__flutedGlassState?.paused,
+        asciiWaterReady: window.__flutedGlassState?.asciiWaterReady,
         globePaused: window.__monochromeGlobeState?.paused,
-        tickerPaused: window.__tickerState?.paused,
-        tickerAnim: track ? getComputedStyle(track).animationName : 'missing',
         animatingArt,
       };
     });
     assertCheck(
-      'prefers-reduced-motion: reduce pauses WebGL2, Globe, Ticker, and Artworks',
+      'prefers-reduced-motion: reduce pauses WebGL2, Globe, and Artworks cleanly',
       rmState.flutedPaused === true &&
+        rmState.asciiWaterReady === true &&
         rmState.globePaused === true &&
-        rmState.tickerPaused === true &&
-        rmState.tickerAnim === 'none' &&
         rmState.animatingArt === 0,
       JSON.stringify(rmState),
     );

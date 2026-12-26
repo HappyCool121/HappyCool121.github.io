@@ -1,38 +1,32 @@
 #!/usr/bin/env node
 /**
  * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
- * mirroring the Hero's strict minimalism:
- * plain daylight fluted glass crown, "I like to build" in JetBrains Mono,
- * bolder 37-grid Monochrome Dot- & Ring-Matrix 3D Earth Globe,
- * and subtle bottom colophon "imari · happycool121.github.io".
+ * mirroring the v4 Hero:
+ *  - Taller fluted-glass crown refracting live upside-down water-physics ASCII art
+ *  - Larger "I like to build" title + pure typographic `github · linkedin · resume` row
+ *  - Larger 43-grid Monochrome Dot- & Ring-Matrix 3D Earth Globe with Klein-blue project beacons
+ *  - Clean outer-corner colophon footer
  */
 
+import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { getEarthLandMask } from '../assets/js/monochrome-globe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OUT_PATH = path.join(ROOT, 'assets', 'img', 'og-card.png');
 
-const CHROME_CANDIDATES = [
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-];
-
-async function launchBrowser() {
-  for (const executablePath of CHROME_CANDIDATES) {
-    try {
-      return await chromium.launch({ headless: true, executablePath });
-    } catch {
-      // try next candidate
-    }
-  }
-  return chromium.launch({ headless: true, channel: 'chrome' });
-}
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
 
 const OG_HTML = `<!doctype html>
 <html lang="en">
@@ -40,7 +34,7 @@ const OG_HTML = `<!doctype html>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -57,33 +51,48 @@ const OG_HTML = `<!doctype html>
   }
   .fluted-crown {
     width: 100%;
-    height: 98px;
-    background:
-      linear-gradient(180deg, rgba(255,255,255,0) 42%, #ffffff 100%),
-      repeating-linear-gradient(
-        98deg,
-        rgba(255,255,255,0.92) 0px,
-        rgba(232,240,255,0.60) 7px,
-        rgba(154,178,255,0.28) 20px,
-        rgba(122,148,232,0.34) 34px,
-        rgba(255,255,255,0.96) 44px
-      ),
-      linear-gradient(108deg, #d8e4ff 0%, #a4baff 38%, #edf4ff 68%, #c0d0ff 100%);
+    height: 132px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .fluted-crown canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   .stage {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 410px;
+    grid-template-columns: 1fr 428px;
     align-items: center;
-    padding: 0 96px 12px 104px;
-    gap: 56px;
+    padding: 0 88px 4px 96px;
+    gap: 44px;
+  }
+  .copy-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
   }
   h1 {
-    font-size: 48px;
+    font-size: 56px;
     font-weight: 400;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
     color: #0f141e;
+  }
+  .actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 32px;
+    font-size: 14.5px;
+    letter-spacing: 0.03em;
+    color: #4a5260;
+  }
+  .actions .arrow {
+    color: #2233ff;
+    opacity: 0.85;
   }
   .globe-wrap {
     display: flex;
@@ -91,138 +100,138 @@ const OG_HTML = `<!doctype html>
     justify-content: center;
   }
   #og-globe {
-    width: 376px;
-    height: 376px;
+    width: 408px;
+    height: 408px;
     display: block;
   }
   .footer-line {
-    padding: 0 104px 36px 104px;
+    padding: 0 96px 28px 96px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 13px;
+    font-size: 12.5px;
     letter-spacing: 0.06em;
     color: #8a93a4;
   }
   .footer-line .url {
     color: #2233ff;
   }
+  .footer-line .coord-plus {
+    color: #2233ff;
+    margin-left: 8px;
+  }
 </style>
 </head>
 <body>
-  <div class="fluted-crown"></div>
+  <div class="fluted-crown" id="og-fluted-stage">
+    <canvas id="og-fluted-canvas"></canvas>
+  </div>
   <div class="stage">
-    <h1>I like to build</h1>
+    <div class="copy-col">
+      <h1>I like to build</h1>
+      <div class="actions">
+        <span>github <span class="arrow">↗</span></span>
+        <span>linkedin</span>
+        <span>resume <span class="arrow">↗</span></span>
+      </div>
+    </div>
     <div class="globe-wrap">
-      <canvas id="og-globe" width="752" height="752"></canvas>
+      <canvas id="og-globe" width="816" height="816"></canvas>
     </div>
   </div>
   <div class="footer-line">
     <span>imari · <span class="url">happycool121.github.io</span></span>
-    <span>+</span>
+    <span>03.1°N · 102.0°E<span class="coord-plus">+</span></span>
   </div>
+  <script type="module">
+    import { mountSingleLeaseFlutedGlass } from '/assets/js/fluted-glass.js';
+    import { buildProjectBeacons, drawMonochromeGlobeFrame } from '/assets/js/monochrome-globe.js';
+    import { PROJECTS } from '/assets/data/projects.js';
+
+    window.__ogReady = (async () => {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const flutedStage = document.getElementById('og-fluted-stage');
+      const flutedCanvas = document.getElementById('og-fluted-canvas');
+      mountSingleLeaseFlutedGlass(flutedCanvas, flutedStage, 'studio_mist');
+
+      const globeCanvas = document.getElementById('og-globe');
+      const ctx = globeCanvas.getContext('2d', { alpha: true });
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      const beacons = buildProjectBeacons(PROJECTS);
+      drawMonochromeGlobeFrame(ctx, 408, {
+        gridN: 43,
+        yaw: (96 * Math.PI) / 180,
+        tilt: (18 * Math.PI) / 180,
+        beacons,
+        hoveredBeaconId: 'slarp',
+        pulseTime: 0.6,
+      });
+      return true;
+    })();
+  </script>
 </body>
 </html>`;
 
-const mask = Array.from(getEarthLandMask());
+function startServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const urlPath = (req.url || '/').split('?')[0];
+      if (urlPath === '/__og.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(OG_HTML);
+        return;
+      }
+      const safeRel = urlPath.replace(/^\/+/, '');
+      const fullPath = path.resolve(ROOT, safeRel);
+      if (!fullPath.startsWith(ROOT) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const ext = path.extname(fullPath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      fs.createReadStream(fullPath).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, url: `http://127.0.0.1:${port}/__og.html` });
+    });
+  });
+}
+
+async function launchBrowser() {
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ];
+  for (const executablePath of candidates) {
+    if (fs.existsSync(executablePath)) {
+      return chromium.launch({
+        headless: true,
+        executablePath,
+        args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist'],
+      });
+    }
+  }
+  return chromium.launch({ headless: true, channel: 'chrome' });
+}
+
+const { server, url } = await startServer();
 const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  await page.setContent(OG_HTML, { waitUntil: 'networkidle' });
+  await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(async () => {
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
+    if (window.__ogReady) await window.__ogReady;
   });
-  await page.evaluate((maskArr) => {
-    const canvas = document.getElementById('og-globe');
-    const ctx = canvas.getContext('2d', { alpha: true });
-    const size = 376;
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-
-    const MASK_W = 240;
-    const MASK_H = 120;
-    const gridN = 37;
-    const pad = size * 0.032;
-    const usable = size - pad * 2;
-    const cellStep = usable / (gridN - 1);
-    const half = (gridN - 1) * 0.5;
-    const yaw = (96 * Math.PI) / 180;
-    const tilt = (18 * Math.PI) / 180;
-    const cosP = Math.cos(tilt);
-    const sinP = Math.sin(tilt);
-    const cosY = Math.cos(yaw);
-    const sinY = Math.sin(yaw);
-
-    const sampleLand = (lat, lon) => {
-      const u = ((lon / (Math.PI * 2) + 0.5) * MASK_W) - 0.5;
-      const v = ((0.5 - lat / Math.PI) * MASK_H) - 0.5;
-      const c0 = ((Math.floor(u) % MASK_W) + MASK_W) % MASK_W;
-      const c1 = (c0 + 1) % MASK_W;
-      const r0 = Math.max(0, Math.min(MASK_H - 1, Math.floor(v)));
-      const r1 = Math.max(0, Math.min(MASK_H - 1, r0 + 1));
-      const fu = u - Math.floor(u);
-      const fv = Math.max(0, Math.min(1, v - Math.floor(v)));
-      const top = maskArr[r0 * MASK_W + c0] + (maskArr[r0 * MASK_W + c1] - maskArr[r0 * MASK_W + c0]) * fu;
-      const bot = maskArr[r1 * MASK_W + c0] + (maskArr[r1 * MASK_W + c1] - maskArr[r1 * MASK_W + c0]) * fu;
-      return top + (bot - top) * fv;
-    };
-
-    const sparkles = new Map([
-      ['19,15', [34, 51, 255]],
-      ['20,16', [14, 165, 233]],
-      ['18,16', [236, 72, 153]],
-      ['21,15', [245, 158, 11]],
-    ]);
-
-    for (let iy = 0; iy < gridN; iy += 1) {
-      const ny = (iy - half) / half;
-      const py = pad + iy * cellStep;
-      for (let ix = 0; ix < gridN; ix += 1) {
-        const nx = (ix - half) / half;
-        const r2 = nx * nx + ny * ny;
-        if (r2 > 0.996) continue;
-        const nz = Math.sqrt(Math.max(0.0001, 1 - r2));
-        const limb = Math.pow(nz, 0.55);
-
-        const y1 = -ny * cosP + nz * sinP;
-        const z1 = ny * sinP + nz * cosP;
-        const wx = nx * cosY + z1 * sinY;
-        const wz = -nx * sinY + z1 * cosY;
-        const lat = Math.asin(Math.max(-1, Math.min(1, y1)));
-        const lon = Math.atan2(wx, wz);
-
-        const land = sampleLand(lat, lon);
-        const px = pad + ix * cellStep;
-        const sp = sparkles.get(`${ix},${iy}`);
-        const rgb = sp || [17, 19, 24];
-
-        if (land >= 0.25) {
-          const landStrength = Math.min(1, (land - 0.20) / 0.72);
-          const outerR = cellStep * (0.24 + 0.175 * limb * landStrength);
-          const lw = Math.max(1.2, cellStep * (0.145 + 0.068 * limb));
-          const strokeR = Math.max(0.95, outerR - lw * 0.5);
-          const alpha = Math.min(1, 0.50 + 0.50 * landStrength * Math.pow(nz, 0.30));
-          ctx.beginPath();
-          ctx.arc(px, py, strokeR, 0, Math.PI * 2);
-          ctx.lineWidth = lw;
-          ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
-          ctx.stroke();
-        } else {
-          const dotR = cellStep * (0.075 + 0.085 * limb);
-          const alpha = 0.22 + 0.34 * limb;
-          ctx.beginPath();
-          ctx.arc(px, py, dotR, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
-          ctx.fill();
-        }
-      }
-    }
-  }, mask);
-
+  await page.waitForTimeout(320);
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated ultra-minimalist OG card: ${OUT_PATH}`);
+  console.log(`Generated v4 OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
+  server.close();
 }
