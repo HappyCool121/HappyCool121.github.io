@@ -1,21 +1,23 @@
 /**
- * Monochrome Dot- & Ring-Matrix 3D Earth Globe
+ * Monochrome Dot- & Ring-Matrix 3D Earth Globe (v4)
  * Inspired by @cabralorenzo's monochrome orthographic dot/ring matrix globe,
  * adapted crisply to #111318 monochrome ink on pure #FFFFFF studio ground.
  *
- * Mechanics:
- *  - Fixed screen-space Cartesian N×N grid (N = 41) clipped to unit sphere disc.
- *  - Authentic 240×120 Natural Earth 110m continent bitmask with bilinear coastline smoothing.
- *  - Ocean cells: crisp pinpoint solid dots tapering toward the spherical limb.
- *  - Land cells: crisp hollow circular rings (○) with open #FFFFFF interior.
- *  - Calm auto-rotation, pointer drag with inertial momentum, and fleeting chromatic
- *    sparkle accents near the pointer decaying smoothly back to monochrome over ~450ms.
- *  - Pauses automatically when offscreen, document.hidden, or prefers-reduced-motion: reduce
- *    (remains manually draggable even when reduced-motion is active).
+ * v4 Upgrade:
+ *  - Scaled to 43×43 orthographic Cartesian matrix for crisp larger Hero stage.
+ *  - 18 interactive geographic project beacons mapped across Earth's continents
+ *    with electric Klein-blue (#2233FF) core + white separation halo.
+ *  - Proximity magnet hover (<= 32px): smoothly eases auto-rotation to 0,
+ *    highlights target reticle (◎), floats a borderless JetBrains Mono project
+ *    name callout (`01 · slarp ↘`), and clicking scrolls smoothly to that project.
+ *  - Outer-corner DOM coordinate readout (#hero-globe-coord) fading in on hover/drag
+ *    and cleanly out ~900ms after pointer leave.
+ *  - Clean open-globe click still triggers 3D great-circle spherical shockwaves.
  */
 
 const MASK_W = 240;
 const MASK_H = 120;
+const GLOBE_PAD_RATIO = 0.032;
 
 // 240×120 equirectangular 1-bit Earth continent landmask (Natural Earth 110m, lat >= -60°)
 const EARTH_MASK_B64 =
@@ -32,6 +34,29 @@ const BASE_INK = [17, 19, 24]; // #111318
 const KLEIN_RGB = [34, 51, 255]; // #2233FF
 const ORCHID_RGB = [217, 70, 239]; // #D946EF
 const MONO_FONT = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+
+// 18 well-separated geographic continental coordinates (min >= 25° pairwise angular separation,
+// 18/18 aligned with Earth's continents so 7–11 project beacons are always visible without overlap)
+export const PROJECT_GEO_MAP = Object.freeze({
+  slarp: { lat: 3.1, lon: 102.0 },
+  'fluted-glass': { lat: 35.7, lon: 139.7 },
+  iris: { lat: 37.5, lon: -122.2 },
+  canvas: { lat: 52.0, lon: -1.5 },
+  'design-canvas': { lat: 46.5, lon: 102.0 },
+  mur: { lat: -33.0, lon: 149.0 },
+  adrouter: { lat: 41.0, lon: -74.0 },
+  'chat-on-steroids': { lat: 16.5, lon: 77.0 },
+  'audio-mixing': { lat: 19.4, lon: -99.1 },
+  swapmemaybe: { lat: 57.0, lon: 42.0 },
+  patchpilot: { lat: 14.0, lon: -11.0 },
+  houruth: { lat: 67.5, lon: -45.0 },
+  convergecart: { lat: -12.0, lon: -75.0 },
+  clinicpass: { lat: -2.0, lon: 36.0 },
+  mh1201: { lat: -24.5, lon: 121.0 },
+  'orbit-core': { lat: 63.0, lon: -152.0 },
+  'oanda-mcp': { lat: -31.0, lon: 22.0 },
+  hearthside: { lat: -22.5, lon: -47.0 },
+});
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -58,6 +83,50 @@ function screenDiscToWorld(nx, ny, cosP, sinP, cosY, sinY) {
   const wz = -x1 * sinY + z1 * cosY;
   const wy = y1;
   return { wx, wy, wz, nz };
+}
+
+export function buildProjectBeacons(projects = []) {
+  return projects.map((project, idx) => {
+    const geo =
+      project.geo ||
+      PROJECT_GEO_MAP[project.id] || {
+        lat: ((idx * 37) % 120) - 55,
+        lon: ((idx * 137.5) % 360) - 180,
+      };
+    const latRad = (geo.lat * Math.PI) / 180;
+    const lonRad = (geo.lon * Math.PI) / 180;
+    const cosLat = Math.cos(latRad);
+    return {
+      idx,
+      id: project.id,
+      index: project.index || String(idx + 1).padStart(2, '0'),
+      label: project.tickerLabel || project.title || project.id,
+      project,
+      latDeg: geo.lat,
+      lonDeg: geo.lon,
+      latRad,
+      lonRad,
+      wx: cosLat * Math.sin(lonRad),
+      wy: Math.sin(latRad),
+      wz: cosLat * Math.cos(lonRad),
+    };
+  });
+}
+
+export function projectBeaconToScreen(beacon, size, cosP, sinP, cosY, sinY) {
+  const x1 = beacon.wx * cosY - beacon.wz * sinY;
+  const z1 = beacon.wx * sinY + beacon.wz * cosY;
+  const y1 = beacon.wy;
+
+  const sx = x1;
+  const sy = y1 * cosP - z1 * sinP;
+  const sz = y1 * sinP + z1 * cosP;
+
+  const pad = size * GLOBE_PAD_RATIO;
+  const usable = size - pad * 2;
+  const px = pad + ((sx + 1) * 0.5) * usable;
+  const py = pad + ((-sy + 1) * 0.5) * usable;
+  return { px, py, sz };
 }
 
 function formatGeoCoord(latRad, lonRad) {
@@ -112,20 +181,34 @@ function cellHash(ix, iy) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
 /**
  * Pure frame renderer usable both in the live Hero and in OG card generation.
  */
 export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
-  const gridN = opts.gridN || 37;
+  const gridN = opts.gridN || 43;
   const yaw = typeof opts.yaw === 'number' ? opts.yaw : (96 * Math.PI) / 180;
   const tilt = typeof opts.tilt === 'number' ? opts.tilt : (18 * Math.PI) / 180;
   const sparkleHeat = opts.sparkleHeat || null;
   const sparkleColorIdx = opts.sparkleColorIdx || null;
   const shockwaves = opts.shockwaves && opts.shockwaves.length ? opts.shockwaves : null;
-  const hoverCoord = opts.hoverCoord || null;
+  const beacons = opts.beacons && opts.beacons.length ? opts.beacons : null;
+  const hoveredBeaconId = opts.hoveredBeaconId || null;
+  const pulseTime = typeof opts.pulseTime === 'number' ? opts.pulseTime : 0;
+  const reducedMotion = Boolean(opts.reducedMotion);
 
   const mask = getEarthLandMask();
-  const pad = size * 0.032;
+  const pad = size * GLOBE_PAD_RATIO;
   const usable = size - pad * 2;
   const cellStep = usable / (gridN - 1);
   const half = (gridN - 1) * 0.5;
@@ -153,7 +236,6 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
       const nz = Math.sqrt(Math.max(0.0001, 1 - r2));
       const limb = Math.pow(nz, 0.55);
 
-      // Inverse orthographic projection -> world coordinates
       const sx = nx;
       const sy = -ny;
       const sz = nz;
@@ -192,7 +274,6 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
           const env = Math.exp(-normDiff * normDiff) * fade;
           if (env > waveIntensity) {
             waveIntensity = env;
-            // Leading edge in crisp Klein blue, inner trailing wake kissed with whisper orchid
             waveOrchidMix = smoothstep(0.06, -0.22, signedDiff) * 0.75;
           }
         }
@@ -238,7 +319,6 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
         ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},${alpha.toFixed(3)})`;
         ctx.stroke();
 
-        // Momentary inner pinpoint dot (◎) along the expanding great-circle wavefront
         if (waveIntensity > 0.14) {
           const coreR = Math.max(0.75, cellStep * (0.045 + 0.065 * waveIntensity));
           ctx.beginPath();
@@ -267,31 +347,161 @@ export function drawMonochromeGlobeFrame(ctx, size, opts = {}) {
     }
   }
 
-  // Transient whisper coordinate stamp (0 alpha at rest so untouched globe stays 100% pure)
-  if (hoverCoord && hoverCoord.alpha > 0.005 && hoverCoord.text) {
-    const a = clamp(hoverCoord.alpha, 0, 1);
-    ctx.save();
-    ctx.font = `400 10px ${MONO_FONT}`;
-    ctx.textBaseline = 'bottom';
-    ctx.textAlign = 'right';
-    const baseY = size - 2;
-    const plusX = size - 2;
-    ctx.fillStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},${(a * 0.78).toFixed(3)})`;
-    ctx.fillText('+', plusX, baseY);
-    ctx.fillStyle = `rgba(138,147,164,${(a * 0.9).toFixed(3)})`;
-    ctx.fillText(`${hoverCoord.text}  `, plusX - 8, baseY);
-    ctx.restore();
+  // Render 18 Interactive Geographic Project Beacons on front hemisphere
+  const projectedVisible = [];
+  if (beacons) {
+    let activeHoverItem = null;
+    for (let i = 0; i < beacons.length; i += 1) {
+      const b = beacons[i];
+      const proj = projectBeaconToScreen(b, size, cosP, sinP, cosY, sinY);
+      if (proj.sz <= 0.06) continue;
+      const item = { beacon: b, px: proj.px, py: proj.py, sz: proj.sz };
+      projectedVisible.push(item);
+      if (hoveredBeaconId && b.id === hoveredBeaconId) {
+        activeHoverItem = item;
+      }
+    }
+
+    projectedVisible.sort((a, b) => a.sz - b.sz);
+
+    // Draw resting beacons cleanly
+    for (let i = 0; i < projectedVisible.length; i += 1) {
+      const { beacon, px, py, sz } = projectedVisible[i];
+      if (activeHoverItem && beacon.id === activeHoverItem.beacon.id) continue;
+
+      const vis = smoothstep(0.06, 0.24, sz);
+      const breath = reducedMotion ? 0 : Math.sin(pulseTime * 2.1 + beacon.idx * 0.85);
+      const scale = clamp(size / 410, 0.78, 1.15);
+
+      // Clean #FFFFFF separation halo so Klein-blue beacon pops cleanly over black ○ rings
+      ctx.beginPath();
+      ctx.arc(px, py, 4.3 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${(0.92 * vis).toFixed(3)})`;
+      ctx.fill();
+
+      // Delicate outer Klein-blue breathing ring
+      ctx.beginPath();
+      ctx.arc(px, py, (5.2 + breath * 0.55) * scale, 0, Math.PI * 2);
+      ctx.lineWidth = 1.0 * scale;
+      ctx.strokeStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},${((0.36 + breath * 0.08) * vis).toFixed(3)})`;
+      ctx.stroke();
+
+      // Crisp solid electric Klein-blue core dot
+      ctx.beginPath();
+      ctx.arc(px, py, 2.65 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},${(0.96 * vis).toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // Draw active hovered beacon target reticle (◎) + razor-sharp floating JetBrains Mono callout
+    if (activeHoverItem) {
+      const { beacon, px, py } = activeHoverItem;
+      const scale = clamp(size / 410, 0.82, 1.15);
+
+      ctx.save();
+      // White separation halo
+      ctx.beginPath();
+      ctx.arc(px, py, 9.2 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.fill();
+
+      // Outer orchid ring
+      ctx.beginPath();
+      ctx.arc(px, py, 8.4 * scale, 0, Math.PI * 2);
+      ctx.lineWidth = 1.25 * scale;
+      ctx.strokeStyle = `rgba(${ORCHID_RGB[0]},${ORCHID_RGB[1]},${ORCHID_RGB[2]},0.86)`;
+      ctx.stroke();
+
+      // Inner Klein-blue ring
+      ctx.beginPath();
+      ctx.arc(px, py, 5.4 * scale, 0, Math.PI * 2);
+      ctx.lineWidth = 1.35 * scale;
+      ctx.strokeStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},0.96)`;
+      ctx.stroke();
+
+      // Core dot
+      ctx.beginPath();
+      ctx.arc(px, py, 2.9 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},1)`;
+      ctx.fill();
+
+      // Floating JetBrains Mono project name label: `01 · slarp ↘`
+      const fontSize = Math.round(11.5 * clamp(size / 400, 0.88, 1.06) * 2) / 2;
+      const idxText = `${beacon.index} · `;
+      const nameText = beacon.label;
+      const arrowText = ' ↘';
+
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+
+      ctx.font = `400 ${fontSize}px ${MONO_FONT}`;
+      const wIdx = ctx.measureText(idxText).width;
+      const wArrow = ctx.measureText(arrowText).width;
+      ctx.font = `500 ${fontSize}px ${MONO_FONT}`;
+      const wName = ctx.measureText(nameText).width;
+
+      const padX = 8;
+      const pillH = Math.round(fontSize + 10);
+      const pillW = Math.ceil(wIdx + wName + wArrow + padX * 2);
+      const leaderGap = 15 * scale;
+
+      const placeLeft = px + leaderGap + pillW > size - 6;
+      const pillX = clamp(
+        placeLeft ? px - leaderGap - pillW : px + leaderGap,
+        6,
+        Math.max(6, size - pillW - 6),
+      );
+      const pillY = clamp(py - pillH * 0.5, 6, Math.max(6, size - pillH - 6));
+      const textMidY = pillY + pillH * 0.5 + 0.5;
+
+      // Delicate leader hairline tick connecting reticle to callout
+      const tickStartX = placeLeft ? px - 8.6 * scale : px + 8.6 * scale;
+      const tickEndX = placeLeft ? pillX + pillW : pillX;
+      ctx.beginPath();
+      ctx.moveTo(tickStartX, py);
+      ctx.lineTo(tickEndX, pillY + pillH * 0.5);
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = `rgba(${KLEIN_RGB[0]},${KLEIN_RGB[1]},${KLEIN_RGB[2]},0.55)`;
+      ctx.stroke();
+
+      // Soft borderless #FFFFFF readability pill (0px border, 0px shadow, >12:1 contrast)
+      drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.fill();
+
+      let tx = pillX + padX;
+      ctx.font = `400 ${fontSize}px ${MONO_FONT}`;
+      ctx.fillStyle = '#2233FF';
+      ctx.fillText(idxText, tx, textMidY);
+      tx += wIdx;
+
+      ctx.font = `500 ${fontSize}px ${MONO_FONT}`;
+      ctx.fillStyle = '#0F141E';
+      ctx.fillText(nameText, tx, textMidY);
+      tx += wName;
+
+      ctx.font = `400 ${fontSize}px ${MONO_FONT}`;
+      ctx.fillStyle = '#2233FF';
+      ctx.fillText(arrowText, tx, textMidY);
+
+      ctx.restore();
+    }
   }
 
-  return { landCount, oceanCount };
+  return { landCount, oceanCount, projectedVisible };
 }
 
-export function mountMonochromeGlobe(canvas) {
+export function mountMonochromeGlobe(canvas, options = {}) {
   if (!canvas) return null;
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return null;
 
-  const gridN = 37;
+  const projects = Array.isArray(options.projects) ? options.projects : [];
+  const coordEl = options.coordEl || null;
+  const onSelectProject = typeof options.onSelectProject === 'function' ? options.onSelectProject : null;
+  const beacons = buildProjectBeacons(projects);
+
+  const gridN = 43;
   const totalCells = gridN * gridN;
   const sparkleHeat = new Float32Array(totalCells);
   const sparkleColorIdx = new Uint8Array(totalCells);
@@ -302,11 +512,13 @@ export function mountMonochromeGlobe(canvas) {
   }
 
   const state = {
-    // Initial framing: Asia / India / China / SE Asia / Australia cleanly centered like reference 00:00
+    // Initial framing: Asia / India / China / SE Asia / Australia cleanly centered
     yaw: (96 * Math.PI) / 180,
     tilt: (18 * Math.PI) / 180,
     velYaw: 0,
     velTilt: 0,
+    autoRotScale: 1,
+    pulseTime: 0,
     dragging: false,
     pointerId: null,
     downX: 0,
@@ -320,9 +532,15 @@ export function mountMonochromeGlobe(canvas) {
     hasActiveSparkles: false,
     shockwaves: [],
     lastShockwaveAt: 0,
+    lastHandledTapAt: 0,
     pointerInDisc: false,
-    coordAlpha: 0,
+    pointerLocalX: null,
+    pointerLocalY: null,
+    hoveredBeacon: null,
+    coordVisible: false,
     coordText: '',
+    lastRenderedCoordText: '',
+    coordHideTimer: 0,
   };
 
   const telemetry = {
@@ -330,23 +548,74 @@ export function mountMonochromeGlobe(canvas) {
     paused: state.reducedMotion,
     yaw: state.yaw,
     tilt: state.tilt,
+    gridN,
     landCells: 0,
     oceanCells: 0,
     activeShockwaves: 0,
     totalShockwaves: 0,
     coordText: '',
     coordAlpha: 0,
+    beaconCount: beacons.length,
+    visibleBeacons: [],
+    hoveredProjectId: null,
+    hoveredProjectLabel: null,
+    beaconClickCount: 0,
+    lastSelectedProjectId: null,
   };
   window.__monochromeGlobeState = telemetry;
 
-  let cssSize = 300;
+  let cssSize = 400;
   let dpr = 1;
   let rafId = 0;
   let lastNow = performance.now();
 
+  function showCoordDom(text) {
+    if (!text) return;
+    if (state.coordHideTimer) {
+      window.clearTimeout(state.coordHideTimer);
+      state.coordHideTimer = 0;
+    }
+    state.coordText = text;
+    state.coordVisible = true;
+    telemetry.coordText = text;
+    telemetry.coordAlpha = 1;
+    if (coordEl) {
+      if (state.lastRenderedCoordText !== text) {
+        coordEl.innerHTML = `${text}<span class="hero-globe-coord-plus" aria-hidden="true">+</span>`;
+        state.lastRenderedCoordText = text;
+      }
+      coordEl.classList.add('is-visible');
+    }
+  }
+
+  function scheduleHideCoordDom(immediate = false) {
+    if (state.coordHideTimer) {
+      window.clearTimeout(state.coordHideTimer);
+      state.coordHideTimer = 0;
+    }
+    const hideNow = () => {
+      state.coordVisible = false;
+      telemetry.coordAlpha = 0;
+      telemetry.coordText = '';
+      if (coordEl) {
+        coordEl.classList.remove('is-visible');
+      }
+    };
+    if (immediate) {
+      hideNow();
+    } else {
+      state.coordHideTimer = window.setTimeout(() => {
+        state.coordHideTimer = 0;
+        if (!state.pointerInDisc && !state.dragging) {
+          hideNow();
+        }
+      }, 900);
+    }
+  }
+
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    const nextSize = Math.max(120, Math.round(Math.min(rect.width || 300, rect.height || rect.width || 300)));
+    const nextSize = Math.max(120, Math.round(Math.min(rect.width || 400, rect.height || rect.width || 400)));
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
     if (
       nextSize === cssSize &&
@@ -361,34 +630,95 @@ export function mountMonochromeGlobe(canvas) {
     canvas.height = Math.round(cssSize * dpr);
   }
 
+  function findNearestBeaconLocal(lx, ly, maxDistPx = 32) {
+    if (lx === null || ly === null || !beacons.length) return null;
+    const cosP = Math.cos(state.tilt);
+    const sinP = Math.sin(state.tilt);
+    const cosY = Math.cos(state.yaw);
+    const sinY = Math.sin(state.yaw);
+
+    let best = null;
+    let bestDist = maxDistPx;
+    for (let i = 0; i < beacons.length; i += 1) {
+      const b = beacons[i];
+      const proj = projectBeaconToScreen(b, cssSize, cosP, sinP, cosY, sinY);
+      if (proj.sz <= 0.10) continue;
+      const dist = Math.hypot(proj.px - lx, proj.py - ly);
+      // Small hysteresis bonus when keeping the already-hovered beacon steady
+      const threshold = state.hoveredBeacon && state.hoveredBeacon.id === b.id ? maxDistPx + 4 : maxDistPx;
+      if (dist <= threshold && dist < bestDist) {
+        bestDist = dist;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  function clientToCanvasLocal(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return {
+      lx: ((clientX - rect.left) / rect.width) * cssSize,
+      ly: ((clientY - rect.top) / rect.height) * cssSize,
+      rect,
+    };
+  }
+
+  function setHoveredBeacon(beacon) {
+    const prevId = state.hoveredBeacon ? state.hoveredBeacon.id : null;
+    const nextId = beacon ? beacon.id : null;
+    state.hoveredBeacon = beacon;
+    telemetry.hoveredProjectId = nextId;
+    telemetry.hoveredProjectLabel = beacon ? `${beacon.index} · ${beacon.label}` : null;
+    canvas.classList.toggle('is-beacon-hover', Boolean(beacon));
+    if (prevId !== nextId) {
+      render();
+    }
+  }
+
   function render() {
     resize();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const counts = drawMonochromeGlobeFrame(ctx, cssSize, {
+    const result = drawMonochromeGlobeFrame(ctx, cssSize, {
       gridN,
       yaw: state.yaw,
       tilt: state.tilt,
       sparkleHeat,
       sparkleColorIdx,
       shockwaves: state.shockwaves,
-      hoverCoord:
-        state.coordAlpha > 0.005
-          ? { text: state.coordText, alpha: state.coordAlpha }
-          : null,
+      beacons,
+      hoveredBeaconId: state.hoveredBeacon ? state.hoveredBeacon.id : null,
+      pulseTime: state.pulseTime,
+      reducedMotion: state.reducedMotion,
     });
+
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width ? rect.width / cssSize : 1;
+    const scaleY = rect.height ? rect.height / cssSize : 1;
+
     telemetry.yaw = state.yaw;
     telemetry.tilt = state.tilt;
-    telemetry.landCells = counts.landCount;
-    telemetry.oceanCells = counts.oceanCount;
+    telemetry.landCells = result.landCount;
+    telemetry.oceanCells = result.oceanCount;
     telemetry.activeShockwaves = state.shockwaves.length;
-    telemetry.coordText = state.coordAlpha > 0.005 ? state.coordText : '';
-    telemetry.coordAlpha = Number(state.coordAlpha.toFixed(3));
+    telemetry.visibleBeacons = result.projectedVisible
+      .filter((item) => item.sz > 0.14)
+      .map((item) => ({
+        id: item.beacon.id,
+        index: item.beacon.index,
+        label: item.beacon.label,
+        x: Number(item.px.toFixed(1)),
+        y: Number(item.py.toFixed(1)),
+        clientX: Number((rect.left + item.px * scaleX).toFixed(1)),
+        clientY: Number((rect.top + item.py * scaleY).toFixed(1)),
+        sz: Number(item.sz.toFixed(3)),
+      }));
   }
 
   function shouldAnimate() {
     if (!state.inViewport || !state.pageVisible) return false;
     if (state.dragging || state.hasActiveSparkles) return true;
-    if (state.shockwaves.length > 0 || state.coordAlpha > 0.005 || state.pointerInDisc) return true;
+    if (state.shockwaves.length > 0) return true;
     if (Math.abs(state.velYaw) > 0.0005 || Math.abs(state.velTilt) > 0.0005) return true;
     return !state.reducedMotion;
   }
@@ -401,20 +731,41 @@ export function mountMonochromeGlobe(canvas) {
     }
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
+    state.pulseTime += dt;
+
+    // Smoothly ease auto-rotation down to 0 whenever a project beacon is hovered
+    const targetAutoScale = state.hoveredBeacon ? 0 : 1;
+    const rotEase = targetAutoScale < state.autoRotScale ? 16 : 4.2;
+    state.autoRotScale += (targetAutoScale - state.autoRotScale) * (1 - Math.exp(-dt * rotEase));
+    if (targetAutoScale === 0 && state.autoRotScale < 0.002) {
+      state.autoRotScale = 0;
+    }
 
     if (!state.dragging) {
-      // Smooth inertial momentum decay
       state.yaw += state.velYaw * dt;
       state.tilt = Math.max(-1.05, Math.min(1.05, state.tilt + state.velTilt * dt));
-      const decay = Math.pow(0.91, dt * 60);
+      const decay = state.hoveredBeacon ? Math.exp(-dt * 14) : Math.pow(0.91, dt * 60);
       state.velYaw *= decay;
       state.velTilt *= decay;
       if (Math.abs(state.velYaw) < 0.0005) state.velYaw = 0;
       if (Math.abs(state.velTilt) < 0.0005) state.velTilt = 0;
 
-      // Calm polar auto-rotation when motion is enabled
-      if (!state.reducedMotion) {
-        state.yaw -= 0.26 * dt;
+      if (!state.reducedMotion && state.autoRotScale > 0.001) {
+        state.yaw -= 0.24 * state.autoRotScale * dt;
+      }
+    }
+
+    // Re-check proximity if pointer is hovering stationary over rotating globe
+    if (!state.dragging && state.pointerLocalX !== null && state.pointerLocalY !== null) {
+      const nearest = findNearestBeaconLocal(state.pointerLocalX, state.pointerLocalY, 32);
+      if ((nearest ? nearest.id : null) !== (state.hoveredBeacon ? state.hoveredBeacon.id : null)) {
+        state.hoveredBeacon = nearest;
+        telemetry.hoveredProjectId = nearest ? nearest.id : null;
+        telemetry.hoveredProjectLabel = nearest ? `${nearest.index} · ${nearest.label}` : null;
+        canvas.classList.toggle('is-beacon-hover', Boolean(nearest));
+        if (nearest) {
+          showCoordDom(formatGeoCoord(nearest.latRad, nearest.lonRad));
+        }
       }
     }
 
@@ -434,7 +785,6 @@ export function mountMonochromeGlobe(canvas) {
     }
     state.hasActiveSparkles = anySparkle;
 
-    // Advance great-circle spherical shockwaves (~1.25s radial expansion)
     if (state.shockwaves.length > 0) {
       for (let i = state.shockwaves.length - 1; i >= 0; i -= 1) {
         state.shockwaves[i].age += dt;
@@ -442,14 +792,6 @@ export function mountMonochromeGlobe(canvas) {
           state.shockwaves.splice(i, 1);
         }
       }
-    }
-
-    // Smoothly fade transient whisper coordinate stamp (in ~140ms, out ~800ms)
-    if (state.pointerInDisc) {
-      state.coordAlpha = Math.min(1, state.coordAlpha + dt / 0.14);
-    } else if (state.coordAlpha > 0) {
-      state.coordAlpha = Math.max(0, state.coordAlpha - dt / 0.8);
-      if (state.coordAlpha < 0.005) state.coordAlpha = 0;
     }
 
     render();
@@ -480,11 +822,10 @@ export function mountMonochromeGlobe(canvas) {
 
   function energizeNearPointer(clientX, clientY) {
     if (state.reducedMotion) return;
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const lx = clientX - rect.left;
-    const ly = clientY - rect.top;
-    const pad = cssSize * 0.032;
+    const local = clientToCanvasLocal(clientX, clientY);
+    if (!local) return;
+    const { lx, ly } = local;
+    const pad = cssSize * GLOBE_PAD_RATIO;
     const usable = cssSize - pad * 2;
     const cellStep = usable / (gridN - 1);
     const gx = (lx - pad) / cellStep;
@@ -505,7 +846,6 @@ export function mountMonochromeGlobe(canvas) {
         if (nx * nx + ny * ny > 0.996) continue;
         const d = Math.hypot(ix - gx, iy - gy);
         if (d > 1.75) continue;
-        // Organic sparse selection (~3–6 cells) echoing @cabralorenzo's cursor sparkle
         const h = cellHash(ix + timeSlot * 7, iy + timeSlot * 13);
         if (d < 0.75 || h > 0.42) {
           const idx = iy * gridN + ix;
@@ -525,28 +865,49 @@ export function mountMonochromeGlobe(canvas) {
   }
 
   function clientToWorldPoint(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    const lx = ((clientX - rect.left) / rect.width) * cssSize;
-    const ly = ((clientY - rect.top) / rect.height) * cssSize;
-    const pad = cssSize * 0.032;
+    const local = clientToCanvasLocal(clientX, clientY);
+    if (!local) return null;
+    const pad = cssSize * GLOBE_PAD_RATIO;
     const usable = cssSize - pad * 2;
-    const nx = ((lx - pad) / usable) * 2 - 1;
-    const ny = ((ly - pad) / usable) * 2 - 1;
+    const nx = ((local.lx - pad) / usable) * 2 - 1;
+    const ny = ((local.ly - pad) / usable) * 2 - 1;
     return screenDiscToWorld(nx, ny, Math.cos(state.tilt), Math.sin(state.tilt), Math.cos(state.yaw), Math.sin(state.yaw));
   }
 
-  function updateHoverCoordinate(clientX, clientY) {
-    const world = clientToWorldPoint(clientX, clientY);
-    if (!world) {
+  function updatePointerHover(clientX, clientY) {
+    const local = clientToCanvasLocal(clientX, clientY);
+    if (!local) {
       state.pointerInDisc = false;
+      state.pointerLocalX = null;
+      state.pointerLocalY = null;
+      setHoveredBeacon(null);
       return;
     }
+    state.pointerLocalX = local.lx;
+    state.pointerLocalY = local.ly;
+
+    const beaconHit = state.dragging ? null : findNearestBeaconLocal(local.lx, local.ly, 32);
+    setHoveredBeacon(beaconHit);
+
+    if (beaconHit) {
+      state.pointerInDisc = true;
+      showCoordDom(formatGeoCoord(beaconHit.latRad, beaconHit.lonRad));
+      return;
+    }
+
+    const world = clientToWorldPoint(clientX, clientY);
+    if (!world) {
+      if (state.pointerInDisc) {
+        state.pointerInDisc = false;
+        scheduleHideCoordDom(false);
+      }
+      return;
+    }
+
     const lat = Math.asin(clamp(world.wy, -1, 1));
     const lon = Math.atan2(world.wx, world.wz);
-    state.coordText = formatGeoCoord(lat, lon);
     state.pointerInDisc = true;
-    ensureLoop();
+    showCoordDom(formatGeoCoord(lat, lon));
   }
 
   function spawnShockwaveAt(clientX, clientY) {
@@ -556,11 +917,9 @@ export function mountMonochromeGlobe(canvas) {
     if (!world) return;
     state.lastShockwaveAt = now;
 
-    // Also refresh coordinate readout on tap/click
     const lat = Math.asin(clamp(world.wy, -1, 1));
     const lon = Math.atan2(world.wx, world.wz);
-    state.coordText = formatGeoCoord(lat, lon);
-    state.coordAlpha = Math.max(state.coordAlpha, 0.92);
+    showCoordDom(formatGeoCoord(lat, lon));
 
     if (!state.reducedMotion) {
       state.shockwaves.push({
@@ -579,6 +938,26 @@ export function mountMonochromeGlobe(canvas) {
     }
   }
 
+  function handleCleanTapAt(clientX, clientY) {
+    state.lastHandledTapAt = performance.now();
+    const local = clientToCanvasLocal(clientX, clientY);
+    const hitBeacon =
+      state.hoveredBeacon ||
+      (local ? findNearestBeaconLocal(local.lx, local.ly, 34) : null);
+
+    if (hitBeacon) {
+      telemetry.beaconClickCount += 1;
+      telemetry.lastSelectedProjectId = hitBeacon.id;
+      showCoordDom(formatGeoCoord(hitBeacon.latRad, hitBeacon.lonRad));
+      if (onSelectProject) {
+        onSelectProject(hitBeacon.project);
+      }
+      return;
+    }
+
+    spawnShockwaveAt(clientX, clientY);
+  }
+
   function onPointerDown(e) {
     state.dragging = true;
     state.pointerId = e.pointerId;
@@ -589,12 +968,27 @@ export function mountMonochromeGlobe(canvas) {
     state.lastY = e.clientY;
     state.velYaw = 0;
     state.velTilt = 0;
-    updateHoverCoordinate(e.clientX, e.clientY);
+
+    // Capture hover target before dragging begins
+    const local = clientToCanvasLocal(e.clientX, e.clientY);
+    if (local) {
+      state.pointerLocalX = local.lx;
+      state.pointerLocalY = local.ly;
+      const preHit = findNearestBeaconLocal(local.lx, local.ly, 34);
+      setHoveredBeacon(preHit);
+      if (preHit) {
+        state.pointerInDisc = true;
+        showCoordDom(formatGeoCoord(preHit.latRad, preHit.lonRad));
+      } else {
+        updatePointerHover(e.clientX, e.clientY);
+      }
+    }
+
     canvas.classList.add('is-grabbing');
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
-      // ignore
+      // ignore synthetic events
     }
     ensureLoop();
   }
@@ -607,46 +1001,59 @@ export function mountMonochromeGlobe(canvas) {
       state.lastY = e.clientY;
       state.dragDist = Math.max(state.dragDist, Math.hypot(e.clientX - state.downX, e.clientY - state.downY));
 
-      const sensitivity = 0.0085;
+      if (state.dragDist >= 6 && state.hoveredBeacon) {
+        setHoveredBeacon(null);
+      }
+
+      const sensitivity = 0.0082;
       state.yaw -= dx * sensitivity;
       state.tilt = Math.max(-1.05, Math.min(1.05, state.tilt + dy * sensitivity));
       state.velYaw = -dx * sensitivity * 16;
       state.velTilt = dy * sensitivity * 16;
 
-      updateHoverCoordinate(e.clientX, e.clientY);
+      updatePointerHover(e.clientX, e.clientY);
       energizeNearPointer(e.clientX, e.clientY);
       render();
       return;
     }
     if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
-      updateHoverCoordinate(e.clientX, e.clientY);
+      updatePointerHover(e.clientX, e.clientY);
       energizeNearPointer(e.clientX, e.clientY);
     }
   }
 
   function endDrag(e) {
     if (!state.dragging || (e && e.pointerId !== state.pointerId)) return;
-    const wasCleanTap = e && e.type === 'pointerup' && state.dragDist < 5;
+    const wasCleanTap = e && e.type === 'pointerup' && state.dragDist < 6;
     state.dragging = false;
     state.pointerId = null;
     canvas.classList.remove('is-grabbing');
     if (wasCleanTap) {
-      spawnShockwaveAt(e.clientX, e.clientY);
+      handleCleanTapAt(e.clientX, e.clientY);
     }
     if (e && e.pointerType !== 'mouse') {
       state.pointerInDisc = false;
+      state.pointerLocalX = null;
+      state.pointerLocalY = null;
+      setHoveredBeacon(null);
+      scheduleHideCoordDom(false);
     }
     ensureLoop();
   }
 
   function onPointerLeave() {
     state.pointerInDisc = false;
+    state.pointerLocalX = null;
+    state.pointerLocalY = null;
+    setHoveredBeacon(null);
+    scheduleHideCoordDom(false);
     ensureLoop();
   }
 
   function onSyntheticClick(e) {
-    if (state.dragDist >= 5) return;
-    spawnShockwaveAt(e.clientX, e.clientY);
+    if (state.dragDist >= 6) return;
+    if (performance.now() - state.lastHandledTapAt < 120) return;
+    handleCleanTapAt(e.clientX, e.clientY);
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -681,8 +1088,6 @@ export function mountMonochromeGlobe(canvas) {
       sparkleHeat.fill(0);
       state.hasActiveSparkles = false;
       state.shockwaves.length = 0;
-      state.pointerInDisc = false;
-      state.coordAlpha = 0;
       state.velYaw = 0;
       state.velTilt = 0;
       render();
@@ -690,6 +1095,10 @@ export function mountMonochromeGlobe(canvas) {
     ensureLoop();
   };
   mq.addEventListener('change', onReducedMotion);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => render());
+  }
 
   // Initial synchronous crisp render
   render();
@@ -699,6 +1108,7 @@ export function mountMonochromeGlobe(canvas) {
     render,
     destroy() {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (state.coordHideTimer) window.clearTimeout(state.coordHideTimer);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);

@@ -1,10 +1,10 @@
 /**
- * Main portfolio controller for Imari (@HappyCool121) — interactive-v3.
+ * Main portfolio controller for Imari (@HappyCool121) — hero-v4.
  * Orchestrates:
- *  1. Tactile single-lease two-pass WebGL2 Fluted Glass top band
- *  2. Tactile "I like to build" JetBrains Mono glyph micro-response
- *  3. Interactive Monochrome Dot- & Ring-Matrix 3D Earth Globe (shockwaves + transient lat/lon)
- *  4. Physics-driven scrubbable horizontal JetBrains Mono project ticker (18 links)
+ *  1. Taller single-lease two-pass WebGL2 Fluted Glass refracting upside-down ASCII water
+ *  2. Enlarged tactile "I like to build" JetBrains Mono glyph micro-response
+ *  3. Pure typographic Hero profile actions (github, linkedin/placeholder, resume PDF)
+ *  4. Enlarged 43×43 Monochrome 3D Globe with 18 clickable project beacons & outer-corner coords
  *  5. 18 direct-manipulation ASCII & 4x4 Bayer-dither gallery spreads
  *  6. Keyboard gallery stepping, whisper corner micro-stepper & PROFILE_CONFIG colophon
  */
@@ -88,307 +88,49 @@ function initHeroHeadingGlyphs() {
 }
 
 /* ============================================================================
-   2. Physics-Driven Scrubbable Horizontal Project Ticker (All 18 Projects)
+   2. Pure Typographic Hero Profile Actions (github, linkedin, resume)
    ============================================================================ */
-function renderProjectTicker() {
-  const track = document.getElementById('project-ticker-track');
-  if (!track) return;
+function initHeroActions() {
+  const linkedinEl = document.getElementById('hero-action-linkedin');
+  const statusEl = document.getElementById('hero-action-status');
+  if (!linkedinEl) return;
 
-  const buildGroup = (isDuplicate) => {
-    const items = PROJECTS.map((p) => {
-      const tabAttr = isDuplicate ? ' tabindex="-1"' : '';
-      return `<a class="ticker-link" href="#project-${escapeHtml(p.id)}"${tabAttr}><span class="ticker-num">${escapeHtml(p.index)}</span><span>${escapeHtml(p.tickerLabel)}</span></a><span class="ticker-sep" aria-hidden="true">·</span>`;
-    }).join('');
-    return `<div class="ticker-group"${isDuplicate ? ' aria-hidden="true"' : ''}>${items}</div>`;
-  };
-
-  track.innerHTML = buildGroup(false) + buildGroup(true);
-}
-
-function initPhysicsTicker() {
-  const track = document.getElementById('project-ticker-track');
-  const viewport = track?.closest('.ticker-viewport');
-  const band = track?.closest('.ticker-band');
-  const heroEl = document.getElementById('hero');
-  if (!track || !viewport || !band) return;
-
-  const firstGroup = track.querySelector('.ticker-group');
-  if (!firstGroup) return;
-
-  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const state = {
-    offset: 0,
-    groupWidth: 0,
-    baseSpeed: -42,
-    autoFactor: 1,
-    targetAutoFactor: 1,
-    throwVel: 0,
-    hovered: false,
-    focused: false,
-    dragging: false,
-    pointerId: null,
-    startX: 0,
-    lastX: 0,
-    lastMoveAt: 0,
-    dragMoved: false,
-    suppressClickUntil: 0,
-    inViewport: true,
-    pageVisible: !document.hidden,
-    reducedMotion: mq.matches,
-    rafId: 0,
-    lastNow: performance.now(),
-  };
-
-  const telemetry = {
-    ready: true,
-    paused: state.reducedMotion,
-    offset: 0,
-    velocity: 0,
-    dragging: false,
-    groupWidth: 0,
-    dragScrubCount: 0,
-    wheelScrubCount: 0,
-  };
-  window.__tickerState = telemetry;
-
-  function measure() {
-    const w = firstGroup.getBoundingClientRect().width;
-    if (w > 10) {
-      state.groupWidth = w;
-      state.baseSpeed = -(w / 48); // Preserves serene 48s resting loop cadence
-      telemetry.groupWidth = Math.round(w);
-    }
+  const configuredLinkedin = PROFILE_CONFIG.social?.linkedinUrl?.trim() || '';
+  if (configuredLinkedin) {
+    const anchor = document.createElement('a');
+    anchor.className = 'hero-action-link';
+    anchor.id = 'hero-action-linkedin';
+    anchor.href = configuredLinkedin;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    anchor.innerHTML = 'linkedin <span class="link-arrow" aria-hidden="true">↗</span>';
+    linkedinEl.replaceWith(anchor);
+    return;
   }
 
-  function wrapOffset() {
-    if (state.groupWidth <= 10) return;
-    while (state.offset <= -state.groupWidth) {
-      state.offset += state.groupWidth;
+  // Clean inline placeholder button when PROFILE_CONFIG.social.linkedinUrl is empty
+  const defaultLabel = 'linkedin';
+  const placeholderLabel = linkedinEl.dataset.placeholderLabel || 'linkedin · soon';
+  let restoreTimer = 0;
+
+  linkedinEl.addEventListener('click', () => {
+    if (restoreTimer) {
+      window.clearTimeout(restoreTimer);
     }
-    while (state.offset > 0) {
-      state.offset -= state.groupWidth;
+    linkedinEl.textContent = placeholderLabel;
+    linkedinEl.classList.add('is-placeholder-active');
+    if (statusEl) {
+      statusEl.textContent = 'LinkedIn profile coming soon.';
     }
-  }
-
-  function applyTransform() {
-    if (state.reducedMotion) {
-      track.style.transform = '';
-      telemetry.offset = 0;
-      return;
-    }
-    wrapOffset();
-    track.style.transform = `translate3d(${state.offset.toFixed(2)}px, 0, 0)`;
-    telemetry.offset = Number(state.offset.toFixed(2));
-  }
-
-  function updateAutoTarget() {
-    state.targetAutoFactor = state.hovered || state.focused ? 0.14 : 1;
-  }
-
-  function shouldAnimate() {
-    return !state.reducedMotion && state.inViewport && state.pageVisible;
-  }
-
-  function tick(now) {
-    state.rafId = 0;
-    if (!shouldAnimate()) {
-      telemetry.paused = true;
-      return;
-    }
-    const dt = Math.min(0.05, Math.max(0.001, (now - state.lastNow) / 1000));
-    state.lastNow = now;
-    if (state.groupWidth <= 10) measure();
-
-    // Smooth deceleration on hover / acceleration back to resting drift
-    const easeRate = state.targetAutoFactor < state.autoFactor ? 8.5 : 4.2;
-    state.autoFactor += (state.targetAutoFactor - state.autoFactor) * (1 - Math.exp(-dt * easeRate));
-
-    if (!state.dragging) {
-      const autoVel = state.baseSpeed * state.autoFactor;
-      const totalVel = autoVel + state.throwVel;
-      state.offset += totalVel * dt;
-      state.throwVel *= Math.pow(0.92, dt * 60);
-      if (Math.abs(state.throwVel) < 0.8) state.throwVel = 0;
-      telemetry.velocity = Number(totalVel.toFixed(1));
-    }
-
-    applyTransform();
-    telemetry.paused = false;
-    state.rafId = window.requestAnimationFrame(tick);
-  }
-
-  function syncLoop() {
-    const animate = shouldAnimate();
-    telemetry.paused = !animate;
-    if (animate) {
-      if (!state.rafId) {
-        state.lastNow = performance.now();
-        state.rafId = window.requestAnimationFrame(tick);
+    restoreTimer = window.setTimeout(() => {
+      linkedinEl.textContent = defaultLabel;
+      linkedinEl.classList.remove('is-placeholder-active');
+      if (statusEl) {
+        statusEl.textContent = '';
       }
-    } else if (state.rafId) {
-      window.cancelAnimationFrame(state.rafId);
-      state.rafId = 0;
-    }
-  }
-
-  viewport.addEventListener('pointerenter', () => {
-    state.hovered = true;
-    updateAutoTarget();
+      restoreTimer = 0;
+    }, 1500);
   });
-
-  viewport.addEventListener('pointerleave', () => {
-    state.hovered = false;
-    updateAutoTarget();
-  });
-
-  viewport.addEventListener('focusin', () => {
-    state.focused = true;
-    updateAutoTarget();
-  });
-
-  viewport.addEventListener('focusout', () => {
-    state.focused = false;
-    updateAutoTarget();
-  });
-
-  viewport.addEventListener('dragstart', (e) => {
-    e.preventDefault();
-  });
-
-  viewport.addEventListener('pointerdown', (e) => {
-    if (state.reducedMotion) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (state.groupWidth <= 10) measure();
-    state.dragging = true;
-    state.pointerId = e.pointerId;
-    state.startX = e.clientX;
-    state.lastX = e.clientX;
-    state.lastMoveAt = performance.now();
-    state.dragMoved = false;
-    state.throwVel = 0;
-    telemetry.dragging = true;
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (!state.dragging || e.pointerId !== state.pointerId) return;
-    const dx = e.clientX - state.lastX;
-    const totalDx = Math.abs(e.clientX - state.startX);
-    if (!state.dragMoved && totalDx >= 5) {
-      state.dragMoved = true;
-      viewport.classList.add('is-grabbing');
-      telemetry.dragScrubCount += 1;
-      try {
-        viewport.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore synthetic events without active pointer
-      }
-    }
-    if (state.dragMoved) {
-      const now = performance.now();
-      const dt = Math.max(0.004, (now - state.lastMoveAt) / 1000);
-      state.lastMoveAt = now;
-      state.offset += dx;
-      const instVel = Math.max(-2200, Math.min(2200, dx / dt));
-      state.throwVel = state.throwVel * 0.45 + instVel * 0.55;
-      telemetry.velocity = Number(state.throwVel.toFixed(1));
-      applyTransform();
-    }
-    state.lastX = e.clientX;
-  });
-
-  function finishDrag(e) {
-    if (!state.dragging || (e && e.pointerId !== state.pointerId)) return;
-    if (state.dragMoved) {
-      state.suppressClickUntil = performance.now() + 320;
-    }
-    state.dragging = false;
-    state.pointerId = null;
-    telemetry.dragging = false;
-    viewport.classList.remove('is-grabbing');
-    try {
-      if (e && viewport.hasPointerCapture(e.pointerId)) {
-        viewport.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  window.addEventListener('pointerup', finishDrag);
-  window.addEventListener('pointercancel', finishDrag);
-
-  viewport.addEventListener(
-    'click',
-    (e) => {
-      if (state.dragMoved || performance.now() < state.suppressClickUntil) {
-        e.preventDefault();
-        e.stopPropagation();
-        state.dragMoved = false;
-      }
-    },
-    true,
-  );
-
-  // Horizontal two-finger trackpad / wheel scrub without hijacking vertical scroll
-  band.addEventListener(
-    'wheel',
-    (e) => {
-      if (state.reducedMotion) return;
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 1) return;
-      e.preventDefault();
-      if (state.groupWidth <= 10) measure();
-      state.offset -= e.deltaX * 0.72;
-      state.throwVel = Math.max(-1800, Math.min(1800, state.throwVel - e.deltaX * 5.2));
-      telemetry.wheelScrubCount += 1;
-      applyTransform();
-      syncLoop();
-    },
-    { passive: false },
-  );
-
-  const ro = new ResizeObserver(() => {
-    measure();
-    applyTransform();
-  });
-  ro.observe(firstGroup);
-
-  if (heroEl) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        state.inViewport = entries.some((entry) => entry.isIntersecting);
-        syncLoop();
-      },
-      { threshold: 0.02 },
-    );
-    io.observe(heroEl);
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    state.pageVisible = !document.hidden;
-    syncLoop();
-  });
-
-  mq.addEventListener('change', (e) => {
-    state.reducedMotion = e.matches;
-    if (state.reducedMotion) {
-      state.throwVel = 0;
-      state.dragging = false;
-      viewport.classList.remove('is-grabbing');
-    }
-    applyTransform();
-    syncLoop();
-  });
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      measure();
-      applyTransform();
-    });
-  }
-
-  measure();
-  applyTransform();
-  syncLoop();
 }
 
 /* ============================================================================
@@ -619,7 +361,7 @@ function mountColophon() {
    ============================================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   initHeroHeadingGlyphs();
-  renderProjectTicker();
+  initHeroActions();
   renderProjectPages();
   mountColophon();
 
@@ -629,8 +371,18 @@ document.addEventListener('DOMContentLoaded', () => {
     'studio_mist',
   );
 
-  mountMonochromeGlobe(document.getElementById('hero-globe-canvas'));
-  initPhysicsTicker();
+  mountMonochromeGlobe(document.getElementById('hero-globe-canvas'), {
+    projects: PROJECTS,
+    coordEl: document.getElementById('hero-globe-coord'),
+    onSelectProject(project) {
+      if (!project || !project.id) return;
+      const target = document.getElementById(`project-${project.id}`);
+      if (!target) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    },
+  });
+
   mountProjectArtworks();
   initCornerCoordinateAndKeyboardNav();
 });

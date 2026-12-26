@@ -1,5 +1,5 @@
 /* ============================================================================
-   HappyCool121.github.io — Ultra-Minimalist JetBrains Mono Gallery (v2)
+   HappyCool121.github.io — Ultra-Minimalist JetBrains Mono Gallery (v4)
    Pure #FFFFFF studio ground, zero navbar, zero frame rails, zero card boxes,
    Flat-Solid Versine UI invariant (0px borders, 0px outlines, 0 box-shadows,
    background-image: none on all UI elements and links).
@@ -10,7 +10,6 @@
   --ink: #0f141e;
   --ink-body: #4a5260;
   --ink-muted: #8a93a4;
-  --ink-ticker: #525b6b;
   --klein: #2233ff;
   --orchid: #d946ef;
   --focus-fill: #eef2ff;
@@ -76,6 +75,18 @@ button:focus-visible {
   border-radius: 3px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Visually hidden skip link (surfaces only on keyboard focus) */
 .skip-link {
   position: fixed;
@@ -95,23 +106,24 @@ button:focus-visible {
 }
 
 /* ============================================================================
-   HERO: PLAIN FLUTED GLASS -> "I like to build" -> MONOCHROME GLOBE -> TICKER
+   HERO (v4): FLUTED GLASS ASCII WATER -> TITLE + LINKS -> 18-BEACON GLOBE
    ============================================================================ */
 .hero {
+  position: relative;
   min-height: 100svh;
   width: 100%;
   background: var(--bg);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding-bottom: clamp(28px, 4.5vh, 52px);
+  justify-content: flex-start;
+  padding-bottom: clamp(26px, 4vh, 46px);
 }
 
-/* A. Completely plain frameless top Fluted Glass surface */
+/* A. Taller frameless top Fluted Glass crown refracting upside-down ASCII water */
 .fluted-band {
   width: 100%;
-  height: clamp(104px, 14vh, 148px);
+  height: clamp(148px, 20vh, 206px);
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
@@ -133,24 +145,25 @@ button:focus-visible {
   opacity: 0;
 }
 
-/* B & C. Centered Title + Monochrome Dot/Ring Matrix Globe */
+/* B & C. Centered Enlarged Title + Pure Typographic Actions + Enlarged 3D Globe */
 .hero-center {
   width: 100%;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding-inline: 24px;
-  margin-top: clamp(52px, 8vh, 88px);
-  margin-bottom: clamp(44px, 7vh, 80px);
+  padding-top: clamp(18px, 3vh, 38px);
+  padding-bottom: clamp(12px, 2vh, 28px);
 }
 
 .hero-title {
   font-family: var(--mono);
   font-weight: 400;
-  font-size: clamp(1.45rem, 2.3vw, 2.05rem);
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font-size: clamp(2.0rem, 3.6vw, 3.1rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
   color: var(--ink);
   text-align: center;
   user-select: none;
@@ -168,10 +181,52 @@ button:focus-visible {
   color: var(--klein);
 }
 
+/* Pure typographic JetBrains Mono primary links (zero pill background, 0px border) */
+.hero-actions {
+  margin-top: clamp(12px, 1.8vh, 20px);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px clamp(24px, 3.4vw, 44px);
+}
+
+.hero-action-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  padding: 4px 2px;
+  font-family: var(--mono);
+  font-size: clamp(0.78rem, 0.95vw, 0.88rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  color: var(--ink-body);
+  background: transparent;
+  background-color: transparent;
+  background-image: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  transition: color 150ms ease, opacity 150ms ease;
+}
+
+.hero-action-link:hover {
+  color: var(--klein);
+}
+
+.hero-action-placeholder.is-placeholder-active {
+  color: var(--ink-muted);
+}
+
+.hero-action-placeholder.is-placeholder-active:hover {
+  color: var(--ink-muted);
+}
+
 .globe-stage {
-  margin-top: clamp(36px, 5.5vh, 64px);
-  width: clamp(250px, 34vmin, 350px);
-  max-width: calc(100vw - 48px);
+  margin-top: clamp(22px, 3.6vh, 42px);
+  width: clamp(304px, 46vmin, 452px);
+  max-width: calc(100vw - 40px);
   aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
@@ -188,84 +243,42 @@ button:focus-visible {
   -webkit-user-select: none;
 }
 
+.globe-canvas.is-beacon-hover {
+  cursor: pointer;
+}
+
 .globe-canvas.is-grabbing {
   cursor: grabbing;
 }
 
-/* D. Seamless Horizontal Scrolling Project Ticker */
-.ticker-band {
-  width: 100%;
-  flex-shrink: 0;
-  padding-block: 8px;
-}
-
-.ticker-viewport {
-  width: 100%;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: pan-y;
+/* Outer-corner whisper coordinate readout for Hero Globe (0 opacity at rest) */
+.hero-globe-coord {
+  position: absolute;
+  right: clamp(22px, 3.6vw, 52px);
+  bottom: clamp(20px, 3.2vh, 40px);
+  z-index: 5;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  opacity: 0;
+  transition: opacity 260ms ease;
 }
 
-.ticker-viewport.is-grabbing {
-  cursor: grabbing;
+.hero-globe-coord.is-visible {
+  opacity: 1;
 }
 
-.ticker-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: none;
-}
-
-.ticker-group {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.ticker-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  padding: 6px 4px;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  color: var(--ink-ticker);
-  transition: color 150ms ease, transform 150ms ease, opacity 150ms ease;
-}
-
-.ticker-link:hover {
+.hero-globe-coord-plus {
   color: var(--klein);
-  transform: translateY(-1px);
-}
-
-.ticker-viewport.is-grabbing .ticker-link {
-  cursor: grabbing;
-}
-
-.ticker-num {
-  color: var(--ink-muted);
-  font-size: 11.5px;
-  transition: color 150ms ease;
-}
-
-.ticker-link:hover .ticker-num {
-  color: var(--klein);
-}
-
-.ticker-sep {
-  display: inline-block;
-  padding-inline: 18px;
-  color: var(--ink-muted);
-  opacity: 0.55;
-  font-size: 12px;
-  user-select: none;
+  opacity: 0.78;
+  margin-left: 8px;
 }
 
 /* ============================================================================
@@ -399,6 +412,7 @@ button:focus-visible {
   transition: transform 150ms ease, color 150ms ease;
 }
 
+.hero-action-link:hover .link-arrow,
 .project-link:hover .link-arrow,
 .colophon-links a:hover .link-arrow {
   transform: translate(2px, -2px);
@@ -688,22 +702,30 @@ button:focus-visible {
 }
 
 @media (max-width: 480px) {
+  .hero {
+    padding-bottom: 36px;
+  }
+
   .hero-center {
-    margin-top: clamp(36px, 6vh, 60px);
-    margin-bottom: clamp(30px, 5vh, 52px);
+    padding-inline: 18px;
+    padding-top: clamp(16px, 2.8vh, 30px);
+    padding-bottom: 18px;
+  }
+
+  .hero-actions {
+    gap: 8px 26px;
   }
 
   .globe-stage {
-    margin-top: clamp(28px, 4.5vh, 44px);
-    width: min(260px, calc(100vw - 48px));
+    margin-top: clamp(20px, 3.4vh, 34px);
+    width: clamp(280px, 84vw, 336px);
+    max-width: calc(100vw - 36px);
   }
 
-  .ticker-link {
-    font-size: 12.5px;
-  }
-
-  .ticker-sep {
-    padding-inline: 14px;
+  .hero-globe-coord {
+    right: 18px;
+    bottom: 14px;
+    font-size: 10.5px;
   }
 
   .project-page {
@@ -716,6 +738,16 @@ button:focus-visible {
   }
 }
 
+@media (max-width: 360px) {
+  .hero-title {
+    font-size: clamp(1.65rem, 8.2vw, 2.0rem);
+  }
+
+  .globe-stage {
+    width: min(284px, calc(100vw - 32px));
+  }
+}
+
 /* ============================================================================
    REDUCED MOTION SUPPORT
    ============================================================================ */
@@ -724,30 +756,7 @@ button:focus-visible {
     scroll-behavior: auto;
   }
 
-  .ticker-viewport {
-    cursor: default;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    -webkit-mask-image: none;
-    mask-image: none;
-    padding-inline: 24px;
-    scrollbar-width: none;
-  }
-
-  .ticker-viewport::-webkit-scrollbar {
-    display: none;
-  }
-
-  .ticker-track {
-    animation: none;
-    transform: none !important;
-  }
-
-  .ticker-group[aria-hidden='true'] {
-    display: none;
-  }
-
-  .ticker-link:hover,
+  .hero-action-link:hover .link-arrow,
   .project-link:hover .link-arrow,
   .colophon-links a:hover .link-arrow,
   #corner-prev:hover,
