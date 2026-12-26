@@ -384,14 +384,17 @@ async function runBrowserChecks(baseUrl) {
 
       if (bp.width === 390) {
         const mobileFluted = await page.evaluate(() => ({ ...window.__flutedGlassState }));
+        const mobileNonOverlapOk =
+          (mobileFluted.cellWidthCss ?? 0) >= (mobileFluted.fontSizeCss ?? 99) * 0.63;
         assertCheck(
-          'Mobile 390x844 Flute & Micro-ASCII Scaling Gate (7 <= fluteCount <= 12, small CSS glyphs)',
+          'Mobile 390x844 Flute & Non-Overlapping Micro-ASCII Gate (7..12 flutes, cellW >= font * 0.63)',
           (mobileFluted.fluteCount ?? 0) >= 7 &&
             (mobileFluted.fluteCount ?? 0) <= 12 &&
-            (mobileFluted.asciiCols ?? 0) >= 110 &&
-            (mobileFluted.fontSizeCss ?? 99) <= 8 &&
+            (mobileFluted.asciiCols ?? 0) >= 80 &&
+            (mobileFluted.fontSizeCss ?? 99) <= 7.0 &&
+            mobileNonOverlapOk &&
             (mobileFluted.activeGlyphCells ?? 0) > 0,
-          `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, cellW=${mobileFluted.cellWidthCss}px, font=${mobileFluted.fontSizeCss}px, glyphs=${mobileFluted.activeGlyphCells}`,
+          `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, cellW=${mobileFluted.cellWidthCss}px, font=${mobileFluted.fontSizeCss}px, ratio=${((mobileFluted.cellWidthCss || 0) / Math.max(0.1, mobileFluted.fontSizeCss || 1)).toFixed(3)}, glyphs=${mobileFluted.activeGlyphCells}`,
         );
 
         await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero-rest.png') });
@@ -631,10 +634,12 @@ async function runBrowserChecks(baseUrl) {
     const flState = heroAudit.flutedState || {};
     const centerLimbPx = flState.centerLimbPx ?? 0;
     const edgeLimbPx = flState.edgeLimbPx ?? 0;
+    const desktopCellRatio = (flState.cellWidthCss ?? 0) / Math.max(0.1, flState.fontSizeCss ?? 1);
     const microAsciiScaleOk =
-      (flState.asciiCols ?? 0) >= 360 &&
-      (flState.cellWidthCss ?? 99) <= 4.2 &&
-      (flState.fontSizeCss ?? 99) <= 8 &&
+      (flState.asciiCols ?? 0) >= 320 &&
+      (flState.cellWidthCss ?? 99) <= 4.5 &&
+      (flState.fontSizeCss ?? 99) <= 7.0 &&
+      (flState.cellWidthCss ?? 0) >= (flState.fontSizeCss ?? 99) * 0.63 &&
       (flState.activeGlyphCells ?? 0) > 0 &&
       (flState.focalPeakRatio ?? 1) < 0.10;
     const wideFlutesOk = (flState.fluteCount ?? 0) >= 18 && (flState.fluteCount ?? 0) <= 22;
@@ -661,9 +666,9 @@ async function runBrowserChecks(baseUrl) {
       Math.abs(flutedPixelAudit.bottomRight.b - 10) <= 12;
 
     assertCheck(
-      'Solar v6 Micro-ASCII & Wide-Flute Scale Gate (cols >= 360, cellW <= 4.2px, font <= 8px, 18..22 flutes, <10% peaks)',
+      'Solar v6 Micro-ASCII & Wide-Flute Scale Gate (cols >= 320, cellW <= 4.5px, font <= 7px, cellW >= font*0.63, 18..22 flutes, <10% peaks)',
       flState.presetId === 'solar_sun' && microAsciiScaleOk && wideFlutesOk && centerLimbPx > edgeLimbPx * 1.6,
-      `grid=${flState.asciiCols}x${flState.asciiRows}, cellW=${flState.cellWidthCss}px, font=${flState.fontSizeCss}px, dpr=${flState.asciiDpr}, flutes=${flState.fluteCount}(${flState.fluteWidthPx}px/rib), glyphs=${flState.activeGlyphCells}, focalPeakRatio=${(Number(flState.focalPeakRatio || 0) * 100).toFixed(1)}%, limb=${centerLimbPx}px/${edgeLimbPx}px`,
+      `grid=${flState.asciiCols}x${flState.asciiRows}, cellW=${flState.cellWidthCss}px, font=${flState.fontSizeCss}px, ratio=${desktopCellRatio.toFixed(3)}, dpr=${flState.asciiDpr}, flutes=${flState.fluteCount}(${flState.fluteWidthPx}px/rib), glyphs=${flState.activeGlyphCells}, focalPeakRatio=${(Number(flState.focalPeakRatio || 0) * 100).toFixed(1)}%, limb=${centerLimbPx}px/${edgeLimbPx}px`,
     );
 
     assertCheck(

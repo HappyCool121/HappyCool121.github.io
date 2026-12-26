@@ -27,12 +27,12 @@ export const FLUTED_PRESETS = Object.freeze({
     id: 'solar_sun',
     name: 'Solar Sun v6',
     patternIndex: 0,
-    glassPattern: 's_curve',
+    glassPattern: 'vertical_flute',
     phaseOffset: 0.18,
     fluteWidthPx: 72,
-    curvature: 0.16,
-    angleDeg: 4.2,
-    refraction: 1.42,
+    curvature: 0.0,
+    angleDeg: 0.0,
+    refraction: 1.24,
     fallbackGradient:
       'radial-gradient(ellipse 46% 58% at 50% 0%, rgba(217, 91, 20, 0.28) 0%, rgba(110, 35, 11, 0.14) 44%, rgba(6, 7, 10, 0) 78%)',
   },
@@ -190,13 +190,14 @@ void main() {
   float pulseEnv = exp(-pow((pulseDist - pulseFront) / 0.072, 2.0)) * pulseAmp;
   float pulseWave = sin((pulseDist - pulseFront) * 28.0) * pulseEnv;
 
-  // Gentle organic S-curve medium-wide optical flutes (~18-22 ribs on 1440px desktop)
+  // Clean vertical architectural plano-convex optical flutes (~18-22 ribs on 1440px desktop)
+  // Zero diagonal S-bowing so the inverted Sun dome silhouette stays smooth & unbroken across seams
   float sFreq = 2.05;
-  float sAmp = max(0.014, u_curvature * 0.85);
+  float sAmp = max(0.0, u_curvature);
   float waveOffset = sAmp * sin(v * sFreq + 0.35);
   float slope = sAmp * sFreq * cos(v * sFreq + 0.35);
-  float pointerPhaseWarp = ptrLocal * (0.20 * clamp(u_pointerVel.x * 0.45, -1.0, 1.0) - ptrDx * 1.45);
-  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.22;
+  float pointerPhaseWarp = ptrLocal * (0.14 * clamp(u_pointerVel.x * 0.45, -1.0, 1.0) - ptrDx * 0.95);
+  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.16;
   vec2 axisU = normalize(baseU + slope * baseV);
   vec2 axisV = vec2(-axisU.y, axisU.x);
 
@@ -204,39 +205,39 @@ void main() {
   float t = fract(phase);
   float fw = max(fwidth(phase), 0.0016);
 
-  // Clean wide cylindrical plano-convex optical rib profile
-  float leftSeam = smoothstep(0.0, max(0.024, fw * 1.7), t);
-  float rightEdge = smoothstep(1.0, 1.0 - max(0.018, fw * 1.4), t);
+  // Clean vertical plano-convex cylindrical optical rib profile (purely horizontal refraction: ny = 0)
+  float leftSeam = smoothstep(0.0, max(0.022, fw * 1.6), t);
+  float rightEdge = smoothstep(1.0, 1.0 - max(0.016, fw * 1.4), t);
   float seam = leftSeam * rightEdge;
-  float edgeShadow = smoothstep(0.0, 0.075, t) * smoothstep(1.0, 0.925, t);
+  float edgeShadow = smoothstep(0.0, 0.068, t) * smoothstep(1.0, 0.932, t);
 
-  float s = pow(clamp(t, 0.0001, 1.0), 0.88);
-  float nx = mix(-0.76, 0.80, s);
-  float bevelL = 1.0 - smoothstep(0.0, 0.13, t);
-  float bevelR = smoothstep(0.87, 1.0, t);
-  nx = mix(nx, -0.94, bevelL * 0.44);
-  nx = mix(nx, 0.94, bevelR * 0.40);
-  float nxFlute = clamp(nx, -0.96, 0.96);
-  float nyFlute = 0.032 * sin(v * 1.95 + fluteId * 0.85);
-  float nzFlute = sqrt(max(0.06, 1.0 - min(0.94, nxFlute * nxFlute * 0.82 + nyFlute * nyFlute)));
+  float s = pow(clamp(t, 0.0001, 1.0), 0.92);
+  float nx = mix(-0.72, 0.76, s);
+  float bevelL = 1.0 - smoothstep(0.0, 0.11, t);
+  float bevelR = smoothstep(0.89, 1.0, t);
+  nx = mix(nx, -0.88, bevelL * 0.32);
+  nx = mix(nx, 0.88, bevelR * 0.30);
+  float nxFlute = clamp(nx, -0.90, 0.90);
+  float nyFlute = 0.0;
+  float nzFlute = sqrt(max(0.12, 1.0 - min(0.88, nxFlute * nxFlute * 0.82)));
 
   vec2 nScreenXY = nxFlute * axisU + nyFlute * axisV;
   vec3 N = normalize(vec3(nxFlute, nyFlute, nzFlute));
   vec3 Nscreen = normalize(vec3(nScreenXY, nzFlute));
 
-  // Snell's law refraction: tack-sharp primary tap + whisper-warm bevel dispersion (zero green/cyan fringe!)
-  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.24 + pulseEnv * 0.32);
+  // Refined Snell optical lens: clear per-rib refraction without jagged step-cuts or glyph stretching
+  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.22 + pulseEnv * 0.28);
   vec3 incident = vec3(0.0, 0.0, -1.0);
-  float edgeDispMask = clamp(bevelL * 0.90 + bevelR * 0.82, 0.0, 1.0);
-  float dispSpread = 0.010 * min(localRefraction, 2.0) + (ptrLocal * 0.007 + pulseEnv * 0.010);
+  float edgeDispMask = clamp(bevelL * 0.88 + bevelR * 0.80, 0.0, 1.0);
+  float dispSpread = 0.008 * min(localRefraction, 1.8) + (ptrLocal * 0.006 + pulseEnv * 0.008);
   vec3 refrR = refract(incident, Nscreen, 1.0 / max(1.18, 1.50 - dispSpread));
   vec3 refrG = refract(incident, Nscreen, 1.0 / 1.52);
 
-  float asciiBevelAmp = 1.0 + 0.58 * (bevelL + bevelR);
-  float asciiThickness = 0.100 * localRefraction * asciiBevelAmp * sunGlassMask;
+  float asciiBevelAmp = 1.0 + 0.26 * (bevelL + bevelR);
+  float asciiThickness = 0.025 * localRefraction * asciiBevelAmp * sunGlassMask;
   vec2 aspectScale = vec2(1.0 / max(u_aspect, 0.25), 1.0);
   vec2 asciiDispCenter = refrG.xy * asciiThickness * aspectScale;
-  vec2 asciiDispWarm = (refrR.xy - refrG.xy) * (0.75 + 0.45 * edgeDispMask) * asciiThickness * aspectScale;
+  vec2 asciiDispWarm = (refrR.xy - refrG.xy) * (0.75 + 0.40 * edgeDispMask) * asciiThickness * aspectScale;
 
   // 1. Single-tap locked-RGB refracted micro-ASCII & pinpoint micro-dot wisps (zero green/cyan split)
   vec4 aC = sampleAscii(vUv + asciiDispCenter);
@@ -410,20 +411,20 @@ function createMicroAsciiSunSim() {
     ['rgba(217, 91, 20, 0.72)', 'rgba(158, 53, 13, 0.16)'],     // 3: cooling ember pinpoint
   ];
 
-  let cols = 406;
-  let rows = 38;
+  let cols = 339;
+  let rows = 32;
   let pxW = 3240;
   let pxH = 477;
   let cssW = 1440;
   let cssH = 212;
   let asciiDpr = 2.25;
-  let cellWidthCss = 3.55;
-  let cellHeightCss = 5.58;
-  let fontSizeCss = 6.9;
+  let cellWidthCss = 4.25;
+  let cellHeightCss = 6.63;
+  let fontSizeCss = 6.4;
   let atlasCW = 12;
-  let atlasCH = 16;
+  let atlasCH = 18;
   let atlasFontPx = 0;
-  let dotSpriteSize = 14;
+  let dotSpriteSize = 10;
   let atlasDirty = true;
 
   let h = new Float32Array(cols);
@@ -431,7 +432,7 @@ function createMicroAsciiSunSim() {
   let domeSurf = new Float32Array(cols);
 
   const wisps = [];
-  const MAX_WISPS = 72;
+  const MAX_WISPS = 112;
   let simClock = 1.65;
   let nextAmbientWispAt = 1.85;
   let wispSeq = 0;
@@ -516,61 +517,51 @@ function createMicroAsciiSunSim() {
     const cellH = pxH / rows;
     const targetFontPx = Math.max(10, fontSizeCss * asciiDpr);
     atlasFontPx = targetFontPx;
-    atlasCW = Math.max(10, Math.ceil(cellW * 1.48));
-    atlasCH = Math.max(12, Math.ceil(cellH * 1.38));
+    atlasCW = Math.max(10, Math.ceil(cellW * 1.18));
+    atlasCH = Math.max(12, Math.ceil(cellH * 1.18));
 
     atlasCanvas.width = atlasCW * RAMP_GLYPHS.length;
     atlasCanvas.height = atlasCH * COLOR_STOPS.length;
     atlasCtx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+    // True 1:1 JetBrains Mono proportions with crisp breathing room (zero horizontal hScale squishing)
     atlasCtx.font = `500 ${targetFontPx.toFixed(2)}px ${MONO_FONT}`;
     atlasCtx.textAlign = 'center';
     atlasCtx.textBaseline = 'middle';
-
-    // Keep characters crisply separated on compact mobile cell widths while untouched (1.0) on desktop
-    const hScale = cellWidthCss < 3.25 ? clamp(cellWidthCss / 3.25, 0.84, 1.0) : 1.0;
 
     for (let ci = 0; ci < COLOR_STOPS.length; ci += 1) {
       atlasCtx.fillStyle = COLOR_STOPS[ci];
       const cy = (ci + 0.5) * atlasCH;
       for (let gi = 0; gi < RAMP_GLYPHS.length; gi += 1) {
         const cx = (gi + 0.5) * atlasCW;
-        if (hScale < 0.995) {
-          atlasCtx.save();
-          atlasCtx.translate(cx, cy);
-          atlasCtx.scale(hScale, 1);
-          atlasCtx.fillText(RAMP_GLYPHS[gi], 0, 0);
-          atlasCtx.restore();
-        } else {
-          atlasCtx.fillText(RAMP_GLYPHS[gi], cx, cy);
-        }
+        atlasCtx.fillText(RAMP_GLYPHS[gi], cx, cy);
       }
     }
 
-    // Bake pinpoint micro-dot sprites (1.5-2.5px CSS diameter -> razor-crisp radial dot at 2.25x DPR)
-    dotSpriteSize = Math.max(10, Math.ceil(4.8 * asciiDpr));
+    // Bake razor-crisp pinpoint micro-dot sprites (~1.3-2.0px CSS core with minimal halo)
+    dotSpriteSize = Math.max(8, Math.ceil(3.2 * asciiDpr));
     dotCanvas.width = dotSpriteSize * DOT_COLORS.length;
     dotCanvas.height = dotSpriteSize;
     dotCtx.clearRect(0, 0, dotCanvas.width, dotCanvas.height);
     const rCenter = dotSpriteSize * 0.5;
-    const coreRad = 1.05 * asciiDpr; // ~2.1px CSS diameter crisp pinpoint dot
-    const haloRad = 2.05 * asciiDpr;
+    const coreRad = 0.78 * asciiDpr; // ~1.56px CSS diameter razor-crisp pinpoint dot
+    const haloRad = 1.14 * asciiDpr; // minimal anti-aliased edge (zero blurry glow)
 
     for (let di = 0; di < DOT_COLORS.length; di += 1) {
       const cx = (di + 0.5) * dotSpriteSize;
       const grad = dotCtx.createRadialGradient(cx, rCenter, 0, cx, rCenter, haloRad);
       grad.addColorStop(0.0, DOT_COLORS[di][0]);
-      grad.addColorStop(0.48, DOT_COLORS[di][0]);
-      grad.addColorStop(0.76, DOT_COLORS[di][1]);
+      grad.addColorStop(0.68, DOT_COLORS[di][0]);
+      grad.addColorStop(0.88, DOT_COLORS[di][1]);
       grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
       dotCtx.fillStyle = grad;
       dotCtx.beginPath();
       dotCtx.arc(cx, rCenter, haloRad, 0, Math.PI * 2);
       dotCtx.fill();
 
-      // Solid crisp inner core so tiny dots survive Snell refraction cleanly
+      // Solid crisp pinpoint core
       dotCtx.fillStyle = DOT_COLORS[di][0];
       dotCtx.beginPath();
-      dotCtx.arc(cx, rCenter, coreRad * 0.72, 0, Math.PI * 2);
+      dotCtx.arc(cx, rCenter, coreRad * 0.82, 0, Math.PI * 2);
       dotCtx.fill();
     }
 
@@ -630,23 +621,18 @@ function createMicroAsciiSunSim() {
     const nextPxW = Math.max(2, Math.round(safeW * nextAsciiDpr));
     const nextPxH = Math.max(2, Math.round(safeH * nextAsciiDpr));
 
-    // Proportional micro-ASCII grid scale:
-    //  - 1440px desktop -> ~406 cols x ~38 rows (~3.55px CSS cell width, ~6.9px CSS font)
-    //  - 390px mobile   -> ~136 cols x ~34 rows (~2.87px CSS cell width, ~6.5px CSS font)
-    //  - 320px mobile   -> ~116 cols x ~33 rows (~2.76px CSS cell width, ~6.4px CSS font)
-    const targetCellW =
-      safeW >= 900
-        ? 3.55
-        : 2.75 + ((clamp(safeW, 320, 900) - 320) / 580) * 0.80;
-    const targetCols = clamp(Math.round(safeW / targetCellW), 104, 440);
-    const targetCellH = safeH >= 190 ? 5.58 : 5.32;
-    const targetRows = clamp(Math.round(safeH / targetCellH), 30, 42);
+    // Non-overlapping 1:1 JetBrains Mono micro-ASCII grid (cellWidthCss >= fontSizeCss * 0.64):
+    //  - 1440px desktop -> 339 cols x 32 rows (cellW=4.25px, cellH=6.63px, font=6.40px, ratio=0.664)
+    //  - 390px mobile   -> 92 cols  x 28 rows (cellW=4.24px, cellH=6.57px, font=6.10px, ratio=0.695)
+    //  - 320px mobile   -> 75 cols  x 27 rows (cellW=4.27px, cellH=6.52px, font=6.10px, ratio=0.700)
+    const targetCols = clamp(Math.round(safeW / 4.25), 74, 344);
+    const targetRows = clamp(Math.round(safeH / 6.60), 24, 34);
 
     cssW = safeW;
     cssH = safeH;
     cellWidthCss = Number((safeW / targetCols).toFixed(2));
     cellHeightCss = Number((safeH / targetRows).toFixed(2));
-    fontSizeCss = Number(clamp(cellHeightCss * 1.24, 6.4, 7.2).toFixed(2));
+    fontSizeCss = Number((safeW >= 768 ? 6.4 : 6.1).toFixed(2));
 
     if (
       nextPxW === pxW &&
@@ -708,46 +694,50 @@ function createMicroAsciiSunSim() {
   }
 
   /**
-   * Spawns a coherent curved stream of fine pinpoint micro-dot wisps peeling off
-   * an active dome crest/shoulder (inspired by Panel A in linziyan_frame_03 / 05).
+   * Spawns a tight, cohesive 10–16 pinpoint micro-dot curved ribbon peeling smoothly
+   * right off the active lower contour shoulder of the ASCII mound (Panel A linziyan_frame_03/05).
    */
   function spawnWispStream(originNx, dirSign, count, boost = 1.0) {
     recomputeDomeSurface();
     const halfSpan = getDomeHalfSpan();
-    const minNx = 0.5 - halfSpan * 0.72;
-    const maxNx = 0.5 + halfSpan * 0.72;
+    const minNx = 0.5 - halfSpan * 0.68;
+    const maxNx = 0.5 + halfSpan * 0.68;
     const clampedNx = clamp(originNx, minNx, maxNx);
     const colIdx = clamp(Math.round(clampedNx * (cols - 1)), 0, cols - 1);
     const surfY = Math.max(0.14, domeSurf[colIdx]);
-    const limbLimit = solarLimbReach(clampedNx) - 0.035;
+    const limbLimit = solarLimbReach(clampedNx) - 0.032;
     if (surfY >= limbLimit - 0.02) return;
 
     wispSeq += 1;
     const baseDir = dirSign !== 0 ? Math.sign(dirSign) : clampedNx < 0.5 ? -1 : 1;
+    // Compact total horizontal ribbon span (~0.038-0.054) so dots read as one cohesive flowing trail
+    const ribbonSpanX = (0.040 + (boost - 0.85) * 0.032) * (cssW < 640 ? 1.55 : 1.0);
 
     for (let k = 0; k < count; k += 1) {
       const frac = count > 1 ? k / (count - 1) : 0;
       const r1 = hashRand(wispSeq * 137 + k * 31);
       const r2 = hashRand(wispSeq * 89 + k * 53);
 
-      // Arrange micro-dots along a graceful coherent curved ribbon peeling off the active shoulder
-      const curveArc = Math.sin(frac * Math.PI * 0.85);
-      const startX = clampedNx + baseDir * (frac * 0.048 + (r1 - 0.5) * 0.007);
-      const localCol = clamp(Math.round(startX * (cols - 1)), 0, cols - 1);
+      // Tight curved peeling trajectory with subtle 2-3 micro-row thickness near the shoulder tapering to a fine tip
+      const taper = 1.0 - frac * 0.72;
+      const rowOffset = ((k % 3) - 1) * 0.011 * taper + (r2 - 0.5) * 0.006 * taper;
+      const arcDrop = Math.pow(frac, 0.78) * 0.068 * Math.sin((0.28 + frac * 0.68) * Math.PI);
+      const startX = clampedNx + baseDir * (frac * ribbonSpanX + (r1 - 0.5) * 0.004 * taper);
+      const localCol = clamp(Math.round(clamp(startX, 0.14, 0.86) * (cols - 1)), 0, cols - 1);
       const localSurf = Math.max(0.10, domeSurf[localCol]);
       const startY = Math.min(
-        solarLimbReach(clamp(startX, 0.14, 0.86)) - 0.048,
-        localSurf + 0.008 + curveArc * 0.056 + frac * 0.018 + (r2 - 0.5) * 0.010,
+        solarLimbReach(clamp(startX, 0.14, 0.86)) - 0.042,
+        localSurf + 0.004 + arcDrop + rowOffset,
       );
 
-      // Smooth tangential breeze velocity peeling outward along a shared curve inside the glass meniscus
-      const vx = baseDir * (0.055 + frac * 0.068 + r1 * 0.020) * boost;
-      const vy = (0.082 + (1 - frac * 0.55) * 0.068 + r2 * 0.022) * boost;
-      const ax = baseDir * 0.024;
-      const ay = -(0.20 + frac * 0.10);
-      const scale = 0.68 + (1 - frac * 0.36) * 0.42 + (r1 - 0.5) * 0.12; // ~1.5-2.4px CSS pinpoint dots
-      const colorIdx = frac < 0.32 ? 0 : frac < 0.66 ? 1 : r2 > 0.45 ? 2 : 3;
-      const maxAge = 1.25 + frac * 0.60 + r2 * 0.30;
+      // Cohesive shared drift velocity so the ribbon stays intact as it arcs and dissolves cleanly inside the glass
+      const vx = baseDir * (0.038 + frac * 0.034 + (r1 - 0.5) * 0.008) * boost;
+      const vy = (0.062 + (1 - frac * 0.60) * 0.048 + (r2 - 0.5) * 0.012) * boost;
+      const ax = baseDir * 0.016;
+      const ay = -(0.16 + frac * 0.08);
+      const scale = 0.82 + (1 - frac * 0.34) * 0.36 + (r1 - 0.5) * 0.10; // ~1.3-2.0px crisp CSS pinpoint dots
+      const colorIdx = frac < 0.42 ? 0 : frac < 0.74 ? 1 : r2 > 0.42 ? 2 : 3;
+      const maxAge = 1.35 + frac * 0.45 + r2 * 0.22;
 
       pushWisp(startX, startY, vx, vy, ax, ay, scale, colorIdx, maxAge);
     }
@@ -757,17 +747,16 @@ function createMicroAsciiSunSim() {
     recomputeDomeSurface();
     wispSeq += 1;
     const halfSpan = getDomeHalfSpan();
-    const minNx = 0.5 - halfSpan * 0.62;
-    const maxNx = 0.5 + halfSpan * 0.62;
+    const minNx = 0.5 - halfSpan * 0.58;
+    const maxNx = 0.5 + halfSpan * 0.58;
     let nx =
       preferredNx !== null
         ? clamp(preferredNx, minNx, maxNx)
         : minNx + hashRand(wispSeq * 149 + 19) * (maxNx - minNx);
 
     if (preferredNx === null) {
-      // Pick the highest active crest in a local neighborhood so wisps peel organically from peaks
       const centerCol = Math.round(nx * (cols - 1));
-      const searchRad = Math.max(6, Math.round(cols * 0.04));
+      const searchRad = Math.max(5, Math.round(cols * 0.04));
       let bestCol = centerCol;
       let bestSurf = domeSurf[centerCol];
       for (let i = Math.max(4, centerCol - searchRad); i <= Math.min(cols - 5, centerCol + searchRad); i += 1) {
@@ -780,14 +769,14 @@ function createMicroAsciiSunSim() {
     }
 
     const dir = nx < 0.48 ? -1 : nx > 0.52 ? 1 : wispSeq % 2 === 0 ? 1 : -1;
-    spawnWispStream(nx, dir, 4 + (wispSeq % 3), 0.88);
+    spawnWispStream(nx, dir, 10 + (wispSeq % 4), 0.90);
   }
 
   function injectPointerWake(nx, vxNorm, vyNorm, energy) {
     if (energy <= 0.01) return;
     const centerCol = clamp(nx, 0, 1) * (cols - 1);
     const speed = Math.min(3.4, Math.hypot(vxNorm, vyNorm));
-    const radius = Math.max(6.0, cols * 0.042);
+    const radius = Math.max(5.0, cols * 0.042);
     const minC = Math.max(0, Math.floor(centerCol - radius * 2.4));
     const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 2.4));
     const impulse = clamp(vyNorm * 0.48 + Math.abs(vxNorm) * 0.36, -1.4, 1.4) * energy;
@@ -801,19 +790,18 @@ function createMicroAsciiSunSim() {
     disturbanceCount += 1;
 
     const halfSpan = getDomeHalfSpan();
-    if (Math.abs(nx - 0.5) <= halfSpan * 0.88 && speed > 0.24 && wisps.length < MAX_WISPS) {
+    if (Math.abs(nx - 0.5) <= halfSpan * 0.86 && speed > 0.28 && wisps.length < MAX_WISPS) {
       const dir = Math.abs(vxNorm) > 0.12 ? Math.sign(vxNorm) : nx < 0.5 ? -1 : 1;
-      spawnWispStream(nx, dir, 3, 0.95 + Math.min(0.45, speed * 0.14));
+      spawnWispStream(nx, dir, 9, 0.96 + Math.min(0.35, speed * 0.12));
     }
   }
 
   function injectClickSplash(nx) {
     recomputeDomeSurface();
     const halfSpan = getDomeHalfSpan();
-    // Clamp wave origin gently toward the active dome if clicked near the flanks
-    const domeNx = clamp(nx, 0.5 - halfSpan * 0.78, 0.5 + halfSpan * 0.78);
+    const domeNx = clamp(nx, 0.5 - halfSpan * 0.74, 0.5 + halfSpan * 0.74);
     const centerCol = domeNx * (cols - 1);
-    const radius = Math.max(7.0, cols * 0.052);
+    const radius = Math.max(6.0, cols * 0.052);
     const minC = Math.max(0, Math.floor(centerCol - radius * 3.0));
     const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 3.0));
 
@@ -825,9 +813,9 @@ function createMicroAsciiSunSim() {
     }
     disturbanceCount += 1;
 
-    // Peel two coherent curved micro-dot wisp arcs fanning left & right inside the clear glass meniscus
-    spawnWispStream(domeNx - 0.018, -1, 9, 1.16);
-    spawnWispStream(domeNx + 0.018, 1, 9, 1.16);
+    // Peel two cohesive 14-dot curved ribbons fanning cleanly off the left & right shoulders
+    spawnWispStream(domeNx - 0.016, -1, 14, 1.12);
+    spawnWispStream(domeNx + 0.016, 1, 14, 1.12);
   }
 
   function step(dt) {
@@ -856,13 +844,13 @@ function createMicroAsciiSunSim() {
 
     recomputeDomeSurface();
 
-    // 2. Gentle periodic coherent micro-dot wisp streams peeling off active dome crests
+    // 2. Gentle periodic coherent micro-dot wisp ribbons peeling off active dome shoulders
     if (simClock >= nextAmbientWispAt) {
-      if (wisps.length < 22) {
+      if (wisps.length < 32) {
         spawnAmbientStream();
       }
       wispSeq += 1;
-      nextAmbientWispAt = simClock + 0.72 + hashRand(wispSeq * 67 + 11) * 0.58;
+      nextAmbientWispAt = simClock + 0.85 + hashRand(wispSeq * 67 + 11) * 0.55;
     }
 
     // 3. Evolve micro-dot wisps strictly clipped inside the curved optical glass meniscus
@@ -1007,12 +995,12 @@ function createMicroAsciiSunSim() {
     lastFocalPeakCells = focalPeakCells;
   }
 
-  // Pre-warm smooth resting dome + seed 2 delicate coherent wisp streams on the shoulders
+  // Pre-warm smooth resting dome + seed 2 cohesive shoulder wisp ribbons (10-12 crisp pinpoint dots each)
   recomputeDomeSurface();
   spawnAmbientStream(0.39);
-  spawnAmbientStream(0.61);
-  for (let i = 0; i < 14; i += 1) {
-    step(0.022);
+  spawnAmbientStream(0.60);
+  for (let i = 0; i < 10; i += 1) {
+    step(0.020);
   }
 
   return {
