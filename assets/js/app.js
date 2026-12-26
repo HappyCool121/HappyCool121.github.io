@@ -1,7 +1,7 @@
 /**
- * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v5).
+ * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v6).
  * Orchestrates:
- *  1. Wide semicircular orange fluted-glass Sun refracting dense blazing yellow/orange/white ASCII plasma
+ *  1. Clear wide-fluted optical glass refracting a restrained centered micro-ASCII Sun & fine dot wisps
  *  2. Enlarged tactile "I like to build" JetBrains Mono glyph micro-response
  *  3. Pure typographic Hero profile actions (github, linkedin/placeholder, resume PDF)
  *  4. Enlarged 43×43 Dark-Mode 3D Earth Globe with 18 bright 4-point star (✦) project landmarks

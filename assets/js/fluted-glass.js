@@ -1,50 +1,40 @@
 /**
- * Single-Lease Two-Pass WebGL2 Semicircular Solar Fluted Glass Engine (v5 Solar Dark)
+ * Single-Lease Two-Pass WebGL2 Clear Wide-Fluted Glass & Micro-ASCII Sun Engine (v6)
  * Adapted from HappyCool121/Fluted-Glass-Shader-Showcase GLSL shaders
  * with zero runtime dependencies.
  *
- * v5 Solar Dark Edition:
- *  - Wide horizon semicircular solar limb descending smoothly from the top edge
- *    into deep obsidian space (#06070A) with a fiery molten coronal rim and zero
- *    rectangular cutoff edge.
- *  - Rich molten solar-orange fluted glass refracting a high-density (~240x25,
- *    3,200+ glyphs) live 2D shallow-water ASCII plasma simulation rendered in
- *    blazing yellow (#FFE600 / #FFD000), bright orange (#FF9100 / #FF7700), and
- *    incandescent white-hot specs (#FFFFFF / #FFF9D6) via a crisp 2x DPR
- *    JetBrains Mono sprite atlas.
- *  - Inverted-gravity ASCII solar flare droplets detach downward below the
- *    curved solar limb into dark space, decelerate, and accelerate BACK UPWARD
- *    into the Sun where re-entry excites secondary plasma ripples.
+ * v6 Solar Refined Edition:
+ *  - Wide curved clear-optical fluted-glass horizon limb (~18–22 medium-wide ribs
+ *    on 1440px desktop, scaling proportionally to ~8–10 on 390px mobile) with zero
+ *    orange glass wash: empty dark flanks stay near-transparent #06070A smoked glass
+ *    with only whisper-faint neutral specular ridges and a hairline lower meniscus.
+ *  - Restrained, centered upside-down micro-ASCII Sun sculpture inspired by Ziyan Lin
+ *    Panel A: high-density JetBrains Mono grid (~406x38 on 1440px, ~3.55px CSS cells,
+ *    ~6.9px CSS font size rendered via a crisp 2.25x DPR sprite atlas) mapped from a
+ *    smooth low-frequency coherent contour field + damped shallow-water pointer PDE.
+ *  - Deep ember-to-gold contrast-shaped ramp (pow(I, 1.35)): dim umber/rust fringes
+ *    (. · : | 1 i l t f r) -> burnt-orange/copper mid-body (c..* / k..&) -> amber-gold
+ *    dense core ($ # 8 B W M) -> <10% soft warm gold-ivory focal peak highlights.
+ *  - Delicate micro-dot wisps (1.5–2.5px pinpoint dots) peeling in coherent curved
+ *    streams off active crests and pointer/click disturbances, strictly clipped inside
+ *    the curved optical glass meniscus.
  *  - Strict single-lease WebGL2 context (<= 1 active WebGL2 context globally).
  *  - Pauses requestAnimationFrame when offscreen, document.hidden, or reduced-motion.
- *  - Clean static Canvas2D / CSS fallback when WebGL2 is unavailable.
  */
 
 export const FLUTED_PRESETS = Object.freeze({
   solar_sun: {
     id: 'solar_sun',
-    name: 'Solar Sun',
+    name: 'Solar Sun v6',
     patternIndex: 0,
     glassPattern: 's_curve',
-    colorLeft: '#C93B00',
-    colorMid: '#F55E00',
-    colorAccent: '#FFA214',
-    colorHighlight: '#FFF0B8',
-    rightReturnColor: '#D94600',
-    creviceTint: '#591000',
-    washCenter: 0.5,
-    washWidth: 0.34,
-    washStrength: 0.72,
-    topAccentStrength: 0.68,
-    phaseOffset: 0.14,
-    fluteWidthPx: 34,
-    curvature: 0.19,
-    angleDeg: 5.5,
-    refraction: 1.72,
-    frost: 0.78,
-    bottomFade: 0.22,
+    phaseOffset: 0.18,
+    fluteWidthPx: 72,
+    curvature: 0.16,
+    angleDeg: 4.2,
+    refraction: 1.42,
     fallbackGradient:
-      'radial-gradient(ellipse 96% 86% at 50% 0%, #FFB822 0%, #FF6A00 44%, #A82800 68%, #06070A 92%)',
+      'radial-gradient(ellipse 46% 58% at 50% 0%, rgba(217, 91, 20, 0.28) 0%, rgba(110, 35, 11, 0.14) 44%, rgba(6, 7, 10, 0) 78%)',
   },
 });
 
@@ -54,15 +44,37 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+function smoothstep(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Shared wide-horizon semicircular solar limb reach measured downward from top edge [0..1].
- * At center (nx = 0.5): ~0.82 down the fluted band.
- * At edges  (nx = 0/1): ~0.313 down the fluted band.
- * Center/edge ratio = 2.62x — smooth circular chord leaving generous dark coronal decay.
+ * Shared wide-horizon curved glass meniscus reach measured downward from top edge [0..1].
+ * At center (nx = 0.5): ~0.778 down the fluted band.
+ * At edges  (nx = 0/1): ~0.248 down the fluted band.
+ * Center/edge ratio = 3.13x — smooth Slarp-style curved lower glass edge leaving
+ * generous obsidian #06070A negative space above "I like to build".
  */
 export function solarLimbReach(nx) {
   const dx = (nx - 0.5) * 2.0;
-  return clamp(Math.sqrt(Math.max(0.01, 1.5376 - dx * dx)) - 0.42, 0.22, 0.86);
+  return clamp(Math.sqrt(Math.max(0.01, 1.46 - dx * dx)) - 0.43, 0.22, 0.84);
+}
+
+/**
+ * Medium-wide vertical flute division count across viewport width:
+ *  - 1440px desktop -> 20 ribs (~72px/rib, strictly in [18, 22])
+ *  - 1024px tablet  -> 15 ribs (~68px/rib, in [13, 16])
+ *  - 390px mobile   -> 9 ribs  (~43px/rib, strictly in [7, 12])
+ *  - 320px mobile   -> 8 ribs  (~40px/rib)
+ */
+export function computeFluteCount(cssW) {
+  const safeW = Math.max(240, cssW);
+  const ribWidthPx =
+    safeW >= 1100
+      ? 72
+      : 42 + ((clamp(safeW, 320, 1100) - 320) / 780) * 30;
+  return clamp(Math.round(safeW / ribWidthPx), 7, 22);
 }
 
 const VERT_SRC = `#version 300 es
@@ -74,133 +86,43 @@ void main() {
 }
 `;
 
-const NOISE_GLSL = `
-vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
-
-float snoise(vec2 v) {
-  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
-  vec2 i  = floor(v + dot(v, C.yy));
-  vec2 x0 = v - i + dot(i, C.xx);
-  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-  vec4 x12 = x0.xyxy + C.xxzz;
-  x12.xy -= i1;
-  i = mod289(i);
-  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
-  m = m * m;
-  m = m * m;
-  vec3 x = 2.0 * fract(p * C.www) - 1.0;
-  vec3 h = abs(x) - 0.5;
-  vec3 ox = floor(x + 0.5);
-  vec3 a0 = x - ox;
-  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
-  vec3 g;
-  g.x  = a0.x * x0.x + h.x * x0.y;
-  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-  return 130.0 * dot(m, g);
-}
-
-float interleavedGradientNoise(vec2 fragCoord) {
-  vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
-  return fract(magic.z * fract(dot(fragCoord, magic.xy)));
-}
-`;
-
-// PASS 1: Molten solar photosphere & convection plasma backdrop behind the curved glass
+// PASS 1: Localized soft internal light-scatter field derived strictly from the ASCII texture.
+// Outputs pure vec4(0.0) wherever there are no glyphs (keeping outer glass flanks 100% clear/dark).
 const PASS1_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 vUv;
 out vec4 fragColor;
 
-uniform float u_time;
-uniform float u_aspect;
-uniform float u_phaseOffset;
-uniform vec3 u_colorLeft;
-uniform vec3 u_colorMid;
-uniform vec3 u_colorAccent;
-uniform vec3 u_colorHighlight;
-uniform vec3 u_rightReturnColor;
-uniform vec3 u_creviceTint;
-uniform float u_washCenter;
-uniform float u_washWidth;
-uniform float u_washStrength;
-uniform float u_topAccentStrength;
-uniform vec2 u_pointer;
-uniform float u_pointerEnergy;
-uniform vec2 u_pointerVel;
-uniform float u_pulse;
-uniform vec2 u_pulseOrigin;
-
-${NOISE_GLSL}
+uniform sampler2D u_asciiWaterTex;
+uniform vec2 u_texelStep;
 
 void main() {
-  float waveAspect = clamp(u_aspect, 1.35, 4.0);
-  vec2 p = (vUv - 0.5) * vec2(waveAspect, 1.0);
-  vec3 deepSolar = mix(u_colorLeft, u_creviceTint, 0.45);
-  vec3 moltenCore = mix(u_colorMid, u_colorAccent, 0.52);
-
-  vec2 ptrDelta = (vUv - u_pointer) * vec2(waveAspect * 0.55, 1.0);
-  float ptrField = exp(-dot(ptrDelta, ptrDelta) * 5.2) * u_pointerEnergy;
-  vec2 velPush = clamp(u_pointerVel, vec2(-1.6), vec2(1.6)) * (0.14 * ptrField);
-
-  float pulseActive = step(0.001, u_pulse) * step(u_pulse, 0.999);
-  float pulseAmp = pulseActive * pow(max(0.0, 1.0 - u_pulse), 1.65);
-  float pulseDist = abs(vUv.x - u_pulseOrigin.x);
-  float pulseFront = u_pulse * 1.18;
-  float pulseRing = exp(-pow((pulseDist - pulseFront) / 0.11, 2.0)) * pulseAmp;
-
-  vec2 flowA = vec2(p.x * 0.52, p.y * 0.92) + vec2(-0.16, 0.06) * u_time - velPush;
-  float n1 = snoise(flowA + vec2(u_phaseOffset * 6.0, 0.0));
-  float n2 = snoise(flowA * 1.75 + vec2(n1 * 0.72 + 3.1, -n1 * 0.58) + vec2(0.0, -0.11) * u_time);
-
-  float xDiag = vUv.x - (vUv.y - 0.5) * 0.14 + n1 * 0.09 + 0.03 * sin(u_time * 0.30 + vUv.y * 2.4)
-    + ptrField * 0.05 * clamp(u_pointerVel.x, -1.0, 1.0)
-    + pulseRing * 0.08 * sin((pulseDist - pulseFront) * 26.0);
-
-  // Spherical limb-darkening radial solar field centered above top center
-  float dx = (vUv.x - 0.5) * 2.0;
-  float topProx = smoothstep(0.08, 1.0, vUv.y + n2 * 0.10);
-  float centerRadial = exp(-dx * dx * 1.35) * (0.45 + 0.55 * topProx);
-
-  vec3 col = mix(deepSolar, u_colorLeft, 0.45 + 0.55 * topProx);
-  col = mix(col, u_colorMid, clamp(0.32 + 0.68 * centerRadial + n1 * 0.16, 0.0, 1.0));
-  col = mix(col, u_rightReturnColor, smoothstep(0.55, 0.96, xDiag) * 0.52);
-
-  // Rolling golden-orange convection bands
-  float w1 = sin((p.x * 2.6 + p.y * 1.8) + n1 * 1.6 - u_time * 0.68 + pulseRing * 2.4);
-  float w2 = sin((p.x * 1.7 - p.y * 3.1) + n2 * 1.4 - u_time * 0.44);
-  col = mix(col, u_creviceTint, smoothstep(0.05, 0.92, -w1) * 0.36);
-  col = mix(col, moltenCore, smoothstep(0.22, 0.96, w1) * 0.48);
-  col = mix(col, u_colorAccent, smoothstep(0.36, 0.98, w2) * 0.42 * topProx);
-
-  // Radiant upper-center photosphere wash (warm golden core, preserving deep orange contrast for yellow/white ASCII)
-  float washDist = (vUv.x - u_washCenter) / u_washWidth;
-  float coreGlow = exp(-washDist * washDist) * smoothstep(0.24, 1.0, vUv.y + n2 * 0.08);
-  col = mix(col, mix(u_colorAccent, u_colorHighlight, 0.32), coreGlow * u_washStrength * u_topAccentStrength * 0.62);
-
-  // Tactile solar flare glow on pointer & click pulse
-  vec3 flareGold = vec3(1.0, 0.78, 0.16);
-  vec3 flareHot = vec3(1.0, 0.94, 0.68);
-  col = mix(col, flareGold, ptrField * 0.38);
-  col = mix(col, flareHot, pulseRing * 0.46);
-
-  float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);
-  fragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+  vec4 acc = vec4(0.0);
+  // Compact 9-tap weighted kernel for subtle localized ember radiance behind dense core glyphs only
+  vec2 s = u_texelStep;
+  acc += texture(u_asciiWaterTex, clamp(vUv, 0.001, 0.999)) * 0.26;
+  acc += texture(u_asciiWaterTex, clamp(vUv + vec2(s.x, 0.0), 0.001, 0.999)) * 0.12;
+  acc += texture(u_asciiWaterTex, clamp(vUv - vec2(s.x, 0.0), 0.001, 0.999)) * 0.12;
+  acc += texture(u_asciiWaterTex, clamp(vUv + vec2(0.0, s.y), 0.001, 0.999)) * 0.11;
+  acc += texture(u_asciiWaterTex, clamp(vUv - vec2(0.0, s.y), 0.001, 0.999)) * 0.11;
+  acc += texture(u_asciiWaterTex, clamp(vUv + vec2(s.x, s.y) * 1.4, 0.001, 0.999)) * 0.07;
+  acc += texture(u_asciiWaterTex, clamp(vUv + vec2(-s.x, s.y) * 1.4, 0.001, 0.999)) * 0.07;
+  acc += texture(u_asciiWaterTex, clamp(vUv + vec2(s.x, -s.y) * 1.4, 0.001, 0.999)) * 0.07;
+  acc += texture(u_asciiWaterTex, clamp(vUv + vec2(-s.x, -s.y) * 1.4, 0.001, 0.999)) * 0.07;
+  fragColor = acc;
 }
 `;
 
-// PASS 2: Wide semicircular orange fluted-glass Sun refracting dense blazing
-// yellow / bright orange / white-spec ASCII plasma into seamless #06070A dark space
+// PASS 2: Clear medium-wide optical S-curve fluted glass refracting the centered
+// micro-ASCII Sun & fine micro-dot wisps with zero orange glass wash
 const PASS2_FRAG_SRC = `#version 300 es
 precision highp float;
 
 in vec2 vUv;
 out vec4 fragColor;
 
-uniform sampler2D u_backdropTex;
+uniform sampler2D u_scatterTex;
 uniform sampler2D u_asciiWaterTex;
 uniform float u_aspect;
 uniform float u_angle;
@@ -208,53 +130,33 @@ uniform float u_freq;
 uniform float u_curvature;
 uniform float u_phaseOffset;
 uniform float u_refraction;
-uniform float u_frost;
-uniform float u_bottomFade;
-uniform vec3 u_colorAccent;
-uniform vec3 u_colorHighlight;
-uniform vec3 u_creviceTint;
-uniform float u_washCenter;
-uniform float u_washWidth;
-uniform float u_washStrength;
 uniform vec2 u_pointer;
 uniform float u_pointerEnergy;
 uniform vec2 u_pointerVel;
 uniform float u_pulse;
 uniform vec2 u_pulseOrigin;
 
-${NOISE_GLSL}
-
 const vec3 SPACE_BG = vec3(6.0 / 255.0, 7.0 / 255.0, 10.0 / 255.0);
+
+float interleavedGradientNoise(vec2 fragCoord) {
+  vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
+  return fract(magic.z * fract(dot(fragCoord, magic.xy)));
+}
 
 float solarLimbReach(float uvx) {
   float dx = (uvx - 0.5) * 2.0;
-  return clamp(sqrt(max(0.01, 1.5376 - dx * dx)) - 0.42, 0.22, 0.86);
+  return clamp(sqrt(max(0.01, 1.46 - dx * dx)) - 0.43, 0.22, 0.84);
 }
 
-vec2 mirrorUv(vec2 uv) {
-  vec2 m = mod(abs(uv), 2.0);
-  return vec2(m.x > 1.0 ? 2.0 - m.x : m.x, m.y > 1.0 ? 2.0 - m.y : m.y);
+// Crisp single-tap sampler for high-res micro-ASCII & micro-dot wisp texture
+vec4 sampleAscii(vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+  return texture(u_asciiWaterTex, uv);
 }
 
-vec3 sampleRefracted(vec2 uvR, vec2 uvG, vec2 uvB, vec2 tangentStep) {
-  vec3 c0 = vec3(
-    texture(u_backdropTex, mirrorUv(uvR)).r,
-    texture(u_backdropTex, mirrorUv(uvG)).g,
-    texture(u_backdropTex, mirrorUv(uvB)).b
-  );
-  vec3 c1 = texture(u_backdropTex, mirrorUv(uvG + tangentStep)).rgb;
-  vec3 c2 = texture(u_backdropTex, mirrorUv(uvG - tangentStep)).rgb;
-  vec3 c3 = texture(u_backdropTex, mirrorUv(uvG + tangentStep * 2.0)).rgb;
-  vec3 c4 = texture(u_backdropTex, mirrorUv(uvG - tangentStep * 2.0)).rgb;
-  vec3 blur = (c1 + c2) * 0.34 + (c3 + c4) * 0.16;
-  return c0 * 0.54 + blur * 0.46;
-}
-
-// Crisp single-tap sampler for high-density solar ASCII plasma texture
-vec4 sampleAsciiPlasma(vec2 uv) {
-  if (uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
-  vec2 clamped = vec2(clamp(uv.x, 0.0008, 0.9992), clamp(uv.y, 0.0008, 0.9992));
-  return texture(u_asciiWaterTex, clamped);
+vec4 sampleScatter(vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+  return texture(u_scatterTex, uv);
 }
 
 void main() {
@@ -262,9 +164,9 @@ void main() {
   float limbReach = solarLimbReach(vUv.x);
   float dLimb = topDepth - limbReach;
 
-  // Smooth semicircular solar glass mask (1 inside Sun, 0 in dark space below arc)
-  float sunGlassMask = 1.0 - smoothstep(-0.045, 0.035, dLimb);
-  float bottomSafety = smoothstep(0.0, 0.042, vUv.y);
+  // Crisp anti-aliased curved optical glass meniscus mask (1 inside glass, 0 in #06070A space)
+  float sunGlassMask = 1.0 - smoothstep(-0.014, 0.014, dLimb);
+  float bottomSafety = smoothstep(0.0, 0.024, vUv.y);
 
   vec2 p = (vUv - 0.5) * vec2(u_aspect, 1.0);
   float ct = cos(u_angle);
@@ -275,200 +177,148 @@ void main() {
   float u = dot(p, baseU);
   float v = dot(p, baseV);
 
-  // Organic S-curve vertical optical flutes + tactile pointer & click-ripple phase warp
+  // Subtle tactile pointer warp & expanding click wave along the wide optical ribs
   float ptrDx = vUv.x - u_pointer.x;
   float ptrDy = (vUv.y - u_pointer.y) * 0.65;
-  float ptrLocal = exp(-(ptrDx * ptrDx / 0.024 + ptrDy * ptrDy / 0.38)) * u_pointerEnergy;
-  float ptrWide = exp(-(ptrDx * ptrDx / 0.068)) * u_pointerEnergy;
+  float ptrLocal = exp(-(ptrDx * ptrDx / 0.022 + ptrDy * ptrDy / 0.36)) * u_pointerEnergy;
+  float ptrWide = exp(-(ptrDx * ptrDx / 0.064)) * u_pointerEnergy;
 
   float pulseActive = step(0.001, u_pulse) * step(u_pulse, 0.999);
-  float pulseAmp = pulseActive * pow(max(0.0, 1.0 - u_pulse), 1.55);
+  float pulseAmp = pulseActive * pow(max(0.0, 1.0 - u_pulse), 1.6);
   float pulseDist = abs(vUv.x - u_pulseOrigin.x);
-  float pulseFront = u_pulse * 1.16;
-  float pulseEnv = exp(-pow((pulseDist - pulseFront) / 0.078, 2.0)) * pulseAmp;
-  float pulseWave = sin((pulseDist - pulseFront) * 34.0) * pulseEnv;
+  float pulseFront = u_pulse * 0.95;
+  float pulseEnv = exp(-pow((pulseDist - pulseFront) / 0.072, 2.0)) * pulseAmp;
+  float pulseWave = sin((pulseDist - pulseFront) * 28.0) * pulseEnv;
 
-  float sFreq = 2.45;
-  float sAmp = max(0.018, u_curvature * 1.15);
+  // Gentle organic S-curve medium-wide optical flutes (~18-22 ribs on 1440px desktop)
+  float sFreq = 2.05;
+  float sAmp = max(0.014, u_curvature * 0.85);
   float waveOffset = sAmp * sin(v * sFreq + 0.35);
   float slope = sAmp * sFreq * cos(v * sFreq + 0.35);
-  float pointerPhaseWarp = ptrLocal * (0.32 * clamp(u_pointerVel.x * 0.55, -1.0, 1.0) - ptrDx * 2.4);
-  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.34;
+  float pointerPhaseWarp = ptrLocal * (0.20 * clamp(u_pointerVel.x * 0.45, -1.0, 1.0) - ptrDx * 1.45);
+  float phase = (u + waveOffset) * u_freq + u_phaseOffset + pointerPhaseWarp + pulseWave * 0.22;
   vec2 axisU = normalize(baseU + slope * baseV);
   vec2 axisV = vec2(-axisU.y, axisU.x);
 
   float fluteId = floor(phase);
   float t = fract(phase);
-  float fw = max(fwidth(phase), 0.0018);
+  float fw = max(fwidth(phase), 0.0016);
 
-  // Reeded convex cylindrical optical profile
-  float leftSeam = smoothstep(0.0, max(0.036, fw * 2.0), t);
-  float rightEdge = smoothstep(1.0, 1.0 - max(0.022, fw * 1.6), t);
+  // Clean wide cylindrical plano-convex optical rib profile
+  float leftSeam = smoothstep(0.0, max(0.024, fw * 1.7), t);
+  float rightEdge = smoothstep(1.0, 1.0 - max(0.018, fw * 1.4), t);
   float seam = leftSeam * rightEdge;
-  float edgeShadow = smoothstep(0.0, 0.11, t) * smoothstep(1.0, 0.90, t);
+  float edgeShadow = smoothstep(0.0, 0.075, t) * smoothstep(1.0, 0.925, t);
 
-  float s = pow(clamp(t, 0.0001, 1.0), 0.72);
-  float nx = mix(-0.88, 0.96, s);
-  float bevelL = 1.0 - smoothstep(0.0, 0.17, t);
-  float bevelR = smoothstep(0.79, 1.0, t);
-  nx = mix(nx, -0.992, bevelL * 0.56);
-  nx = mix(nx, 0.994, bevelR * 0.46);
-  float nxFlute = clamp(nx * 1.05, -0.994, 0.995);
-  float nyFlute = 0.055 * sin(v * 2.1 + fluteId * 0.95);
-  float nzFlute = sqrt(max(0.035, 1.0 - min(0.965, nxFlute * nxFlute * 0.84 + nyFlute * nyFlute)));
+  float s = pow(clamp(t, 0.0001, 1.0), 0.88);
+  float nx = mix(-0.76, 0.80, s);
+  float bevelL = 1.0 - smoothstep(0.0, 0.13, t);
+  float bevelR = smoothstep(0.87, 1.0, t);
+  nx = mix(nx, -0.94, bevelL * 0.44);
+  nx = mix(nx, 0.94, bevelR * 0.40);
+  float nxFlute = clamp(nx, -0.96, 0.96);
+  float nyFlute = 0.032 * sin(v * 1.95 + fluteId * 0.85);
+  float nzFlute = sqrt(max(0.06, 1.0 - min(0.94, nxFlute * nxFlute * 0.82 + nyFlute * nyFlute)));
 
   vec2 nScreenXY = nxFlute * axisU + nyFlute * axisV;
   vec3 N = normalize(vec3(nxFlute, nyFlute, nzFlute));
   vec3 Nscreen = normalize(vec3(nScreenXY, nzFlute));
 
-  // Snell's law RGB refraction & chromatic dispersion
-  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.32 + pulseEnv * 0.42);
+  // Snell's law refraction: tack-sharp primary tap + whisper-warm bevel dispersion (zero green/cyan fringe!)
+  float localRefraction = u_refraction * (1.0 + ptrLocal * 0.24 + pulseEnv * 0.32);
   vec3 incident = vec3(0.0, 0.0, -1.0);
-  float dispSpread = 0.072 * min(localRefraction, 2.5) + (ptrLocal * 0.038 + pulseEnv * 0.055);
-  vec3 refrR = refract(incident, Nscreen, 1.0 / max(1.12, 1.46 - dispSpread));
+  float edgeDispMask = clamp(bevelL * 0.90 + bevelR * 0.82, 0.0, 1.0);
+  float dispSpread = 0.010 * min(localRefraction, 2.0) + (ptrLocal * 0.007 + pulseEnv * 0.010);
+  vec3 refrR = refract(incident, Nscreen, 1.0 / max(1.18, 1.50 - dispSpread));
   vec3 refrG = refract(incident, Nscreen, 1.0 / 1.52);
-  vec3 refrB = refract(incident, Nscreen, 1.0 / (1.58 + dispSpread));
 
-  float bevelLensAmp = 1.0 + 1.45 * (bevelL + bevelR);
-  float opticalThickness = 0.20 * localRefraction * bevelLensAmp;
+  float asciiBevelAmp = 1.0 + 0.58 * (bevelL + bevelR);
+  float asciiThickness = 0.100 * localRefraction * asciiBevelAmp * sunGlassMask;
   vec2 aspectScale = vec2(1.0 / max(u_aspect, 0.25), 1.0);
-
-  vec2 uvR = vUv + refrR.xy * opticalThickness * aspectScale;
-  vec2 uvG = vUv + refrG.xy * opticalThickness * aspectScale;
-  vec2 uvB = vUv + refrB.xy * opticalThickness * aspectScale;
-
-  // 1. Molten orange frosted solar glass body from Pass 1 backdrop
-  vec2 tangentStep = axisV * (0.0076 * clamp(localRefraction, 0.25, 2.2) * u_frost) * aspectScale;
-  vec3 refractedCol = sampleRefracted(uvR, uvG, uvB, tangentStep);
-
-  // Subtle solar-limb deepening near the semicircular edge so the blazing inner core & rim pop
-  float innerRimBand = smoothstep(-0.26, 0.0, dLimb);
-  refractedCol = mix(refractedCol, refractedCol * vec3(0.86, 0.56, 0.32) + vec3(0.14, 0.03, 0.0), innerRimBand * 0.44);
-
-  // Warm molten golden bevel shimmer + internal lens caustics
-  float edgeDispMask = clamp(bevelL * 0.92 + bevelR * 0.82, 0.0, 1.0);
-  vec3 solarPrism = mix(vec3(1.0, 0.38, 0.02), vec3(1.0, 0.86, 0.24), smoothstep(0.12, 0.88, t));
-  refractedCol = mix(
-    refractedCol,
-    mix(u_colorHighlight, solarPrism, 0.55),
-    edgeDispMask * (0.14 + 0.24 * ptrLocal + 0.28 * pulseEnv) * min(localRefraction, 2.2)
-  );
-
-  float causticPrimary = exp(-pow((t - 0.24) / 0.10, 2.0));
-  float causticSecondary = exp(-pow((t - 0.78) / 0.06, 2.0));
-  float causticEnergy = clamp(
-    (causticPrimary * 0.14 + causticSecondary * 0.09) * clamp(localRefraction, 0.0, 2.2) * seam
-      + (ptrWide * 0.22 + pulseEnv * 0.30) * causticPrimary * seam,
-    0.0,
-    0.65
-  );
-  refractedCol = mix(refractedCol, vec3(1.0, 0.76, 0.20), causticEnergy * 0.65);
-
-  // 2. High-density emissive Snell-refracted blazing yellow / bright orange / white-spec ASCII plasma
-  float asciiBevelAmp = 1.0 + 1.15 * (bevelL + bevelR);
-  float asciiThickness = 0.095 * localRefraction * asciiBevelAmp * sunGlassMask;
   vec2 asciiDispCenter = refrG.xy * asciiThickness * aspectScale;
-  vec2 asciiDispR = (refrR.xy - refrG.xy) * (1.25 + 1.05 * edgeDispMask) * asciiThickness * aspectScale;
-  vec2 asciiDispB = (refrB.xy - refrG.xy) * (0.42 + 0.35 * edgeDispMask) * asciiThickness * aspectScale;
+  vec2 asciiDispWarm = (refrR.xy - refrG.xy) * (0.75 + 0.45 * edgeDispMask) * asciiThickness * aspectScale;
 
-  vec2 asciiUvR = vUv + asciiDispCenter + asciiDispR;
-  vec2 asciiUvG = vUv + asciiDispCenter;
-  vec2 asciiUvB = vUv + asciiDispCenter + asciiDispB;
+  // 1. Single-tap locked-RGB refracted micro-ASCII & pinpoint micro-dot wisps (zero green/cyan split)
+  vec4 aC = sampleAscii(vUv + asciiDispCenter);
+  // Subtle warm red-amber refractive edge whisper strictly along glass rib bevels (never leaves G > R)
+  vec4 aWarm = sampleAscii(vUv + asciiDispCenter + asciiDispWarm);
+  float warmEdgeLift = max(0.0, aWarm.a * aWarm.r - aC.a * aC.r) * (0.24 * edgeDispMask);
 
-  vec4 aR = sampleAsciiPlasma(asciiUvR);
-  vec4 aG = sampleAsciiPlasma(asciiUvG);
-  vec4 aB = sampleAsciiPlasma(asciiUvB);
-  float asciiCoverage = max(aG.a, max(aR.a, aB.a));
-
-  // Keep Snell dispersion strictly fiery solar (red-orange -> electric yellow -> pure white core,
-  // zero cold cyan/blue fringe when white specs refract near reed bevels)
-  float safeBlueAlpha = min(aB.a, min(aR.a, aG.a));
-  float safeBlueVal = min(aB.b, min(aR.r, aG.g));
-  vec3 asciiRgb = vec3(aR.r, aG.g, safeBlueVal);
-
-  // Keep molten orange glass deep enough behind glyphs so yellow/orange/white ASCII waves blaze dramatically
-  vec3 glassBase = refractedCol * vec3(0.76, 0.64, 0.50);
-  vec3 asciiBlended = vec3(
-    mix(glassBase.r, min(1.0, aR.r * 1.14), aR.a * 0.96),
-    mix(glassBase.g, min(1.0, aG.g * 1.14), aG.a * 0.96),
-    mix(glassBase.b, min(1.0, safeBlueVal * 1.08), safeBlueAlpha * 0.95)
+  // Enforce clean warm ember-to-gold monotonicity (R >= G >= B)
+  vec3 asciiRgb = vec3(
+    aC.r,
+    min(aC.g, aC.r),
+    min(aC.b, min(aC.g, aC.r))
   );
-  float asciiLum = dot(asciiRgb, vec3(0.30, 0.55, 0.15)) * asciiCoverage;
-  vec3 refractedSolar = clamp(asciiBlended + asciiRgb * (asciiLum * 0.22), 0.0, 1.0);
+  float asciiCov = aC.a;
 
-  // 3. Warm golden-amber Schlick Fresnel & cylindrical reed speculars (zero blue/grey wash)
+  // 2. Subtle localized internal optical scatter strictly from glowing glyphs behind this rib
+  // (Zero on empty dark flanks where u_scatterTex == 0!)
+  vec4 scatter = sampleScatter(vUv + asciiDispCenter * 1.15);
+  float scatterEnergy = clamp(scatter.a * dot(scatter.rgb, vec3(0.42, 0.45, 0.13)), 0.0, 1.0);
+
+  // 3. Clear uncolored dark-smoked optical glass base (#06070A interior, micro seam groove)
+  vec3 glassCrevice = vec3(3.0 / 255.0, 4.0 / 255.0, 6.0 / 255.0);
+  vec3 clearGlass = mix(glassCrevice, SPACE_BG, mix(0.42, 1.0, seam) * mix(0.78, 1.0, edgeShadow));
+
+  // Whisper-subtle ember optical transmission strictly behind dense glowing ASCII cells
+  clearGlass += scatter.rgb * (scatter.a * 0.11 * (0.65 + 0.35 * seam));
+
+  // Composite tack-sharp refracted micro-ASCII & fine micro-dot wisps directly through the clear glass
+  vec3 glassWithAscii = mix(clearGlass, asciiRgb, asciiCov);
+  // Add whisper-authentic warm red-amber refractive prism fringe strictly on curved rib bevels
+  glassWithAscii += vec3(0.95, 0.38, 0.04) * warmEdgeLift;
+
+  // Subtle internal glass bevel ember catch strictly proportional to nearby active ASCII radiance
+  float ribEmberCatch = clamp(scatterEnergy * edgeDispMask * seam, 0.0, 1.0);
+  glassWithAscii += vec3(0.78, 0.34, 0.08) * (ribEmberCatch * 0.075);
+
+  // 4. Whisper-faint neutral/warm-ivory clear optical glass specular ridge (<= 3.5-4.8% lift)
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 L = normalize(vec3(-0.46, 0.38, 0.80));
   vec3 H = normalize(L + V);
-  vec3 L2 = normalize(vec3(0.60, -0.26, 0.75));
-  vec3 H2 = normalize(L2 + V);
-  vec3 Lp = normalize(vec3(clamp(-ptrDx * 3.8, -0.92, 0.92), clamp(-ptrDy * 1.6, -0.5, 0.5), 0.76));
+  vec3 Lp = normalize(vec3(clamp(-ptrDx * 3.6, -0.92, 0.92), clamp(-ptrDy * 1.5, -0.5, 0.5), 0.78));
   vec3 Hp = normalize(Lp + V);
 
   float NdotH = clamp(dot(N, H), 0.0, 1.0);
-  float NdotH2 = clamp(dot(N, H2), 0.0, 1.0);
   float NdotHp = clamp(dot(N, Hp), 0.0, 1.0);
   float NdotV = clamp(dot(N, V), 0.0, 1.0);
-  float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 3.2);
+  float fresnel = pow(1.0 - NdotV, 3.6) * seam;
 
-  float pointerSpec = (pow(NdotHp, 18.0) * 0.45 + pow(NdotHp, 56.0) * 0.68) * ptrWide;
-  float rippleSpec = pow(NdotH, 16.0) * 0.58 * pulseEnv;
-  float spec = pow(NdotH, 10.0) * 0.22 + pow(NdotH, 42.0) * 0.52 + pow(NdotH2, 30.0) * 0.18 * min(u_refraction, 1.8) + pointerSpec + rippleSpec;
-  float shoulder = smoothstep(0.02, 0.10, t) * smoothstep(0.28, 0.09, t) * (0.20 + 0.18 * (ptrWide + pulseEnv));
-  float reflectionAmt = clamp(((spec + shoulder) * (0.28 + 0.72 * seam) + fresnel * 0.22 * min(localRefraction, 1.8) * seam) * 0.92, 0.0, 1.0);
+  float glassRidge = exp(-pow((t - 0.072) / 0.020, 2.0)) * seam;
+  float glassSecondary = exp(-pow((t - 0.915) / 0.024, 2.0)) * seam;
+  float glassShoulder = smoothstep(0.03, 0.13, t) * smoothstep(0.32, 0.12, t) * seam;
+  float pointerSpec = (pow(NdotHp, 26.0) * 0.028 + pow(NdotHp, 68.0) * 0.044) * ptrWide * seam;
+  float rippleSpec = pow(NdotH, 24.0) * 0.048 * pulseEnv * seam;
 
-  vec3 warmSpecColor = vec3(1.0, 0.88, 0.52);
-  float specPreserve = mix(1.0, 0.42, asciiCoverage);
-  vec3 litCol = mix(refractedSolar, warmSpecColor, reflectionAmt * 0.56 * specPreserve);
+  // Neutral smoked-glass specular on empty flanks; softly warmed only where ember glyphs glow behind the rib
+  vec3 neutralRidgeTint = vec3(0.84, 0.86, 0.91);
+  vec3 warmRidgeTint = vec3(0.96, 0.80, 0.54);
+  vec3 ridgeTint = mix(neutralRidgeTint, warmRidgeTint, clamp(scatterEnergy * 0.78, 0.0, 0.78));
 
-  // Tactile solar flare rim highlight along curved reed bevels
-  vec3 flareAccent = mix(vec3(1.0, 0.54, 0.04), vec3(1.0, 0.92, 0.42), smoothstep(0.15, 0.85, t));
-  litCol = mix(litCol, flareAccent, clamp((ptrLocal * 0.26 + pulseEnv * 0.36) * edgeDispMask * seam, 0.0, 0.48));
+  float restingLift = glassRidge * 0.046 + glassSecondary * 0.016 + glassShoulder * 0.011 + fresnel * 0.009;
+  float specLift = clamp((restingLift + pointerSpec + rippleSpec) * mix(1.0, 0.36, asciiCov), 0.0, 0.12);
+  vec3 litGlass = glassWithAscii + ridgeTint * specLift;
 
-  // Deep burnt-crimson-orange flute crevice ribs carving clear vertical cylindrical reeds
-  vec3 deepRibTint = mix(refractedSolar * 0.48 + u_creviceTint * 0.52, u_creviceTint * 0.72, 0.36);
-  float seamMix = mix(0.46, 1.0, seam);
-  float aoMix = mix(0.72, 1.0, edgeShadow);
-  litCol = mix(deepRibTint, litCol, seamMix * aoMix);
+  // Slight natural optical darkening right in the narrow crease between ribs
+  litGlass = mix(litGlass * 0.72, litGlass, mix(0.45, 1.0, seam));
 
-  // Delicate golden-white edge catch along each glass reed
-  float glassEdgeCatch = exp(-pow((t - 0.062) / 0.017, 2.0)) * clamp(u_refraction, 0.25, 2.0);
-  litCol = mix(litCol, vec3(1.0, 0.92, 0.64), clamp(glassEdgeCatch * 0.46 * specPreserve, 0.0, 0.82));
+  // 5. Strict clipping inside curved glass meniscus + razor-delicate hairline lower meniscus edge
+  vec3 finalCol = mix(SPACE_BG, litGlass, sunGlassMask);
 
-  // 4. Curved semicircular solar limb + fiery coronal glow melting cleanly into #06070A dark space
-  float corona = exp(-max(0.0, dLimb + 0.008) * 19.5) * smoothstep(0.18, -0.02, dLimb) * bottomSafety;
-  float coronaFluteMod = 0.86 + 0.14 * (causticPrimary * seam);
-  vec3 coronaColor = mix(vec3(0.46, 0.08, 0.01), vec3(1.0, 0.44, 0.04), pow(corona, 0.78));
-  vec3 spaceWithCorona = mix(SPACE_BG, coronaColor, clamp(corona * 0.74 * coronaFluteMod, 0.0, 0.80));
+  float meniscusHairline = exp(-pow((dLimb + 0.001) / 0.0055, 2.0)) * bottomSafety;
+  float centerWeight = exp(-pow((vUv.x - 0.5) / 0.25, 2.0));
+  vec3 meniscusTint = mix(vec3(0.76, 0.79, 0.86), vec3(0.90, 0.64, 0.34), centerWeight * 0.36);
+  float meniscusAlpha = (0.115 + 0.042 * centerWeight) * (0.72 + 0.28 * seam);
+  finalCol = mix(finalCol, meniscusTint, meniscusHairline * meniscusAlpha);
 
-  vec3 finalCol = mix(spaceWithCorona, litCol, sunGlassMask);
+  // Guarantee exact #06070A obsidian edge on the lowest 1.6% so zero rectangular seam can appear
+  finalCol = mix(SPACE_BG, finalCol, smoothstep(0.0, 0.016, vUv.y));
 
-  // Fiery golden-orange rim energy right along the curved semicircular solar horizon
-  float limbRim = exp(-pow((dLimb + 0.006) / 0.042, 2.0)) * bottomSafety;
-  finalCol = clamp(finalCol + vec3(1.0, 0.48, 0.06) * limbRim * 0.22 * (0.72 + 0.28 * seam), 0.0, 1.0);
-
-  // 5. Inverted-gravity ASCII flare droplets dipping below the curved solar limb into dark space
-  float emergingWeight = (1.0 - sunGlassMask) * smoothstep(0.0, 0.038, vUv.y);
-  if (emergingWeight > 0.004) {
-    vec2 dropUv = mix(vUv, asciiUvG, smoothstep(0.14, -0.02, dLimb));
-    vec4 dropSample = sampleAsciiPlasma(dropUv);
-    vec3 dropGlow = dropSample.rgb * 1.08;
-    finalCol = mix(finalCol, clamp(dropGlow, 0.0, 1.0), dropSample.a * emergingWeight * 0.98);
-  }
-
-  // Guarantee exact #06070A obsidian edge on the very lowest 1.2% so zero rectangular seam can ever appear
-  finalCol = mix(SPACE_BG, finalCol, smoothstep(0.0, 0.014, vUv.y));
-
-  float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.4 / 255.0);
+  float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) * (1.1 / 255.0);
   fragColor = vec4(clamp(finalCol + dither, 0.0, 1.0), 1.0);
 }
 `;
-
-function hexToRgb(hex) {
-  const clean = hex.replace('#', '');
-  const n = parseInt(clean, 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
 
 function compileShader(gl, type, src) {
   const sh = gl.createShader(type);
@@ -500,77 +350,95 @@ function createProgram(gl, vsSrc, fsSrc) {
 }
 
 /**
- * High-Density Live 2D Semicircular Solar ASCII Plasma Simulation
+ * Coherent Micro-ASCII Inverted Sun & Fine Micro-Dot Wisp Simulation (v6)
  *
- * - Curved upside-down solar photosphere clinging to the top edge (y = 0)
- *   whose resting meniscus follows `solarLimbReach(nx)` (~82% at center, ~31% at edges).
- * - High-density JetBrains Mono grid (~6px x 8.5px spacing -> ~240x25, 3,200+ active glyphs
- *   on 1440px) blitted from a crisp 2x DPR pre-baked sprite atlas for smooth 60fps.
- * - Blazing incandescent palette:
- *     ~15%-20% pure white-hot specs (#FFFFFF / #FFF9D6)
- *     ~45% electric blazing yellow (#FFE600 / #FFD000 / #FFB800)
- *     ~35%-40% bright incandescent orange (#FF9100 / #FF7700 / #FF5500)
- * - Inverted-gravity solar flare droplets detach downward below the curved limb into
- *   dark space, decelerate, and accelerate BACK UPWARD into the Sun!
+ * - Literally tiny JetBrains Mono characters (~406x38 on 1440px, ~3.55px CSS cell width,
+ *   ~6.9px CSS font size) baked into a high-resolution 2.25x DPR sprite atlas.
+ * - Centered upside-down sculptural dome fading cleanly into dark #06070A negative space
+ *   across the outer left/right flanks (|x - 0.5| > 0.35 on desktop).
+ * - Coherent Panel A alphanumeric ramp mapped from contrast-shaped intensity I = pow(raw, 1.35):
+ *     Outer fringe   (0.06 - 0.22): . · : | 1 i l t f r   (#3A1307 -> #6E230B, alpha 0.28-0.55)
+ *     Lower-mid      (0.22 - 0.45): c v x z u n o a + *   (#9E350D -> #BA4911, alpha 0.60-0.75)
+ *     Upper-mid      (0.45 - 0.72): k h d p m w 0 X Z % & (#BA4911 -> #D95B14, alpha 0.75-0.85)
+ *     Dense core     (0.72 - 0.88): $ # 8 B W M           (#EA841A -> #FFB340, alpha 0.86-0.95)
+ *     Focal peak     (0.88 - 1.00): <10% active glyphs    (#FFE29A -> #FFF4D4, alpha 0.95-0.98)
+ * - Fine micro-dot wisps (1.5-2.5px CSS pinpoint dots) peeling in coherent curved streams
+ *   off active crests & pointer/click disturbances, strictly clipped inside solarLimbReach(x).
  */
-function createSolarAsciiPlasmaSim() {
+function createMicroAsciiSunSim() {
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { alpha: true });
 
   const atlasCanvas = document.createElement('canvas');
   const atlasCtx = atlasCanvas.getContext('2d', { alpha: true });
 
-  const GLYPHS = ['≈', '~', '*', '+', '#', '=', '◦', 'o', ':', '-', '·'];
-  const COLORS = [
-    '#FFFFFF', // 0: pure incandescent white spec
-    '#FFF9D6', // 1: white-hot cream spec
-    '#FFE600', // 2: electric blazing yellow
-    '#FFD000', // 3: bright solar yellow
-    '#FFB800', // 4: warm golden yellow
-    '#FF9100', // 5: vivid bright orange
-    '#FF7700', // 6: blazing solar orange
-    '#FF5500', // 7: molten flare orange
+  const dotCanvas = document.createElement('canvas');
+  const dotCtx = dotCanvas.getContext('2d', { alpha: true });
+
+  // Exact Panel A coherent 37-glyph alphanumeric density progression
+  const RAMP_GLYPHS = [
+    '.', '·', ':', '|', '1', 'i', 'l', 't', 'f', 'r',           // 0..9   Outer fringe (0.06 - 0.22)
+    'c', 'v', 'x', 'z', 'u', 'n', 'o', 'a', '+', '*',           // 10..19 Lower-mid slope (0.22 - 0.45)
+    'k', 'h', 'd', 'p', 'm', 'w', '0', 'X', 'Z', '%', '&',      // 20..30 Upper-mid body (0.45 - 0.72)
+    '$', '#', '8', 'B', 'W', 'M',                               // 31..36 Dense core / crest (0.72 - 1.00)
   ];
 
-  // Glyph indices for quick lookup
-  const G_WAVE2 = 0; // ≈
-  const G_WAVE1 = 1; // ~
-  const G_STAR = 2;  // *
-  const G_PLUS = 3;  // +
-  const G_HASH = 4;  // #
-  const G_EQ = 5;    // =
-  const G_RING = 6;  // ◦
-  const G_O = 7;     // o
-  const G_COLON = 8; // :
-  const G_DASH = 9;  // -
-  const G_DOT = 10;  // ·
+  // 16 finely-graduated deep ember-to-gold stops with built-in alpha for restrained contrast
+  const COLOR_STOPS = [
+    'rgba(58, 19, 7, 0.30)',    // 0:  #3A1307 dim deep umber
+    'rgba(74, 24, 8, 0.38)',    // 1
+    'rgba(92, 30, 10, 0.46)',   // 2
+    'rgba(110, 35, 11, 0.54)',  // 3:  #6E230B dark rust
+    'rgba(134, 44, 12, 0.61)',  // 4
+    'rgba(158, 53, 13, 0.67)',  // 5:  #9E350D rich burnt-orange / dark copper
+    'rgba(178, 65, 15, 0.73)',  // 6
+    'rgba(198, 78, 17, 0.79)',  // 7
+    'rgba(217, 91, 20, 0.85)',  // 8:  #D95B14 burnt-orange
+    'rgba(229, 115, 23, 0.87)', // 9
+    'rgba(234, 132, 26, 0.90)', // 10: #EA841A warm amber-gold
+    'rgba(245, 156, 44, 0.92)', // 11
+    'rgba(255, 179, 64, 0.94)', // 12: #FFB340 warm amber-gold peak
+    'rgba(255, 206, 112, 0.95)',// 13
+    'rgba(255, 226, 154, 0.96)',// 14: #FFE29A soft warm gold-ivory
+    'rgba(255, 244, 212, 0.98)',// 15: #FFF4D4 warm ivory focal peak
+  ];
 
-  const DROP_GLYPH_INDICES = [G_STAR, G_RING, G_PLUS, G_COLON, G_DOT];
+  const DOT_COLORS = [
+    ['rgba(255, 244, 212, 0.96)', 'rgba(255, 218, 130, 0.38)'], // 0: crisp warm ivory pinpoint
+    ['rgba(255, 226, 154, 0.92)', 'rgba(255, 179, 64, 0.32)'],  // 1: soft gold-ivory pinpoint
+    ['rgba(255, 179, 64, 0.84)', 'rgba(217, 91, 20, 0.24)'],    // 2: warm amber pinpoint
+    ['rgba(217, 91, 20, 0.72)', 'rgba(158, 53, 13, 0.16)'],     // 3: cooling ember pinpoint
+  ];
 
-  let cols = 240;
-  let rows = 25;
-  let pxW = 1440;
-  let pxH = 212;
+  let cols = 406;
+  let rows = 38;
+  let pxW = 3240;
+  let pxH = 477;
   let cssW = 1440;
   let cssH = 212;
-  let dpr = 1;
+  let asciiDpr = 2.25;
+  let cellWidthCss = 3.55;
+  let cellHeightCss = 5.58;
+  let fontSizeCss = 6.9;
   let atlasCW = 12;
-  let atlasCH = 14;
+  let atlasCH = 16;
   let atlasFontPx = 0;
+  let dotSpriteSize = 14;
   let atlasDirty = true;
 
   let h = new Float32Array(cols);
   let v = new Float32Array(cols);
-  let surface = new Float32Array(cols);
+  let domeSurf = new Float32Array(cols);
 
-  const droplets = [];
-  const MAX_DROPLETS = 64;
-  let simClock = 2.15;
-  let nextAmbientDripAt = 2.35;
-  let dripSeq = 0;
+  const wisps = [];
+  const MAX_WISPS = 72;
+  let simClock = 1.65;
+  let nextAmbientWispAt = 1.85;
+  let wispSeq = 0;
   let totalDropletsSpawned = 0;
   let disturbanceCount = 0;
   let lastActiveGlyphCells = 0;
+  let lastFocalPeakCells = 0;
   let lastWaveEnergy = 0;
 
   function hashRand(seed) {
@@ -579,29 +447,133 @@ function createSolarAsciiPlasmaSim() {
     return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
   }
 
+  /**
+   * Horizontal half-span of the centered inverted ASCII Sun dome:
+   *  - Desktop (>= 900px): 0.345 -> strong core in |x-0.5| <= 0.18, rust fringes across 0.18..0.34,
+   *    pure zero/dark space across outer flanks x < 0.14 and x > 0.86.
+   *  - Narrow mobile (390px / 320px): slightly wider relative span (~0.42–0.44) so the centered
+   *    dome still breathes gracefully on compact screens.
+   */
+  function getDomeHalfSpan() {
+    if (cssW >= 900) return 0.345;
+    const t = (clamp(cssW, 320, 900) - 320) / 580;
+    return 0.44 - t * 0.095;
+  }
+
+  function mapIntensityToColorIndex(intensity) {
+    if (intensity < 0.25) {
+      // Outer fringe 0.06..0.25 -> stops 0..3 (#3A1307 -> #6E230B)
+      const f = clamp((intensity - 0.06) / 0.19, 0, 1);
+      return Math.round(f * 3);
+    }
+    if (intensity < 0.68) {
+      // Mid-body 0.25..0.68 -> stops 4..8 (#9E350D -> #D95B14)
+      const f = clamp((intensity - 0.25) / 0.43, 0, 1);
+      return 4 + Math.round(f * 4);
+    }
+    if (intensity < 0.88) {
+      // Dense core 0.68..0.88 -> stops 9..12 (#EA841A -> #FFB340)
+      const f = clamp((intensity - 0.68) / 0.20, 0, 1);
+      return 9 + Math.round(f * 3);
+    }
+    // Focal peaks 0.88..1.00 -> stops 13..15 (#FFE29A -> #FFF4D4)
+    const f = clamp((intensity - 0.88) / 0.12, 0, 1);
+    return 13 + Math.round(f * 2);
+  }
+
+  function mapIntensityToGlyphIndex(intensity, col, row, u) {
+    // Panel-A typographic texture: deterministic per-cell variation within the local density
+    // tier coupled to a very slow smooth wave drift (~15s cycle) so adjacent characters read
+    // like rich sculpted typography ($8B#MW / khdpmw0XZ%& / cvxzunoa+* / |1iltfr:.) without
+    // repetitive runs (MMMMMM) and with zero noisy frame-to-frame static flicker
+    const cellSeed = hashRand(((col * 374761393) ^ (row * 668265263)) & 0x7fffffff);
+    const slowPhase = 0.5 + 0.5 * Math.sin(cellSeed * 6.2831853 + simClock * 0.38 - u * 2.2);
+    const jitter = slowPhase * 2 - 1; // smooth [-1, +1]
+
+    if (intensity < 0.22) {
+      // Outer fringe: . · : | 1 i l t f r (indices 0..9)
+      const f = clamp((intensity - 0.06) / 0.16, 0, 1);
+      const spread = 1.65 * smoothstep(0.08, 0.20, intensity);
+      return clamp(Math.round(f * 9 + jitter * spread), 0, 9);
+    }
+    if (intensity < 0.45) {
+      // Lower-mid slope: c v x z u n o a + * (indices 10..19)
+      const f = clamp((intensity - 0.22) / 0.23, 0, 1);
+      return clamp(Math.round(10 + f * 9 + jitter * 2.6), 10, 19);
+    }
+    if (intensity < 0.72) {
+      // Upper-mid body: k h d p m w 0 X Z % & (indices 20..30)
+      const f = clamp((intensity - 0.45) / 0.27, 0, 1);
+      return clamp(Math.round(20 + f * 10 + jitter * 3.1), 20, 30);
+    }
+    // Dense core / crest: $ # 8 B W M (indices 31..36)
+    const f = clamp((intensity - 0.72) / 0.28, 0, 1);
+    return clamp(Math.round(31 + f * 5 + jitter * 2.35), 31, 36);
+  }
+
   function rebuildAtlas() {
     const cellW = pxW / cols;
     const cellH = pxH / rows;
-    const fontPx = Math.max(8, Math.round(Math.min(cellH * 1.04, cellW * 1.56)));
-    atlasCW = Math.max(8, Math.ceil(cellW * 1.5));
-    atlasCH = Math.max(10, Math.ceil(cellH * 1.38));
-    atlasFontPx = fontPx;
+    const targetFontPx = Math.max(10, fontSizeCss * asciiDpr);
+    atlasFontPx = targetFontPx;
+    atlasCW = Math.max(10, Math.ceil(cellW * 1.48));
+    atlasCH = Math.max(12, Math.ceil(cellH * 1.38));
 
-    atlasCanvas.width = atlasCW * GLYPHS.length;
-    atlasCanvas.height = atlasCH * COLORS.length;
+    atlasCanvas.width = atlasCW * RAMP_GLYPHS.length;
+    atlasCanvas.height = atlasCH * COLOR_STOPS.length;
     atlasCtx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
-    atlasCtx.font = `600 ${fontPx}px ${MONO_FONT}`;
+    atlasCtx.font = `500 ${targetFontPx.toFixed(2)}px ${MONO_FONT}`;
     atlasCtx.textAlign = 'center';
     atlasCtx.textBaseline = 'middle';
 
-    for (let ci = 0; ci < COLORS.length; ci += 1) {
-      atlasCtx.fillStyle = COLORS[ci];
+    // Keep characters crisply separated on compact mobile cell widths while untouched (1.0) on desktop
+    const hScale = cellWidthCss < 3.25 ? clamp(cellWidthCss / 3.25, 0.84, 1.0) : 1.0;
+
+    for (let ci = 0; ci < COLOR_STOPS.length; ci += 1) {
+      atlasCtx.fillStyle = COLOR_STOPS[ci];
       const cy = (ci + 0.5) * atlasCH;
-      for (let gi = 0; gi < GLYPHS.length; gi += 1) {
+      for (let gi = 0; gi < RAMP_GLYPHS.length; gi += 1) {
         const cx = (gi + 0.5) * atlasCW;
-        atlasCtx.fillText(GLYPHS[gi], cx, cy);
+        if (hScale < 0.995) {
+          atlasCtx.save();
+          atlasCtx.translate(cx, cy);
+          atlasCtx.scale(hScale, 1);
+          atlasCtx.fillText(RAMP_GLYPHS[gi], 0, 0);
+          atlasCtx.restore();
+        } else {
+          atlasCtx.fillText(RAMP_GLYPHS[gi], cx, cy);
+        }
       }
     }
+
+    // Bake pinpoint micro-dot sprites (1.5-2.5px CSS diameter -> razor-crisp radial dot at 2.25x DPR)
+    dotSpriteSize = Math.max(10, Math.ceil(4.8 * asciiDpr));
+    dotCanvas.width = dotSpriteSize * DOT_COLORS.length;
+    dotCanvas.height = dotSpriteSize;
+    dotCtx.clearRect(0, 0, dotCanvas.width, dotCanvas.height);
+    const rCenter = dotSpriteSize * 0.5;
+    const coreRad = 1.05 * asciiDpr; // ~2.1px CSS diameter crisp pinpoint dot
+    const haloRad = 2.05 * asciiDpr;
+
+    for (let di = 0; di < DOT_COLORS.length; di += 1) {
+      const cx = (di + 0.5) * dotSpriteSize;
+      const grad = dotCtx.createRadialGradient(cx, rCenter, 0, cx, rCenter, haloRad);
+      grad.addColorStop(0.0, DOT_COLORS[di][0]);
+      grad.addColorStop(0.48, DOT_COLORS[di][0]);
+      grad.addColorStop(0.76, DOT_COLORS[di][1]);
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      dotCtx.fillStyle = grad;
+      dotCtx.beginPath();
+      dotCtx.arc(cx, rCenter, haloRad, 0, Math.PI * 2);
+      dotCtx.fill();
+
+      // Solid crisp inner core so tiny dots survive Snell refraction cleanly
+      dotCtx.fillStyle = DOT_COLORS[di][0];
+      dotCtx.beginPath();
+      dotCtx.arc(cx, rCenter, coreRad * 0.72, 0, Math.PI * 2);
+      dotCtx.fill();
+    }
+
     atlasDirty = false;
   }
 
@@ -609,45 +581,77 @@ function createSolarAsciiPlasmaSim() {
     atlasDirty = true;
   }
 
-  function ambientSurfaceOffset(nx, t) {
-    return (
-      0.044 * Math.sin(nx * 11.4 - t * 1.72) +
-      0.028 * Math.sin(nx * 21.8 + t * 1.24 + 0.8) +
-      0.016 * Math.cos(nx * 34.6 - t * 2.35)
-    );
-  }
-
-  function recomputeSurface() {
+  function recomputeDomeSurface() {
     const denom = Math.max(1, cols - 1);
+    const halfSpan = getDomeHalfSpan();
     let energySum = 0;
+
     for (let i = 0; i < cols; i += 1) {
       const nx = i / denom;
-      const limb = solarLimbReach(nx);
-      // Keep turbulent plasma meniscus strictly inside the curved semicircular glass limb
-      // so only individual inverted-gravity flare droplets emerge cleanly into dark space
-      const waveScale = 0.45 + 0.40 * clamp((limb - 0.28) / 0.54, 0, 1);
-      const amb = ambientSurfaceOffset(nx, simClock) * waveScale;
-      surface[i] = clamp(limb - 0.036 + amb + h[i] * 0.34, 0.14, limb - 0.014);
+      const u = (nx - 0.5) / halfSpan;
+      const absU = Math.abs(u);
       energySum += h[i] * h[i] + v[i] * v[i] * 0.04;
+
+      if (absU >= 1.0) {
+        domeSurf[i] = 0;
+        continue;
+      }
+
+      // Smooth centered Panel-A inverted sculptural bell profile tapering cleanly to zero at |u|=1
+      const win = smoothstep(1.0, 0.62, absU);
+      const bell = (Math.exp(-u * u * 3.15) * 0.49 + Math.pow(Math.max(0, 1 - u * u), 1.75) * 0.085) * win;
+
+      // 3 slow, low-frequency coherent harmonic swells
+      const swell =
+        (0.036 * Math.sin(u * 3.6 - simClock * 0.68) +
+          0.022 * Math.sin(u * 6.8 + simClock * 0.46 + 1.2) +
+          0.011 * Math.cos(u * 10.6 - simClock * 0.84)) *
+        Math.exp(-u * u * 2.1) *
+        win;
+
+      const pdeOffset = h[i] * 0.28 * win;
+      // Stay cleanly inside the curved optical glass meniscus with headroom for micro-dot wisps
+      const maxReach = Math.max(0, solarLimbReach(nx) - 0.085);
+      domeSurf[i] = clamp(bell + swell + pdeOffset, 0, maxReach);
     }
+
     lastWaveEnergy = Math.sqrt(energySum / cols);
   }
 
-  function resize(nextCssW, nextCssH, nextDpr) {
+  function resize(nextCssW, nextCssH, nextDisplayDpr, maxTexSize = 4096) {
     const safeW = Math.max(240, nextCssW);
     const safeH = Math.max(120, nextCssH);
-    const nextPxW = Math.max(2, Math.round(safeW * nextDpr));
-    const nextPxH = Math.max(2, Math.round(safeH * nextDpr));
-    const targetCols = clamp(Math.round(safeW / 6.0), 66, 248);
-    const targetRows = clamp(Math.round(safeH / 8.5), 18, 28);
+
+    // High-resolution 2.0x-2.5x DPR atlas & ASCII texture so tiny ~6.9px glyphs stay razor-sharp
+    const desiredDpr = clamp(Math.max(nextDisplayDpr || 1, 2.25), 2.0, 2.5);
+    const maxSafeDpr = Math.min(maxTexSize, 3840) / safeW;
+    const nextAsciiDpr = clamp(Math.min(desiredDpr, maxSafeDpr), 1.5, 2.5);
+
+    const nextPxW = Math.max(2, Math.round(safeW * nextAsciiDpr));
+    const nextPxH = Math.max(2, Math.round(safeH * nextAsciiDpr));
+
+    // Proportional micro-ASCII grid scale:
+    //  - 1440px desktop -> ~406 cols x ~38 rows (~3.55px CSS cell width, ~6.9px CSS font)
+    //  - 390px mobile   -> ~136 cols x ~34 rows (~2.87px CSS cell width, ~6.5px CSS font)
+    //  - 320px mobile   -> ~116 cols x ~33 rows (~2.76px CSS cell width, ~6.4px CSS font)
+    const targetCellW =
+      safeW >= 900
+        ? 3.55
+        : 2.75 + ((clamp(safeW, 320, 900) - 320) / 580) * 0.80;
+    const targetCols = clamp(Math.round(safeW / targetCellW), 104, 440);
+    const targetCellH = safeH >= 190 ? 5.58 : 5.32;
+    const targetRows = clamp(Math.round(safeH / targetCellH), 30, 42);
 
     cssW = safeW;
     cssH = safeH;
+    cellWidthCss = Number((safeW / targetCols).toFixed(2));
+    cellHeightCss = Number((safeH / targetRows).toFixed(2));
+    fontSizeCss = Number(clamp(cellHeightCss * 1.24, 6.4, 7.2).toFixed(2));
 
     if (
       nextPxW === pxW &&
       nextPxH === pxH &&
-      nextDpr === dpr &&
+      Math.abs(nextAsciiDpr - asciiDpr) < 0.01 &&
       targetCols === cols &&
       targetRows === rows &&
       offCanvas.width === nextPxW &&
@@ -658,7 +662,7 @@ function createSolarAsciiPlasmaSim() {
 
     pxW = nextPxW;
     pxH = nextPxH;
-    dpr = nextDpr;
+    asciiDpr = nextAsciiDpr;
     offCanvas.width = pxW;
     offCanvas.height = pxH;
 
@@ -676,139 +680,166 @@ function createSolarAsciiPlasmaSim() {
       cols = targetCols;
       h = nextH;
       v = nextV;
-      surface = new Float32Array(cols);
+      domeSurf = new Float32Array(cols);
     }
     rows = targetRows;
     atlasDirty = true;
-    recomputeSurface();
+    recomputeDomeSurface();
     return true;
   }
 
-  function spawnDroplet(nx, yStart, vx, vy, hot = false) {
-    if (droplets.length >= MAX_DROPLETS) {
-      droplets.shift();
+  function pushWisp(x, y, vx, vy, ax, ay, scale, colorIdx, maxAge) {
+    if (wisps.length >= MAX_WISPS) {
+      wisps.shift();
     }
-    dripSeq += 1;
-    const r = hashRand(dripSeq * 97 + Math.floor(simClock * 60));
-    const glyphIdx =
-      hot && r > 0.35
-        ? r > 0.68
-          ? G_STAR
-          : G_PLUS
-        : DROP_GLYPH_INDICES[Math.floor(r * DROP_GLYPH_INDICES.length)];
-    const colorIdx = hot ? (r > 0.45 ? 0 : 2) : r > 0.62 ? 2 : r > 0.3 ? 5 : 1;
-    droplets.push({
-      x: clamp(nx, 0.02, 0.98),
-      y: clamp(yStart, 0.24, 0.94),
+    wisps.push({
+      x: clamp(x, 0.14, 0.86),
+      y: clamp(y, 0.06, solarLimbReach(clamp(x, 0.14, 0.86)) - 0.032),
       vx,
-      vy, // positive = arcing downward into dark corona; inverted gravity accelerates vy negative (UPWARD into Sun!)
-      glyphIdx,
+      vy,
+      ax,
+      ay,
+      scale,
       colorIdx,
       age: 0,
-      maxAge: 2.6,
+      maxAge,
     });
     totalDropletsSpawned += 1;
   }
 
-  function spawnAmbientDrip(preferredNx = null) {
-    recomputeSurface();
-    dripSeq += 1;
-    let bestCol = Math.floor(
-      clamp(preferredNx !== null ? preferredNx : 0.06 + hashRand(dripSeq * 131 + 17) * 0.88, 0.04, 0.96) * (cols - 1),
-    );
+  /**
+   * Spawns a coherent curved stream of fine pinpoint micro-dot wisps peeling off
+   * an active dome crest/shoulder (inspired by Panel A in linziyan_frame_03 / 05).
+   */
+  function spawnWispStream(originNx, dirSign, count, boost = 1.0) {
+    recomputeDomeSurface();
+    const halfSpan = getDomeHalfSpan();
+    const minNx = 0.5 - halfSpan * 0.72;
+    const maxNx = 0.5 + halfSpan * 0.72;
+    const clampedNx = clamp(originNx, minNx, maxNx);
+    const colIdx = clamp(Math.round(clampedNx * (cols - 1)), 0, cols - 1);
+    const surfY = Math.max(0.14, domeSurf[colIdx]);
+    const limbLimit = solarLimbReach(clampedNx) - 0.035;
+    if (surfY >= limbLimit - 0.02) return;
+
+    wispSeq += 1;
+    const baseDir = dirSign !== 0 ? Math.sign(dirSign) : clampedNx < 0.5 ? -1 : 1;
+
+    for (let k = 0; k < count; k += 1) {
+      const frac = count > 1 ? k / (count - 1) : 0;
+      const r1 = hashRand(wispSeq * 137 + k * 31);
+      const r2 = hashRand(wispSeq * 89 + k * 53);
+
+      // Arrange micro-dots along a graceful coherent curved ribbon peeling off the active shoulder
+      const curveArc = Math.sin(frac * Math.PI * 0.85);
+      const startX = clampedNx + baseDir * (frac * 0.048 + (r1 - 0.5) * 0.007);
+      const localCol = clamp(Math.round(startX * (cols - 1)), 0, cols - 1);
+      const localSurf = Math.max(0.10, domeSurf[localCol]);
+      const startY = Math.min(
+        solarLimbReach(clamp(startX, 0.14, 0.86)) - 0.048,
+        localSurf + 0.008 + curveArc * 0.056 + frac * 0.018 + (r2 - 0.5) * 0.010,
+      );
+
+      // Smooth tangential breeze velocity peeling outward along a shared curve inside the glass meniscus
+      const vx = baseDir * (0.055 + frac * 0.068 + r1 * 0.020) * boost;
+      const vy = (0.082 + (1 - frac * 0.55) * 0.068 + r2 * 0.022) * boost;
+      const ax = baseDir * 0.024;
+      const ay = -(0.20 + frac * 0.10);
+      const scale = 0.68 + (1 - frac * 0.36) * 0.42 + (r1 - 0.5) * 0.12; // ~1.5-2.4px CSS pinpoint dots
+      const colorIdx = frac < 0.32 ? 0 : frac < 0.66 ? 1 : r2 > 0.45 ? 2 : 3;
+      const maxAge = 1.25 + frac * 0.60 + r2 * 0.30;
+
+      pushWisp(startX, startY, vx, vy, ax, ay, scale, colorIdx, maxAge);
+    }
+  }
+
+  function spawnAmbientStream(preferredNx = null) {
+    recomputeDomeSurface();
+    wispSeq += 1;
+    const halfSpan = getDomeHalfSpan();
+    const minNx = 0.5 - halfSpan * 0.62;
+    const maxNx = 0.5 + halfSpan * 0.62;
+    let nx =
+      preferredNx !== null
+        ? clamp(preferredNx, minNx, maxNx)
+        : minNx + hashRand(wispSeq * 149 + 19) * (maxNx - minNx);
+
     if (preferredNx === null) {
-      let bestSurf = -1;
-      const start = Math.max(2, bestCol - 12);
-      const end = Math.min(cols - 3, bestCol + 12);
-      for (let i = start; i <= end; i += 1) {
-        if (surface[i] > bestSurf) {
-          bestSurf = surface[i];
+      // Pick the highest active crest in a local neighborhood so wisps peel organically from peaks
+      const centerCol = Math.round(nx * (cols - 1));
+      const searchRad = Math.max(6, Math.round(cols * 0.04));
+      let bestCol = centerCol;
+      let bestSurf = domeSurf[centerCol];
+      for (let i = Math.max(4, centerCol - searchRad); i <= Math.min(cols - 5, centerCol + searchRad); i += 1) {
+        if (domeSurf[i] > bestSurf) {
+          bestSurf = domeSurf[i];
           bestCol = i;
         }
       }
+      nx = bestCol / Math.max(1, cols - 1);
     }
-    const nx = bestCol / Math.max(1, cols - 1);
-    const r1 = hashRand(dripSeq * 41 + 9);
-    const r2 = hashRand(dripSeq * 73 + 5);
-    const limbAtCol = solarLimbReach(nx);
-    const roomBelow = Math.max(0.10, 0.95 - limbAtCol);
-    const vy = Math.min(0.68, (0.36 + r1 * 0.28) * Math.sqrt(roomBelow / 0.22));
-    const vx = (r2 - 0.5) * 0.05;
-    spawnDroplet(nx, limbAtCol + 0.012, vx, vy, r1 > 0.56);
-    v[bestCol] -= 0.22;
+
+    const dir = nx < 0.48 ? -1 : nx > 0.52 ? 1 : wispSeq % 2 === 0 ? 1 : -1;
+    spawnWispStream(nx, dir, 4 + (wispSeq % 3), 0.88);
   }
 
   function injectPointerWake(nx, vxNorm, vyNorm, energy) {
     if (energy <= 0.01) return;
     const centerCol = clamp(nx, 0, 1) * (cols - 1);
-    const speed = Math.min(3.8, Math.hypot(vxNorm, vyNorm));
-    const radius = Math.max(3.5, cols * 0.036);
-    const minC = Math.max(0, Math.floor(centerCol - radius * 2.2));
-    const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 2.2));
-    const impulse = clamp(vyNorm * 0.58 + Math.abs(vxNorm) * 0.46, -1.8, 1.8) * energy;
+    const speed = Math.min(3.4, Math.hypot(vxNorm, vyNorm));
+    const radius = Math.max(6.0, cols * 0.042);
+    const minC = Math.max(0, Math.floor(centerCol - radius * 2.4));
+    const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 2.4));
+    const impulse = clamp(vyNorm * 0.48 + Math.abs(vxNorm) * 0.36, -1.4, 1.4) * energy;
 
     for (let i = minC; i <= maxC; i += 1) {
       const dist = (i - centerCol) / radius;
       const w = Math.exp(-dist * dist);
-      const dirTerm = (i - centerCol) * clamp(vxNorm, -1.6, 1.6) * 0.14 * w;
-      v[i] = clamp(v[i] + (impulse * 0.78 + dirTerm) * w, -3.6, 3.6);
+      const dirTerm = (i - centerCol) * clamp(vxNorm, -1.4, 1.4) * 0.085 * w;
+      v[i] = clamp(v[i] + (impulse * 0.65 + dirTerm) * w, -2.6, 2.6);
     }
     disturbanceCount += 1;
 
-    if (speed > 0.32 && droplets.length < MAX_DROPLETS) {
-      const colIdx = clamp(Math.round(centerCol), 0, cols - 1);
-      const r = hashRand(disturbanceCount * 53 + colIdx);
-      if (r > 0.28) {
-        const dropVy = 0.36 + Math.min(0.42, speed * 0.13);
-        const dropVx = clamp(vxNorm * 0.06, -0.15, 0.15) + (r - 0.5) * 0.05;
-        spawnDroplet(nx, surface[colIdx] + 0.015, dropVx, dropVy, r > 0.55);
-      }
+    const halfSpan = getDomeHalfSpan();
+    if (Math.abs(nx - 0.5) <= halfSpan * 0.88 && speed > 0.24 && wisps.length < MAX_WISPS) {
+      const dir = Math.abs(vxNorm) > 0.12 ? Math.sign(vxNorm) : nx < 0.5 ? -1 : 1;
+      spawnWispStream(nx, dir, 3, 0.95 + Math.min(0.45, speed * 0.14));
     }
   }
 
   function injectClickSplash(nx) {
-    recomputeSurface();
-    const centerCol = clamp(nx, 0.02, 0.98) * (cols - 1);
-    const radius = Math.max(4.5, cols * 0.044);
+    recomputeDomeSurface();
+    const halfSpan = getDomeHalfSpan();
+    // Clamp wave origin gently toward the active dome if clicked near the flanks
+    const domeNx = clamp(nx, 0.5 - halfSpan * 0.78, 0.5 + halfSpan * 0.78);
+    const centerCol = domeNx * (cols - 1);
+    const radius = Math.max(7.0, cols * 0.052);
     const minC = Math.max(0, Math.floor(centerCol - radius * 3.0));
     const maxC = Math.min(cols - 1, Math.ceil(centerCol + radius * 3.0));
 
     for (let i = minC; i <= maxC; i += 1) {
       const d = (i - centerCol) / radius;
-      const mexicanHat = (1.0 - 1.35 * d * d) * Math.exp(-0.55 * d * d);
-      h[i] = clamp(h[i] - mexicanHat * 0.14, -0.28, 0.24);
-      v[i] = clamp(v[i] - mexicanHat * 1.55, -3.8, 3.8);
+      const mexicanHat = (1.0 - 1.25 * d * d) * Math.exp(-0.55 * d * d);
+      h[i] = clamp(h[i] + mexicanHat * 0.13, -0.24, 0.24);
+      v[i] = clamp(v[i] + mexicanHat * 1.25, -2.8, 2.8);
     }
     disturbanceCount += 1;
 
-    const colIdx = clamp(Math.round(centerCol), 0, cols - 1);
-    const baseY = solarLimbReach(nx) + 0.014;
-    const burstCount = 14;
-    for (let k = 0; k < burstCount; k += 1) {
-      const frac = (k / (burstCount - 1)) * 2 - 1;
-      const jitter = hashRand(disturbanceCount * 101 + k * 29);
-      const dropVx = frac * (0.11 + jitter * 0.07);
-      const dropVy = 0.42 + (1 - Math.abs(frac) * 0.42) * (0.28 + jitter * 0.16);
-      spawnDroplet(
-        clamp(nx + frac * 0.028, 0.02, 0.98),
-        baseY + jitter * 0.026,
-        dropVx,
-        dropVy,
-        k % 2 === 0,
-      );
-    }
+    // Peel two coherent curved micro-dot wisp arcs fanning left & right inside the clear glass meniscus
+    spawnWispStream(domeNx - 0.018, -1, 9, 1.16);
+    spawnWispStream(domeNx + 0.018, 1, 9, 1.16);
   }
 
   function step(dt) {
     const safeDt = clamp(dt, 0.001, 0.05);
     simClock += safeDt;
 
-    // 1. 1D damped shallow-water plasma wave PDE
+    // 1. Smooth, low-frequency damped shallow-water PDE along the centered dome
     const subSteps = 2;
     const subDt = safeDt / subSteps;
-    const c2 = 220.0;
-    const springK = 7.4;
-    const damping = 1.65;
+    const c2 = 165.0;
+    const springK = 6.2;
+    const damping = 1.95;
 
     for (let s = 0; s < subSteps; s += 1) {
       for (let i = 0; i < cols; i += 1) {
@@ -819,52 +850,35 @@ function createSolarAsciiPlasmaSim() {
         v[i] += acc * subDt;
       }
       for (let i = 0; i < cols; i += 1) {
-        h[i] = clamp(h[i] + v[i] * subDt, -0.28, 0.24);
+        h[i] = clamp(h[i] + v[i] * subDt, -0.24, 0.24);
       }
     }
 
-    recomputeSurface();
+    recomputeDomeSurface();
 
-    // 2. Frequent autonomous solar flare droplets along the curved limb
-    if (simClock >= nextAmbientDripAt) {
-      spawnAmbientDrip();
-      if (droplets.length < 14) {
-        spawnAmbientDrip();
+    // 2. Gentle periodic coherent micro-dot wisp streams peeling off active dome crests
+    if (simClock >= nextAmbientWispAt) {
+      if (wisps.length < 22) {
+        spawnAmbientStream();
       }
-      dripSeq += 1;
-      nextAmbientDripAt = simClock + 0.44 + hashRand(dripSeq * 61 + 3) * 0.34;
+      wispSeq += 1;
+      nextAmbientWispAt = simClock + 0.72 + hashRand(wispSeq * 67 + 11) * 0.58;
     }
 
-    // 3. Inverted-gravity droplets (ay < 0 -> fall UPWARD back into the curved Sun!)
-    const invertedGravity = -1.45;
-    for (let i = droplets.length - 1; i >= 0; i -= 1) {
-      const d = droplets[i];
-      d.age += safeDt;
-      d.vy += invertedGravity * safeDt;
-      d.x += d.vx * safeDt;
-      d.y += d.vy * safeDt;
-      d.vx *= Math.exp(-safeDt * 1.05);
+    // 3. Evolve micro-dot wisps strictly clipped inside the curved optical glass meniscus
+    for (let i = wisps.length - 1; i >= 0; i -= 1) {
+      const w = wisps[i];
+      w.age += safeDt;
+      w.vx += w.ax * safeDt;
+      w.vy += w.ay * safeDt;
+      w.x += w.vx * safeDt;
+      w.y += w.vy * safeDt;
+      w.vx *= Math.exp(-safeDt * 0.72);
+      w.vy *= Math.exp(-safeDt * 0.52);
 
-      if (d.y > 0.95) {
-        d.y = 0.95;
-        if (d.vy > 0) d.vy *= -0.4;
-      }
-
-      const colIdx = clamp(Math.round(d.x * (cols - 1)), 0, cols - 1);
-      const localMeniscus = surface[colIdx];
-
-      // Re-entry back into curved solar limb sparks secondary plasma ripples
-      if (d.vy < 0 && d.y <= localMeniscus + 0.01 && d.age > 0.14) {
-        const impact = clamp(Math.abs(d.vy) * 0.88, 0.22, 1.05);
-        v[colIdx] = clamp(v[colIdx] - impact, -3.4, 3.4);
-        if (colIdx > 0) v[colIdx - 1] = clamp(v[colIdx - 1] - impact * 0.56, -3.4, 3.4);
-        if (colIdx < cols - 1) v[colIdx + 1] = clamp(v[colIdx + 1] - impact * 0.56, -3.4, 3.4);
-        droplets.splice(i, 1);
-        continue;
-      }
-
-      if (d.age > d.maxAge || d.x < -0.02 || d.x > 1.02 || d.y < 0.02) {
-        droplets.splice(i, 1);
+      const limbCeiling = solarLimbReach(clamp(w.x, 0.02, 0.98)) - 0.024;
+      if (w.age >= w.maxAge || w.y >= limbCeiling || w.y < 0.02 || w.x < 0.12 || w.x > 0.88) {
+        wisps.splice(i, 1);
       }
     }
   }
@@ -881,169 +895,123 @@ function createSolarAsciiPlasmaSim() {
     const cellH = pxH / rows;
     const halfACW = atlasCW * 0.5;
     const halfACH = atlasCH * 0.5;
-    const cellNormH = 1 / rows;
     const denomCols = Math.max(1, cols - 1);
+    const halfSpan = getDomeHalfSpan();
 
     let activeCells = 0;
+    let focalPeakCells = 0;
 
-    // 1. Dense blazing solar plasma waves filling the curved semicircular Sun interior
+    // 1. Centered upside-down coherent micro-ASCII Sun mound (strictly zero on outer flanks)
     for (let i = 0; i < cols; i += 1) {
+      const surfY = domeSurf[i];
+      if (surfY <= 0.008) continue;
+
       const nx = i / denomCols;
-      const surfY = surface[i];
-      const leftS = i > 0 ? surface[i - 1] : surfY;
-      const rightS = i < cols - 1 ? surface[i + 1] : surfY;
-      const slope = (rightS - leftS) * cols * 0.32;
-      const curv = (leftS + rightS - 2 * surfY) * cols * 0.5;
-      const localEnergy = Math.abs(h[i]) * 6.0 + Math.abs(v[i]) * 0.62;
-      const dxCenter = Math.abs(nx - 0.5) * 2.0; // 0 at center, 1 at edges
-      const centerHeat = Math.max(0, 1.0 - dxCenter * 0.85);
+      const u = (nx - 0.5) / halfSpan;
+      const absU = Math.abs(u);
+      if (absU >= 1.0) continue;
+
+      const horizEnv = Math.pow(Math.exp(-u * u * 1.92), 0.86) * smoothstep(1.0, 0.70, absU);
+      const pdeEnergy = clamp(Math.abs(h[i]) * 2.1 + Math.abs(v[i]) * 0.12, 0, 0.26);
       const cx = (i + 0.5) * cellW;
       const drawX = Math.round(cx - halfACW);
 
       for (let r = 0; r < rows; r += 1) {
         const rowY = (r + 0.5) / rows;
-        if (rowY > surfY) continue;
+        if (rowY > surfY) break;
 
-        const distToMeniscus = surfY - rowY;
-        const isMeniscus = distToMeniscus <= cellNormH * 1.05;
-        const depth = clamp(rowY / Math.max(0.14, surfY), 0, 1);
+        const dNorm = clamp(rowY / Math.max(0.025, surfY), 0, 1);
+        // Smooth topographic contour: dense upper-center core tapering smoothly in x & y
+        const vertEnv = Math.pow(Math.max(0, 1.0 - Math.pow(dNorm, 1.38)), 0.86);
 
-        // Multi-scale turbulent solar plasma wave field
-        const wA = Math.sin(nx * 24.0 - rowY * 14.5 - simClock * 2.2 + slope * 0.85);
-        const wB = Math.cos(nx * 41.0 + rowY * 18.5 + simClock * 1.55 - curv * 0.75);
-        const wC = Math.sin(nx * 13.5 + rowY * 25.0 - simClock * 2.75);
-        const plasma = wA * 0.56 + wB * 0.34 + wC * 0.28; // ~[-1.18, +1.18]
-        const heatScore = plasma + centerHeat * (0.40 - depth * 0.16) + localEnergy * 0.45;
-        const specRoll = hashRand(((i * 73856093) ^ (r * 19349663) ^ Math.floor(simClock * 6)) & 0x7fffffff);
+        // Coherent low-frequency internal harmonic contour bands (zero static noise!)
+        const swellA = Math.sin(u * 4.8 - rowY * 9.2 - simClock * 0.62) * 0.088;
+        const swellB = Math.cos(u * 8.2 + rowY * 5.8 + simClock * 0.42) * 0.048;
 
-        let glyphIdx = -1;
-        let colorIdx = 3;
+        // Subtle warm highlight lift on active crest swells & PDE wave ripples
+        const crestLift =
+          Math.exp(-Math.pow((dNorm - 0.64) / 0.24, 2)) *
+          (0.035 + pdeEnergy * 0.52) *
+          horizEnv;
 
-        if (isMeniscus) {
-          // Blazing turbulent semicircular solar horizon rim
-          if (localEnergy > 0.48 || heatScore > 0.86 || specRoll > 0.84) {
-            glyphIdx = specRoll > 0.55 ? G_STAR : G_PLUS;
-            colorIdx = specRoll > 0.35 ? 0 : 1; // pure white-hot specs
-          } else if (Math.abs(slope) > 0.24 || heatScore > 0.12) {
-            glyphIdx = (i + r) % 2 === 0 ? G_WAVE2 : G_WAVE1;
-            colorIdx = heatScore > 0.45 ? 2 : 3; // electric blazing yellow
-          } else {
-            glyphIdx = (i + Math.floor(simClock * 4)) % 3 === 0 ? G_RING : G_WAVE1;
-            colorIdx = 5; // bright orange flare rim
-          }
-        } else {
-          // Dense interior boiling convection layers (~92% occupancy!)
-          if (heatScore > 0.94 || (heatScore > 0.42 && specRoll > 0.88)) {
-            // Incandescent white-hot plasma specs (~16-20%)
-            glyphIdx = specRoll > 0.65 ? G_STAR : specRoll > 0.34 ? G_PLUS : specRoll > 0.15 ? G_RING : G_HASH;
-            colorIdx = specRoll > 0.42 ? 0 : 1;
-          } else if (heatScore > 0.08) {
-            // Blazing bright solar yellow wave bands (~45%)
-            if (heatScore > 0.62) {
-              glyphIdx = (i + r) % 3 === 0 ? G_HASH : G_WAVE2;
-              colorIdx = 2; // #FFE600
-            } else if (heatScore > 0.32) {
-              glyphIdx = Math.abs(slope) > 0.22 ? G_WAVE1 : G_WAVE2;
-              colorIdx = 3; // #FFD000
-            } else {
-              glyphIdx = (i + r) % 2 === 0 ? G_EQ : G_WAVE1;
-              colorIdx = 4; // #FFB800
-            }
-          } else if (heatScore > -0.78) {
-            // Vivid incandescent bright orange solar plasma (~35-40%)
-            if (heatScore > -0.22) {
-              glyphIdx = (i + r) % 2 === 0 ? G_WAVE1 : G_EQ;
-              colorIdx = 5; // #FF9100
-            } else if (heatScore > -0.52) {
-              glyphIdx = (i + r) % 3 === 0 ? G_O : G_DASH;
-              colorIdx = 6; // #FF7700
-            } else {
-              glyphIdx = (i + r) % 2 === 0 ? G_COLON : G_DOT;
-              colorIdx = 7; // #FF5500
-            }
-          } else {
-            // Organic micro convection trough (~6% sparse breathing pockets so wave bands stay dynamic)
-            if (specRoll > 0.52) {
-              glyphIdx = G_DOT;
-              colorIdx = 7;
-            }
-          }
-        }
+        const rawI = clamp(
+          vertEnv * (0.22 + 0.74 * horizEnv) +
+            (swellA + swellB) * vertEnv * horizEnv +
+            crestLift +
+            pdeEnergy * 0.16 * vertEnv,
+          0,
+          1,
+        );
 
-        if (glyphIdx >= 0) {
-          const drawY = Math.round((r + 0.5) * cellH - halfACH);
-          offCtx.drawImage(
-            atlasCanvas,
-            glyphIdx * atlasCW,
-            colorIdx * atlasCH,
-            atlasCW,
-            atlasCH,
-            drawX,
-            drawY,
-            atlasCW,
-            atlasCH,
-          );
-          activeCells += 1;
+        // Contrast-shaping curve pow(I, 1.44): deep ember-rust fringes -> copper body ->
+        // warm amber-gold core -> ~4-6% restrained soft warm gold-ivory focal highlights
+        const intensity = Math.pow(rawI, 1.44);
+        if (intensity < 0.06) continue;
+
+        const glyphIdx = mapIntensityToGlyphIndex(intensity, i, r, u);
+        const colorIdx = mapIntensityToColorIndex(intensity);
+        const drawY = Math.round((r + 0.5) * cellH - halfACH);
+
+        offCtx.drawImage(
+          atlasCanvas,
+          glyphIdx * atlasCW,
+          colorIdx * atlasCH,
+          atlasCW,
+          atlasCH,
+          drawX,
+          drawY,
+          atlasCW,
+          atlasCH,
+        );
+
+        activeCells += 1;
+        if (intensity >= 0.88) {
+          focalPeakCells += 1;
         }
       }
     }
 
-    // 2. Inverted-gravity ASCII solar flare droplets arcing below the curved limb & rising back up
-    for (let k = 0; k < droplets.length; k += 1) {
-      const d = droplets[k];
-      const dx = d.x * pxW;
-      const dy = d.y * pxH;
-      const fade = clamp(1 - d.age / d.maxAge, 0.32, 1);
+    // 2. Delicate pinpoint micro-dot wisps peeling cleanly off active crests inside the glass meniscus
+    for (let k = 0; k < wisps.length; k += 1) {
+      const w = wisps[k];
+      const progress = clamp(w.age / w.maxAge, 0, 1);
+      const limbMargin = solarLimbReach(clamp(w.x, 0.02, 0.98)) - 0.024 - w.y;
+      const limbFade = smoothstep(0.0, 0.055, limbMargin);
+      // Smooth bell fade-in & fade-out back into darkness
+      const lifeFade = Math.sin(progress * Math.PI);
+      const alpha = clamp(lifeFade * limbFade * 0.94, 0, 1);
+      if (alpha <= 0.03) continue;
 
-      offCtx.globalAlpha = fade;
+      const drawSize = dotSpriteSize * w.scale;
+      const halfDraw = drawSize * 0.5;
+      const dx = w.x * pxW - halfDraw;
+      const dy = w.y * pxH - halfDraw;
 
-      // Glowing trailing spark behind fast flare droplets
-      if (Math.abs(d.vy) > 0.18) {
-        const trailX = Math.round(dx - d.vx * pxW * 0.032 - halfACW);
-        const trailY = Math.round(dy - d.vy * pxH * 0.044 - halfACH);
-        const trailColor = d.vy < 0 ? 2 : 5;
-        offCtx.globalAlpha = fade * 0.65;
-        offCtx.drawImage(
-          atlasCanvas,
-          G_DOT * atlasCW,
-          trailColor * atlasCH,
-          atlasCW,
-          atlasCH,
-          trailX,
-          trailY,
-          atlasCW,
-          atlasCH,
-        );
-        offCtx.globalAlpha = fade;
-      }
-
-      // Brighten droplets as they accelerate back upward into the Sun!
-      const liveColorIdx = d.vy < -0.15 ? (d.colorIdx === 5 ? 2 : 0) : d.colorIdx;
+      offCtx.globalAlpha = alpha;
       offCtx.drawImage(
-        atlasCanvas,
-        d.glyphIdx * atlasCW,
-        liveColorIdx * atlasCH,
-        atlasCW,
-        atlasCH,
-        Math.round(dx - halfACW),
-        Math.round(dy - halfACH),
-        atlasCW,
-        atlasCH,
+        dotCanvas,
+        w.colorIdx * dotSpriteSize,
+        0,
+        dotSpriteSize,
+        dotSpriteSize,
+        dx,
+        dy,
+        drawSize,
+        drawSize,
       );
       activeCells += 1;
     }
     offCtx.globalAlpha = 1;
 
     lastActiveGlyphCells = activeCells;
+    lastFocalPeakCells = focalPeakCells;
   }
 
-  // Pre-warm initial resting wave state + seed 12 active flare droplets along the curved limb
-  recomputeSurface();
-  const seedXs = [0.09, 0.17, 0.25, 0.33, 0.41, 0.48, 0.54, 0.62, 0.70, 0.78, 0.85, 0.92];
-  for (let s = 0; s < seedXs.length; s += 1) {
-    spawnAmbientDrip(seedXs[s]);
-  }
-  for (let i = 0; i < 16; i += 1) {
+  // Pre-warm smooth resting dome + seed 2 delicate coherent wisp streams on the shoulders
+  recomputeDomeSurface();
+  spawnAmbientStream(0.39);
+  spawnAmbientStream(0.61);
+  for (let i = 0; i < 14; i += 1) {
     step(0.022);
   }
 
@@ -1058,12 +1026,20 @@ function createSolarAsciiPlasmaSim() {
     getTelemetry() {
       const centerLimbPx = Math.round(solarLimbReach(0.5) * cssH);
       const edgeLimbPx = Math.round(solarLimbReach(0.0) * cssH);
+      const focalPeakRatio =
+        lastActiveGlyphCells > 0 ? Number((lastFocalPeakCells / lastActiveGlyphCells).toFixed(4)) : 0;
       return {
         asciiWaterReady: true,
         asciiCols: cols,
         asciiRows: rows,
+        cellWidthCss,
+        cellHeightCss,
+        fontSizeCss,
+        asciiDpr: Number(asciiDpr.toFixed(2)),
         activeGlyphCells: lastActiveGlyphCells,
-        activeDroplets: droplets.length,
+        focalPeakRatio,
+        activeDroplets: wisps.length,
+        activeWisps: wisps.length,
         totalDropletsSpawned,
         waveEnergy: Number(lastWaveEnergy.toFixed(4)),
         disturbanceCount,
@@ -1096,7 +1072,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     pageVisible: !document.hidden,
   };
 
-  const asciiSim = createSolarAsciiPlasmaSim();
+  const asciiSim = createMicroAsciiSunSim();
 
   let gl = null;
   try {
@@ -1118,6 +1094,8 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     paused: state.reducedMotion,
     presetId: state.presetId,
     glassPattern: state.glassPattern,
+    fluteCount: 20,
+    fluteWidthPx: 72,
     pointerEnergy: 0,
     pulseCount: 0,
     pulseProgress: 0,
@@ -1127,11 +1105,15 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
 
   function render2DFallback() {
     const rect = stageEl.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5);
     const w = Math.max(240, rect.width || 1200);
     const h = Math.max(120, rect.height || 212);
-    asciiSim.resize(w, h, dpr);
+    asciiSim.resize(w, h, dpr, 4096);
     asciiSim.renderToCanvas();
+
+    const fluteCount = computeFluteCount(w);
+    telemetry.fluteCount = fluteCount;
+    telemetry.fluteWidthPx = Number((w / fluteCount).toFixed(1));
 
     const ctx2d = canvas.getContext('2d');
     if (ctx2d) {
@@ -1140,7 +1122,7 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       ctx2d.fillStyle = '#06070A';
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Draw curved semicircular molten solar glow
+      // Clip to curved clear glass meniscus
       ctx2d.save();
       ctx2d.beginPath();
       ctx2d.moveTo(0, 0);
@@ -1150,22 +1132,31 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
         ctx2d.lineTo(x, solarLimbReach(nx) * canvas.height);
       }
       ctx2d.closePath();
-      const grad = ctx2d.createRadialGradient(
-        canvas.width * 0.5,
-        0,
-        canvas.height * 0.05,
-        canvas.width * 0.5,
-        0,
-        canvas.width * 0.58,
-      );
-      grad.addColorStop(0, '#FFAA1A');
-      grad.addColorStop(0.55, '#E85200');
-      grad.addColorStop(1, '#7A1A00');
-      ctx2d.fillStyle = grad;
-      ctx2d.fill();
+      ctx2d.clip();
+
+      ctx2d.drawImage(asciiSim.canvas, 0, 0, canvas.width, canvas.height);
+
+      // Subtle vertical wide clear-glass specular lines
+      const ribPx = canvas.width / fluteCount;
+      for (let i = 0; i < fluteCount; i += 1) {
+        const rx = i * ribPx + ribPx * 0.08;
+        ctx2d.fillStyle = 'rgba(214, 220, 232, 0.04)';
+        ctx2d.fillRect(rx, 0, Math.max(1, ribPx * 0.04), canvas.height);
+      }
       ctx2d.restore();
 
-      ctx2d.drawImage(asciiSim.canvas, 0, 0);
+      // Hairline lower meniscus
+      ctx2d.beginPath();
+      for (let x = 0; x <= canvas.width; x += 8) {
+        const nx = x / Math.max(1, canvas.width);
+        const ly = solarLimbReach(nx) * canvas.height;
+        if (x === 0) ctx2d.moveTo(x, ly);
+        else ctx2d.lineTo(x, ly);
+      }
+      ctx2d.strokeStyle = 'rgba(205, 212, 224, 0.13)';
+      ctx2d.lineWidth = Math.max(1, dpr * 0.85);
+      ctx2d.stroke();
+
       Object.assign(telemetry, asciiSim.getTelemetry());
       return true;
     }
@@ -1201,6 +1192,8 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     return null;
   }
 
+  const maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const vbo = gl.createBuffer();
@@ -1230,32 +1223,14 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  const u1 = Object.fromEntries(
-    [
-      'u_time',
-      'u_aspect',
-      'u_phaseOffset',
-      'u_colorLeft',
-      'u_colorMid',
-      'u_colorAccent',
-      'u_colorHighlight',
-      'u_rightReturnColor',
-      'u_creviceTint',
-      'u_washCenter',
-      'u_washWidth',
-      'u_washStrength',
-      'u_topAccentStrength',
-      'u_pointer',
-      'u_pointerEnergy',
-      'u_pointerVel',
-      'u_pulse',
-      'u_pulseOrigin',
-    ].map((k) => [k, gl.getUniformLocation(progPass1, k)]),
-  );
+  const u1 = {
+    u_asciiWaterTex: gl.getUniformLocation(progPass1, 'u_asciiWaterTex'),
+    u_texelStep: gl.getUniformLocation(progPass1, 'u_texelStep'),
+  };
 
   const u2 = Object.fromEntries(
     [
-      'u_backdropTex',
+      'u_scatterTex',
       'u_asciiWaterTex',
       'u_aspect',
       'u_angle',
@@ -1263,14 +1238,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       'u_curvature',
       'u_phaseOffset',
       'u_refraction',
-      'u_frost',
-      'u_bottomFade',
-      'u_colorAccent',
-      'u_colorHighlight',
-      'u_creviceTint',
-      'u_washCenter',
-      'u_washWidth',
-      'u_washStrength',
       'u_pointer',
       'u_pointerEnergy',
       'u_pointerVel',
@@ -1289,13 +1256,15 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
 
   function resize() {
     const rect = stageEl.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const displayDpr = window.devicePixelRatio || 1;
+    // Supersample WebGL surface at >= 2x so tiny refracted micro-ASCII stays tack-sharp even on 1x displays
+    const renderDpr = clamp(Math.max(displayDpr, 2.0), 1.5, 2.5);
     cssW = Math.max(1, rect.width);
     cssH = Math.max(1, rect.height);
-    const nextW = Math.max(2, Math.round(cssW * dpr));
-    const nextH = Math.max(2, Math.round(cssH * dpr));
+    const nextW = Math.max(2, Math.min(maxTexSize, Math.round(cssW * renderDpr)));
+    const nextH = Math.max(2, Math.min(maxTexSize, Math.round(cssH * renderDpr)));
 
-    const asciiResized = asciiSim.resize(cssW, cssH, dpr);
+    const asciiResized = asciiSim.resize(cssW, cssH, displayDpr, maxTexSize);
     if (asciiResized) {
       asciiTexAllocated = false;
     }
@@ -1306,8 +1275,8 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     canvas.width = width;
     canvas.height = height;
 
-    fboWidth = Math.max(2, Math.round(width * 0.75));
-    fboHeight = Math.max(2, Math.round(height * 0.75));
+    fboWidth = Math.max(2, Math.round(width * 0.25));
+    fboHeight = Math.max(2, Math.round(height * 0.25));
     gl.bindTexture(gl.TEXTURE_2D, fboTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fboWidth, fboHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -1328,7 +1297,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     }
   }
 
-  let simTime = 1.85;
   let lastNow = performance.now();
   let rafId = 0;
 
@@ -1349,71 +1317,43 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     lastWakeAt: 0,
   };
 
-  const cLeft = hexToRgb(preset.colorLeft);
-  const cMid = hexToRgb(preset.colorMid);
-  const cAccent = hexToRgb(preset.colorAccent);
-  const cHighlight = hexToRgb(preset.colorHighlight);
-  const cRight = hexToRgb(preset.rightReturnColor);
-  const cCrevice = hexToRgb(preset.creviceTint);
-
   function renderFrame() {
     resize();
     uploadAsciiTexture();
 
     const aspect = width / Math.max(1, height);
-    const targetFlutes = Math.max(11, cssW / preset.fluteWidthPx);
-    const freq = targetFlutes / Math.max(aspect, 1.0);
+    const angleRad = (preset.angleDeg * Math.PI) / 180;
+    const fluteCount = computeFluteCount(cssW);
+    const freq = fluteCount / Math.max(0.25, aspect * Math.cos(angleRad));
     const pulseVal = interaction.pulseActive ? interaction.pulse : 0;
 
-    // Pass 1 -> FBO
+    // Pass 1 -> Localized soft internal scatter FBO derived strictly from ASCII texture
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, fboWidth, fboHeight);
     gl.useProgram(progPass1);
-    gl.uniform1f(u1.u_time, simTime);
-    gl.uniform1f(u1.u_aspect, aspect);
-    gl.uniform1f(u1.u_phaseOffset, preset.phaseOffset);
-    gl.uniform3fv(u1.u_colorLeft, cLeft);
-    gl.uniform3fv(u1.u_colorMid, cMid);
-    gl.uniform3fv(u1.u_colorAccent, cAccent);
-    gl.uniform3fv(u1.u_colorHighlight, cHighlight);
-    gl.uniform3fv(u1.u_rightReturnColor, cRight);
-    gl.uniform3fv(u1.u_creviceTint, cCrevice);
-    gl.uniform1f(u1.u_washCenter, preset.washCenter);
-    gl.uniform1f(u1.u_washWidth, preset.washWidth);
-    gl.uniform1f(u1.u_washStrength, preset.washStrength);
-    gl.uniform1f(u1.u_topAccentStrength, preset.topAccentStrength);
-    gl.uniform2f(u1.u_pointer, interaction.x, interaction.y);
-    gl.uniform1f(u1.u_pointerEnergy, interaction.energy);
-    gl.uniform2f(u1.u_pointerVel, interaction.vx, interaction.vy);
-    gl.uniform1f(u1.u_pulse, pulseVal);
-    gl.uniform2f(u1.u_pulseOrigin, interaction.pulseOriginX, interaction.pulseOriginY);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, asciiTex);
+    gl.uniform1i(u1.u_asciiWaterTex, 1);
+    gl.uniform2f(u1.u_texelStep, 2.2 / Math.max(1, fboWidth), 2.2 / Math.max(1, fboHeight));
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    // Pass 2 -> Screen
+    // Pass 2 -> Clear wide-fluted optical glass refracting micro-ASCII Sun & wisps
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.useProgram(progPass2);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fboTex);
-    gl.uniform1i(u2.u_backdropTex, 0);
+    gl.uniform1i(u2.u_scatterTex, 0);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, asciiTex);
     gl.uniform1i(u2.u_asciiWaterTex, 1);
     gl.uniform1f(u2.u_aspect, aspect);
-    gl.uniform1f(u2.u_angle, (preset.angleDeg * Math.PI) / 180);
+    gl.uniform1f(u2.u_angle, angleRad);
     gl.uniform1f(u2.u_freq, freq);
     gl.uniform1f(u2.u_curvature, state.curvature);
     gl.uniform1f(u2.u_phaseOffset, preset.phaseOffset);
     gl.uniform1f(u2.u_refraction, preset.refraction);
-    gl.uniform1f(u2.u_frost, preset.frost);
-    gl.uniform1f(u2.u_bottomFade, preset.bottomFade);
-    gl.uniform3fv(u2.u_colorAccent, cAccent);
-    gl.uniform3fv(u2.u_colorHighlight, cHighlight);
-    gl.uniform3fv(u2.u_creviceTint, cCrevice);
-    gl.uniform1f(u2.u_washCenter, preset.washCenter);
-    gl.uniform1f(u2.u_washWidth, preset.washWidth);
-    gl.uniform1f(u2.u_washStrength, preset.washStrength);
     gl.uniform2f(u2.u_pointer, interaction.x, interaction.y);
     gl.uniform1f(u2.u_pointerEnergy, interaction.energy);
     gl.uniform2f(u2.u_pointerVel, interaction.vx, interaction.vy);
@@ -1422,6 +1362,8 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindVertexArray(null);
 
+    telemetry.fluteCount = fluteCount;
+    telemetry.fluteWidthPx = Number((cssW / fluteCount).toFixed(1));
     telemetry.pointerEnergy = Number(interaction.energy.toFixed(3));
     telemetry.pulseProgress = Number(pulseVal.toFixed(3));
     Object.assign(telemetry, asciiSim.getTelemetry());
@@ -1439,7 +1381,6 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
     }
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
-    simTime += dt * 0.48;
 
     const prevX = interaction.x;
     const prevY = interaction.y;
@@ -1515,19 +1456,19 @@ export function mountSingleLeaseFlutedGlass(canvas, stageEl, initialPresetId = '
       const dxNorm = interaction.lastWakeX !== null ? nx - interaction.lastWakeX : 0;
       const vxNorm = clamp(dxNorm / dtWake, -3.5, 3.5);
       if (Math.abs(dxNorm) > 0.003 || dtWake > 0.06) {
-        asciiSim.injectPointerWake(nx, vxNorm, 0.35, 0.94);
+        asciiSim.injectPointerWake(nx, vxNorm, 0.30, 0.88);
         interaction.lastWakeX = nx;
         interaction.lastWakeAt = now;
       }
-    } else if (rawNy > 1.06 && rawNy <= 2.15) {
-      const prox = Math.max(0, 1 - (rawNy - 1.06) / 1.09);
+    } else if (rawNy > 1.06 && rawNy <= 2.05) {
+      const prox = Math.max(0, 1 - (rawNy - 1.06) / 0.99);
       interaction.targetX = nx;
       interaction.targetY = 0.08;
-      interaction.targetEnergy = prox * 0.44;
+      interaction.targetEnergy = prox * 0.36;
       const dtWake = Math.max(0.016, (now - interaction.lastWakeAt) / 1000);
       const dxNorm = interaction.lastWakeX !== null ? nx - interaction.lastWakeX : 0;
       if (Math.abs(dxNorm) > 0.008) {
-        asciiSim.injectPointerWake(nx, clamp(dxNorm / dtWake, -2.0, 2.0), 0.14, prox * 0.38);
+        asciiSim.injectPointerWake(nx, clamp(dxNorm / dtWake, -1.8, 1.8), 0.12, prox * 0.32);
         interaction.lastWakeX = nx;
         interaction.lastWakeAt = now;
       }

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
- * mirroring the Solar Dark Edition (v5) Hero:
- *  - Wide horizon semicircular orange fluted-glass Sun refracting dense blazing
- *    yellow, bright orange, and white-spec ASCII plasma across the top
- *  - Luminous JetBrains Mono "I like to build" title + pure typographic profile links
+ * mirroring the Solar Dark Edition (v6) Hero:
+ *  - Wide horizon clear medium-wide fluted-glass band framing a centered, restrained
+ *    deep ember-to-gold micro-ASCII Sun sculpture and fine micro-dot wisps
+ *  - Dominant luminous JetBrains Mono "I like to build" title + pure typographic links
  *  - Dark-mode 43x43 Earth Globe with bright 4-point star (✦) landmarks & slarp hover tag
  *  - Clean outer-corner obsidian space colophon footer
  */
@@ -230,9 +230,9 @@ try {
   await page.evaluate(async () => {
     if (window.__ogReady) await window.__ogReady;
   });
-  await page.waitForTimeout(360);
+  await page.waitForTimeout(480);
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated Solar Dark v5 OG card: ${OUT_PATH}`);
+  console.log(`Generated Solar Dark v6 OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
   server.close();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v5)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v6)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
@@ -10,12 +10,16 @@
  *  2. 30/30 Public Repository Completeness Gate: all 28 HappyCool121 public repos
  *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
  *     projects.js and rendered DOM anchors.
- *  3. Solar Dark v5 Theme & Semicircular Sun Gate:
+ *  3. Solar Dark v6 Theme, Micro-ASCII Sun & Clear Wide-Fluted Glass Gate:
  *     - Computed backgroundColor of body, #hero, all 18 .project-page, and #colophon is
  *       exact rgb(6, 7, 10) (#06070A), and #hero-heading ink is high-luminance light.
- *     - Semicircular orange fluted-glass Sun reports high-density ASCII glyphs (>= 2,500 on 1440x900),
- *       semicircular limb geometry (centerLimbPx > edgeLimbPx * 1.6), warm solar pixel dominance
- *       (R > G > B) in upper center, and seamless #06070A dark space at bottom corners.
+ *     - Micro-ASCII grid scale on 1440x900 desktop: cols >= 360, logical CSS cell width <= 4.2px,
+ *       logical CSS font size <= 8px, active glyphs > 0, focal peak ratio < 10%.
+ *     - Medium-wide optical flute divisions: 18 <= fluteCount <= 22 on 1440x900 desktop,
+ *       scaling cleanly to 7 <= fluteCount <= 12 on 390x844 mobile.
+ *     - Clear uncolored glass outer flanks (mean RGB < 18, minimal orange saturation) and
+ *       centered deep ember-to-gold refracted ASCII dome (mean R > G > B, restrained overall
+ *       top-band luminance so "I like to build" remains the dominant focal element).
  *     - Enlarged "I like to build" title (>= 30px) + 3 pure typographic buttons + valid resume.pdf
  *       + enlarged globe (>= 380px, globeBottom <= 875px on 1440x900) inside 100svh.
  *     - 18 interactive 4-point star (✦) globe landmarks (landmarkShape === 'star4'): hovering
@@ -29,7 +33,8 @@
  *  7. Zero console errors, zero page errors, zero HTTP >= 400 responses, <= 1 active WebGL2
  *     context, offscreen WebGL2 pause, prefers-reduced-motion pause, and 0px horizontal
  *     overflow across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
- *  8. Captures desktop (1440x900) and mobile (390x844) QA screenshots into an untracked folder.
+ *  8. Captures desktop (1440x900, sun close-up, interactive wisp state) and mobile (390x844)
+ *     QA screenshots into /tmp/happycool121-solar-v6-qa/.
  */
 
 import crypto from 'node:crypto';
@@ -45,10 +50,14 @@ const ROOT = path.resolve(__dirname, '..');
 
 const args = process.argv.slice(2);
 const ssArgIdx = args.indexOf('--screenshots-dir');
+const DEFAULT_SCREENSHOTS_DIR =
+  process.platform === 'win32'
+    ? path.join(os.tmpdir(), 'happycool121-solar-v6-qa')
+    : '/tmp/happycool121-solar-v6-qa';
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
-    : path.join(os.tmpdir(), 'happycool121-solar-dark-v5-qa');
+    : DEFAULT_SCREENSHOTS_DIR;
 
 // SHA-256 hashes of normalized lowercase blocklisted private repository slugs
 // (stored hashed ONLY so zero blocklisted names appear anywhere in tracked repository files)
@@ -322,7 +331,10 @@ async function runBrowserChecks(baseUrl) {
     ];
 
     for (const bp of breakpoints) {
-      const context = await browser.newContext({ viewport: { width: bp.width, height: bp.height } });
+      const context = await browser.newContext({
+        viewport: { width: bp.width, height: bp.height },
+        deviceScaleFactor: bp.width === 390 ? 2 : 1,
+      });
       const page = await context.newPage();
       const consoleErrors = [];
       const pageErrors = [];
@@ -371,6 +383,17 @@ async function runBrowserChecks(baseUrl) {
       );
 
       if (bp.width === 390) {
+        const mobileFluted = await page.evaluate(() => ({ ...window.__flutedGlassState }));
+        assertCheck(
+          'Mobile 390x844 Flute & Micro-ASCII Scaling Gate (7 <= fluteCount <= 12, small CSS glyphs)',
+          (mobileFluted.fluteCount ?? 0) >= 7 &&
+            (mobileFluted.fluteCount ?? 0) <= 12 &&
+            (mobileFluted.asciiCols ?? 0) >= 110 &&
+            (mobileFluted.fontSizeCss ?? 99) <= 8 &&
+            (mobileFluted.activeGlyphCells ?? 0) > 0,
+          `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, cellW=${mobileFluted.cellWidthCss}px, font=${mobileFluted.fontSizeCss}px, glyphs=${mobileFluted.activeGlyphCells}`,
+        );
+
         await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero-rest.png') });
 
         const mobileShots = [
@@ -390,8 +413,11 @@ async function runBrowserChecks(baseUrl) {
       await context.close();
     }
 
-    // Desktop 1440x900 Deep Audit & Visual QA
-    const desktopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // Desktop 1440x900 Deep Audit & Visual QA (2x DPR so micro-ASCII & wide flutes capture at 1:1 Retina clarity)
+    const desktopCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 2,
+    });
     const page = await desktopCtx.newPage();
     const desktopConsoleErrors = [];
     const desktopPageErrors = [];
@@ -540,10 +566,15 @@ async function runBrowserChecks(baseUrl) {
       `flutedH=${heroAudit.flutedHeight}px, h1=${heroAudit.h1FontSize}px, globeW=${heroAudit.globeWidth}px, globeBottom=${heroAudit.globeBottom}px, landmarks=${heroAudit.globeState?.beaconCount}(${heroAudit.globeState?.landmarkShape}), land=${heroAudit.globeState?.landCells}`,
     );
 
-    // Capture Desktop Hero Resting Screenshot BEFORE any pointer/button clicks
+    // Capture Desktop Hero Resting Screenshot + Tight 1:1 Sun Dome & Wide-Flutes Close-Up BEFORE pointer/clicks
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-rest.png') });
+    await page.screenshot({
+      path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-sun-closeup.png'),
+      clip: { x: 200, y: 0, width: 1040, height: 224 },
+    });
 
-    // Analyze rendered pixels of #hero-fluted-canvas for semicircular solar warmth & seamless #06070A bottom corners
+    // Analyze rendered pixels of #hero-fluted-canvas for centered ember-to-gold ASCII Sun,
+    // clear uncolored dark smoked glass flanks, restrained overall luminance, and #06070A corners
     const flutedPngBuf = await page.locator('#hero-fluted-canvas').screenshot({ type: 'png' });
     const flutedPixelAudit = await page.evaluate(async (b64) => {
       const img = new Image();
@@ -577,43 +608,68 @@ async function runBrowserChecks(baseUrl) {
             n += 1;
           }
         }
+        const mr = r / Math.max(1, n);
+        const mg = g / Math.max(1, n);
+        const mb = b / Math.max(1, n);
         return {
-          r: Math.round(r / Math.max(1, n)),
-          g: Math.round(g / Math.max(1, n)),
-          b: Math.round(b / Math.max(1, n)),
+          r: Number(mr.toFixed(1)),
+          g: Number(mg.toFixed(1)),
+          b: Number(mb.toFixed(1)),
+          lum: Number((0.2126 * mr + 0.7152 * mg + 0.0722 * mb).toFixed(1)),
         };
       };
 
-      const upperCenter = avgRegion(0.34, 0.10, 0.66, 0.56);
+      const leftFlank = avgRegion(0.03, 0.04, 0.12, 0.28);
+      const rightFlank = avgRegion(0.88, 0.04, 0.97, 0.28);
+      const centerCore = avgRegion(0.40, 0.04, 0.60, 0.44);
+      const wholeBand = avgRegion(0.0, 0.0, 1.0, 0.85);
       const bottomLeft = avgRegion(0.01, 0.78, 0.10, 0.98);
       const bottomRight = avgRegion(0.90, 0.78, 0.99, 0.98);
-      return { upperCenter, bottomLeft, bottomRight };
+      return { leftFlank, rightFlank, centerCore, wholeBand, bottomLeft, bottomRight };
     }, flutedPngBuf.toString('base64'));
 
     const flState = heroAudit.flutedState || {};
     const centerLimbPx = flState.centerLimbPx ?? 0;
     const edgeLimbPx = flState.edgeLimbPx ?? 0;
-    const solarWarmOk =
-      flutedPixelAudit.upperCenter.r > flutedPixelAudit.upperCenter.g &&
-      flutedPixelAudit.upperCenter.g > flutedPixelAudit.upperCenter.b &&
-      flutedPixelAudit.upperCenter.r >= 150 &&
-      flutedPixelAudit.upperCenter.r - flutedPixelAudit.upperCenter.b >= 100;
+    const microAsciiScaleOk =
+      (flState.asciiCols ?? 0) >= 360 &&
+      (flState.cellWidthCss ?? 99) <= 4.2 &&
+      (flState.fontSizeCss ?? 99) <= 8 &&
+      (flState.activeGlyphCells ?? 0) > 0 &&
+      (flState.focalPeakRatio ?? 1) < 0.10;
+    const wideFlutesOk = (flState.fluteCount ?? 0) >= 18 && (flState.fluteCount ?? 0) <= 22;
+    const clearFlanksOk =
+      flutedPixelAudit.leftFlank.r < 18 &&
+      flutedPixelAudit.leftFlank.g < 18 &&
+      flutedPixelAudit.leftFlank.b < 18 &&
+      flutedPixelAudit.rightFlank.r < 18 &&
+      flutedPixelAudit.rightFlank.g < 18 &&
+      flutedPixelAudit.rightFlank.b < 18 &&
+      flutedPixelAudit.leftFlank.r - flutedPixelAudit.leftFlank.b <= 6 &&
+      flutedPixelAudit.rightFlank.r - flutedPixelAudit.rightFlank.b <= 6;
+    const centeredSunOk =
+      flutedPixelAudit.centerCore.r > flutedPixelAudit.centerCore.g &&
+      flutedPixelAudit.centerCore.g > flutedPixelAudit.centerCore.b &&
+      flutedPixelAudit.centerCore.r >= Math.max(flutedPixelAudit.leftFlank.r, flutedPixelAudit.rightFlank.r) + 25 &&
+      flutedPixelAudit.wholeBand.lum < 38;
     const cornersDarkOk =
-      Math.abs(flutedPixelAudit.bottomLeft.r - 6) <= 14 &&
-      Math.abs(flutedPixelAudit.bottomLeft.g - 7) <= 14 &&
-      Math.abs(flutedPixelAudit.bottomLeft.b - 10) <= 14 &&
-      Math.abs(flutedPixelAudit.bottomRight.r - 6) <= 14 &&
-      Math.abs(flutedPixelAudit.bottomRight.g - 7) <= 14 &&
-      Math.abs(flutedPixelAudit.bottomRight.b - 10) <= 14;
+      Math.abs(flutedPixelAudit.bottomLeft.r - 6) <= 12 &&
+      Math.abs(flutedPixelAudit.bottomLeft.g - 7) <= 12 &&
+      Math.abs(flutedPixelAudit.bottomLeft.b - 10) <= 12 &&
+      Math.abs(flutedPixelAudit.bottomRight.r - 6) <= 12 &&
+      Math.abs(flutedPixelAudit.bottomRight.g - 7) <= 12 &&
+      Math.abs(flutedPixelAudit.bottomRight.b - 10) <= 12;
 
     assertCheck(
-      'Solar Sun Crown Gate: high-density ASCII (>= 2500 glyphs), semicircular limb (>1.6x), warm solar pixels & #06070A corners',
-      flState.presetId === 'solar_sun' &&
-        (flState.activeGlyphCells ?? 0) >= 2500 &&
-        centerLimbPx > edgeLimbPx * 1.6 &&
-        solarWarmOk &&
-        cornersDarkOk,
-      `glyphs=${flState.activeGlyphCells}, grid=${flState.asciiCols}x${flState.asciiRows}, centerLimb=${centerLimbPx}px, edgeLimb=${edgeLimbPx}px, upperCenter=rgb(${flutedPixelAudit.upperCenter.r},${flutedPixelAudit.upperCenter.g},${flutedPixelAudit.upperCenter.b}), corners=L(${flutedPixelAudit.bottomLeft.r},${flutedPixelAudit.bottomLeft.g},${flutedPixelAudit.bottomLeft.b})/R(${flutedPixelAudit.bottomRight.r},${flutedPixelAudit.bottomRight.g},${flutedPixelAudit.bottomRight.b})`,
+      'Solar v6 Micro-ASCII & Wide-Flute Scale Gate (cols >= 360, cellW <= 4.2px, font <= 8px, 18..22 flutes, <10% peaks)',
+      flState.presetId === 'solar_sun' && microAsciiScaleOk && wideFlutesOk && centerLimbPx > edgeLimbPx * 1.6,
+      `grid=${flState.asciiCols}x${flState.asciiRows}, cellW=${flState.cellWidthCss}px, font=${flState.fontSizeCss}px, dpr=${flState.asciiDpr}, flutes=${flState.fluteCount}(${flState.fluteWidthPx}px/rib), glyphs=${flState.activeGlyphCells}, focalPeakRatio=${(Number(flState.focalPeakRatio || 0) * 100).toFixed(1)}%, limb=${centerLimbPx}px/${edgeLimbPx}px`,
+    );
+
+    assertCheck(
+      'Solar v6 Clear Flanks & Centered Ember-Gold Sun Gate (flanks mean RGB < 18, centered R>G>B, restrained lum)',
+      clearFlanksOk && centeredSunOk && cornersDarkOk,
+      `leftFlank=rgb(${flutedPixelAudit.leftFlank.r},${flutedPixelAudit.leftFlank.g},${flutedPixelAudit.leftFlank.b}), rightFlank=rgb(${flutedPixelAudit.rightFlank.r},${flutedPixelAudit.rightFlank.g},${flutedPixelAudit.rightFlank.b}), centerCore=rgb(${flutedPixelAudit.centerCore.r},${flutedPixelAudit.centerCore.g},${flutedPixelAudit.centerCore.b}), wholeBandLum=${flutedPixelAudit.wholeBand.lum}`,
     );
 
     // Check resume.pdf HTTP 200 & %PDF- header + LinkedIn inline placeholder behavior
@@ -830,14 +886,17 @@ async function runBrowserChecks(baseUrl) {
       `webglCanvases=${webglHero.webglCanvases}, activeContexts=${webglHero.state?.activeContexts}, webglReady=${webglHero.state?.webglReady}, asciiGrid=${webglHero.state?.asciiCols}x${webglHero.state?.asciiRows}, glyphs=${webglHero.state?.activeGlyphCells}, dropletsSpawned=${webglHero.state?.totalDropletsSpawned}`,
     );
 
-    // 7. INTERACTIVE HERO v4 TESTS (Fluted ASCII Water Splash + Outer-Corner Coord + 18 Globe Project Beacons)
+    // 7. INTERACTIVE HERO v6 TESTS (Fluted Micro-ASCII Wave & Wisp Arcs + Outer-Corner Coord + 18 Globe Beacons)
     const flutedBefore = await page.evaluate(() => ({ ...window.__flutedGlassState }));
     const flutedBox = await page.locator('#hero-fluted-stage').boundingBox();
-    await page.mouse.move(flutedBox.x + flutedBox.width * 0.28, flutedBox.y + flutedBox.height * 0.45, { steps: 6 });
-    await page.mouse.move(flutedBox.x + flutedBox.width * 0.64, flutedBox.y + flutedBox.height * 0.48, { steps: 8 });
-    await page.mouse.click(flutedBox.x + flutedBox.width * 0.50, flutedBox.y + flutedBox.height * 0.44);
-    await page.waitForTimeout(160);
+    await page.mouse.move(flutedBox.x + flutedBox.width * 0.34, flutedBox.y + flutedBox.height * 0.36, { steps: 6 });
+    await page.mouse.move(flutedBox.x + flutedBox.width * 0.60, flutedBox.y + flutedBox.height * 0.40, { steps: 8 });
+    await page.mouse.click(flutedBox.x + flutedBox.width * 0.50, flutedBox.y + flutedBox.height * 0.36);
+    await page.waitForTimeout(210);
     const flutedAfter = await page.evaluate(() => ({ ...window.__flutedGlassState }));
+
+    // Capture mid-interaction screenshot showing coherent wave swell + peeling Panel-A micro-dot wisps
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-interact.png') });
 
     assertCheck(
       'Hero v4 Gate 4: Fluted-glass upside-down ASCII water responds to pointer sweep & click splashes',
