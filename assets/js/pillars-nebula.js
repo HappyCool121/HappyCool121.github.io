@@ -114,32 +114,32 @@ function seededRand(seed) {
   };
 }
 
-// Generate deterministic 3D cosmic background starfield inside [-0.48, +0.48]^3
-function buildBackgroundStars(count = 235) {
+// Generate deterministic 3D cosmic background starfield inside [-0.485, +0.485]^3
+function buildBackgroundStars(count = 275) {
   const rand = seededRand(20260717);
   const stars = [];
   for (let i = 0; i < count; i += 1) {
-    const x = (rand() - 0.5) * 0.94;
-    const y = (rand() - 0.5) * 0.94;
-    const z = (rand() - 0.5) * 0.94;
-    const mag = Math.pow(rand(), 2.5);
+    const x = (rand() - 0.5) * 0.96;
+    const y = (rand() - 0.5) * 0.96;
+    const z = (rand() - 0.5) * 0.96;
+    const mag = Math.pow(rand(), 2.65);
     const huePick = rand();
     let rgb;
-    if (huePick < 0.38) {
-      rgb = [180, 226, 255];
-    } else if (huePick < 0.80) {
-      rgb = [240, 246, 255];
+    if (huePick < 0.40) {
+      rgb = [184, 228, 255];
+    } else if (huePick < 0.84) {
+      rgb = [242, 247, 255];
     } else {
-      rgb = [255, 224, 182];
+      rgb = [255, 228, 194];
     }
     stars.push({
       x,
       y,
       z,
-      radius: 0.42 + mag * 1.05,
-      alpha: 0.22 + mag * 0.74,
+      radius: 0.36 + mag * 0.92,
+      alpha: 0.22 + mag * 0.72,
       phase: rand() * Math.PI * 2,
-      hasMiniSpike: mag > 0.82,
+      hasMiniSpike: mag > 0.86,
       rgb,
     });
   }
@@ -319,27 +319,32 @@ float microFilament(vec3 p) {
   return r * r;
 }
 
-// Rich Hubble O III cyan-teal emission color ramp
+// Rich deep translucent Hubble O III sapphire-cerulean-cyan ramp (never flat milky white-cyan)
 vec3 o3GasColor(float g) {
-  vec3 deepMarine = vec3(0.015, 0.120, 0.245);  // #041F3F
-  vec3 hubbleTeal = vec3(0.070, 0.390, 0.585);  // #126395
-  vec3 vividCyan  = vec3(0.220, 0.695, 0.880);  // #38B1E0
-  vec3 iceCyan    = vec3(0.500, 0.870, 0.985);  // #80DEFB
-  vec3 c = mix(deepMarine, hubbleTeal, smoothstep(0.04, 0.34, g));
-  c = mix(c, vividCyan, smoothstep(0.30, 0.68, g));
-  c = mix(c, iceCyan, smoothstep(0.66, 0.98, g));
+  vec3 deepSapphire = vec3(0.016, 0.106, 0.220);  // #041B38
+  vec3 hubbleTeal   = vec3(0.051, 0.298, 0.490);  // #0D4C7D
+  vec3 ceruleanCyan = vec3(0.133, 0.533, 0.745);  // #2288BE
+  vec3 crestIce     = vec3(0.424, 0.824, 0.961);  // #6CD2F5 reserved strictly for filament crests & canyon
+  vec3 c = mix(deepSapphire, hubbleTeal, smoothstep(0.05, 0.38, g));
+  c = mix(c, ceruleanCyan, smoothstep(0.35, 0.74, g));
+  c = mix(c, crestIce, smoothstep(0.76, 1.00, g));
   return c;
 }
 
-// Photo-evaporative ionized ember-orange -> solar gold -> warm ivory-white rim ramp
+// Photo-evaporative ionized ember-orange -> solar gold -> incandescent ivory-white silhouette rim ramp
 vec3 ionizedRimColor(float r) {
-  vec3 ember = vec3(0.88, 0.34, 0.09);    // #E05717 rich ember-orange
-  vec3 gold  = vec3(0.98, 0.68, 0.28);    // #FAAD47 glowing solar gold
-  vec3 ivory = vec3(1.00, 0.94, 0.82);    // #FFF0D1 warm golden ivory peak
-  vec3 c = mix(ember, gold, smoothstep(0.10, 0.64, r));
-  c = mix(c, ivory, smoothstep(0.68, 0.98, r));
+  vec3 ember = vec3(0.88, 0.36, 0.11);    // #E05C1C
+  vec3 gold  = vec3(0.93, 0.63, 0.28);    // #EDA048
+  vec3 warm  = vec3(1.00, 0.886, 0.659);  // #FFE2A8
+  vec3 ivory = vec3(1.00, 0.973, 0.922);  // #FFF8EB
+  vec3 c = mix(ember, gold, smoothstep(0.08, 0.46, r));
+  c = mix(c, warm, smoothstep(0.44, 0.78, r));
+  c = mix(c, ivory, smoothstep(0.78, 0.98, r));
   return c;
 }
+
+// Primary upper-rear OB starlight vector in object space (normalize(UP_BASIS - 0.32 * FRONT_BASIS))
+const vec3 UV_STAR_DIR = vec3(-0.546, 0.646, -0.533);
 
 void main() {
   vec2 ndc = vUv * 2.0 - 1.0;
@@ -368,14 +373,14 @@ void main() {
     vec3 uvw = p + 0.5;
 
     vec4 samp = texture(u_volume, uvw);
-    if (samp.r + samp.g + samp.b + samp.a > 0.010) {
+    if (samp.r + samp.g + samp.b + samp.a > 0.008) {
       float dust = pow(samp.r, 1.39);
-      float rim  = pow(samp.g, 1.28);
-      float gas  = pow(samp.b, 1.22);
-      float warm = pow(samp.a, 1.25);
+      float rim  = pow(samp.g, 1.32);
+      float gas  = pow(samp.b, 1.25);
+      float warm = pow(samp.a, 1.28);
 
       float micro = microFilament(p);
-      float fineTex = 0.68 + 0.58 * micro;
+      float fineTex = 0.58 + 0.72 * micro;
 
       // 3D click shockwave light shell
       float waveGlow = 0.0;
@@ -392,52 +397,65 @@ void main() {
         hoverGlow = exp(-hd2 / 0.016) * u_hoverStrength * (0.24 + 0.85 * dust + 0.65 * gas);
       }
 
-      // Strong physical dust extinction so dark molecular trunks powerfully occlude cyan gas behind them!
-      float sigmaDust = dust * (14.5 * (0.84 + 0.28 * micro));
-      float sigmaGas  = gas * 0.36;
+      // Fast 1-tap directional UV & grazing silhouette rim enhancement ONLY where dust is present
+      float liveRimBoost = 0.0;
+      float ionEdgeCyan = 0.0;
+      if (dust > 0.025) {
+        vec3 upUvw = clamp(uvw + UV_STAR_DIR * 0.020, 0.002, 0.998);
+        float dustUp = pow(texture(u_volume, upUvw).r, 1.39);
+        // High only on thin upper/rear outer silhouette skin facing OB stars (zero inside solid caps!)
+        float exposedTop = clamp((dust - dustUp * 1.12) * 3.0, 0.0, 1.0);
+        float thinSkin = smoothstep(0.025, 0.14, dust) * (1.0 - smoothstep(0.24, 0.56, dust));
+        float grazing = smoothstep(0.18, 0.95, T);
+        liveRimBoost = exposedTop * thinSkin * grazing * (0.55 + 0.75 * micro);
+        // Whisper-thin electric cyan-white photo-evaporative ionization mist on the very outermost rim edge
+        ionEdgeCyan = exposedTop * smoothstep(0.025, 0.09, dust) * (1.0 - smoothstep(0.12, 0.28, dust)) * grazing;
+      }
+
+      // Strong physical dust extinction so dark molecular trunks & heads sharply silhouette against cyan gas
+      float sigmaDust = dust * (16.5 * (0.84 + 0.30 * micro));
+      float sigmaGas  = gas * 0.34;
       float sigmaT    = sigmaDust + sigmaGas;
       float stepT     = exp(-sigmaT * dt);
 
-      // 1. Expansive Hubble O III cyan-teal background cavity gas
-      vec3 gasEmit = o3GasColor(clamp(gas * 1.22, 0.0, 1.0)) * (gas * 2.55 * (0.80 + 0.34 * micro));
+      // 1. Rich deep translucent Hubble O III sapphire-teal-cyan specimen cavity gas
+      vec3 gasEmit = o3GasColor(clamp(gas * 1.18, 0.0, 1.0)) * (gas * 2.15 * (0.78 + 0.36 * micro));
 
-      // 2. Velvety dark espresso-obsidian molecular core + glowing burnt-rust craggy flanks
-      vec3 coreTint = vec3(0.036, 0.014, 0.006); // Deep dark shadowed molecular core (#090402)
-      vec3 flankTint = mix(
-        vec3(0.48, 0.165, 0.048),                // Rich mahogany rust #7A2A0C
-        vec3(0.92, 0.430, 0.135),                // Luminous ember-copper #EB6E22
-        smoothstep(0.12, 0.72, warm * fineTex)
+      // 2. Dark craggy espresso-mahogany molecular core & glowing burnt-copper ridges (NEVER flat beige!)
+      vec3 coreTint = vec3(0.044, 0.016, 0.007); // #0B0402 deep obsidian-espresso core
+      vec3 ridgeTint = mix(
+        vec3(0.32, 0.115, 0.036),                // #521D09 dark carved mahogany-rust
+        vec3(0.88, 0.380, 0.105),                // #E0611B glowing ember-copper ridge
+        smoothstep(0.14, 0.74, warm * fineTex)
       );
-      vec3 dustEmit = coreTint * (dust * 0.90) + flankTint * (warm * 4.40 * fineTex);
+      vec3 dustEmit = coreTint * (dust * 0.90) + ridgeTint * (warm * 4.45 * fineTex);
 
-      // 3. Crisp lacy photo-evaporative ionized ember-gold-ivory rim & anvil crown highlights
-      float rimStrength = rim * (0.56 + 0.86 * micro) * breath;
-      vec3 rimEmit = ionizedRimColor(clamp(rimStrength * 0.96, 0.0, 1.0)) * (rimStrength * 7.80);
+      // 3. Razor-thin backlit photo-evaporative ember-gold -> ivory-white silhouette rim + whisper cyan lip
+      float rimTotal = clamp(rim * (0.58 + 0.85 * micro) + liveRimBoost * 0.92, 0.0, 1.35) * breath;
+      vec3 rimEmit = ionizedRimColor(clamp(rimTotal * 0.94, 0.0, 1.0)) * (rimTotal * 11.40)
+        + vec3(0.54, 0.90, 1.00) * (ionEdgeCyan * 0.72);
 
       // 4. Interactive shockwave & hover volumetric accents
       vec3 pulseEmit = mix(vec3(0.42, 0.86, 1.0), vec3(1.0, 0.78, 0.38), clamp(dust * 1.4 + rim, 0.0, 1.0))
         * (waveGlow * 1.95 + hoverGlow * 0.55);
 
-      // Exact analytic segment integration for dense absorbing media + radiant surface skin emission
       float absorbWeight = sigmaT > 0.001 ? (1.0 - stepT) / sigmaT : dt;
       accumRgb += T * (gasEmit + dustEmit + pulseEmit) * absorbWeight;
-      // Photo-evaporative UV rim sits on the outer glowing boundary of the dust, so integrate cleanly with dt
-      accumRgb += T * rimEmit * min(dt, absorbWeight * 1.45);
+      accumRgb += T * rimEmit * min(dt, absorbWeight * 1.50);
       T *= stepT;
     }
 
     t += dt;
   }
 
-  // Saturation-preserving astrophysical HDR filmic curve (zero muddy gray highlights!)
-  vec3 mapped = 1.0 - exp(-accumRgb * 1.38);
-  // Subtle micro-contrast curve preserving deep obsidian darks & luminous cyan/ivory highlights
-  mapped = mix(mapped, mapped * mapped * (3.0 - 2.0 * mapped), 0.16);
+  // Rich astrophysical HDR tone-mapping preserving deep sapphire blues, dark mahogany cores & crisp ivory rims
+  vec3 mapped = 1.0 - exp(-accumRgb * 1.32);
+  mapped = mix(mapped, mapped * mapped * (3.0 - 2.0 * mapped), 0.18);
   mapped = clamp(mapped, 0.0, 1.0);
 
   // Seamless alpha blending onto obsidian #06070A with zero rectangular canvas seam
   float luma = dot(mapped, vec3(0.2126, 0.7152, 0.0722));
-  float opacity = clamp(max(1.0 - T, smoothstep(0.004, 0.048, luma)), 0.0, 1.0);
+  float opacity = clamp(max(1.0 - T, smoothstep(0.003, 0.042, luma)), 0.0, 1.0);
 
   fragColor = vec4(mapped * opacity, opacity);
 }
@@ -877,53 +895,54 @@ function renderOverlayFrame(ctx, size, cam, opts) {
       waveFlare = Math.exp(-(wd * wd) / 0.008) * waveState.strength;
     }
 
-    // Refined jewel-like Hubble optical diffraction stars (unobtrusive over the Pillars, sharp & discoverable)
+    // Pin-sharp astronomical Hubble diffraction stars:
+    // - 3 prominent open-nebula Hubble stars (slarp, fluted-glass, design-canvas): crisp white-ice + spikes
+    // - 15 secondary landmarks: jewel-sharp pinpoints with delicate hairline cross spikes (zero yellow polka dots!)
     const baseSpike =
-      (landmark.prominent ? 14.5 : 7.2) * scale * (0.78 + 0.22 * depthVis) + waveFlare * 7.5 * scale;
+      (landmark.prominent ? 16.0 : 5.3) * scale * (0.80 + 0.20 * depthVis) + waveFlare * 7.5 * scale;
     const starOuter =
-      (landmark.prominent ? 4.3 : 3.0) * scale * (0.84 + 0.16 * depthVis) +
-      twinkle * 0.25 * scale +
+      (landmark.prominent ? 3.5 : 2.15) * scale * (0.86 + 0.14 * depthVis) +
+      twinkle * 0.18 * scale +
       waveFlare * 2.2 * scale;
-    const starInner = starOuter * 0.54;
+    const starInner = starOuter * 0.56;
 
-    // Subtle astronomical optical glow halo (cool starlight on prominent stars, soft champagne-ivory on others)
-    const glowR = (landmark.prominent ? 10.5 : 6.8) * scale + waveFlare * 5.5 * scale;
+    const glowR = (landmark.prominent ? 9.2 : 3.5) * scale + waveFlare * 5.2 * scale;
     const glowGrad = ctx.createRadialGradient(px, py, 0, px, py, glowR);
     if (landmark.prominent) {
-      glowGrad.addColorStop(0, `rgba(232, 246, 255, ${(0.52 * depthVis + waveFlare * 0.30).toFixed(3)})`);
-      glowGrad.addColorStop(0.42, `rgba(148, 214, 248, ${(0.18 * depthVis + waveFlare * 0.15).toFixed(3)})`);
+      glowGrad.addColorStop(0, `rgba(242, 250, 255, ${(0.52 * depthVis + waveFlare * 0.30).toFixed(3)})`);
+      glowGrad.addColorStop(0.40, `rgba(165, 224, 252, ${(0.16 * depthVis + waveFlare * 0.14).toFixed(3)})`);
       glowGrad.addColorStop(1, 'rgba(110, 190, 240, 0)');
     } else {
-      glowGrad.addColorStop(0, `rgba(255, 242, 214, ${(0.44 * depthVis + waveFlare * 0.30).toFixed(3)})`);
-      glowGrad.addColorStop(0.44, `rgba(255, 202, 118, ${(0.15 * depthVis + waveFlare * 0.16).toFixed(3)})`);
-      glowGrad.addColorStop(1, 'rgba(255, 168, 72, 0)');
+      glowGrad.addColorStop(0, `rgba(255, 250, 240, ${(0.28 * depthVis + waveFlare * 0.30).toFixed(3)})`);
+      glowGrad.addColorStop(0.48, `rgba(220, 236, 255, ${(0.09 * depthVis + waveFlare * 0.14).toFixed(3)})`);
+      glowGrad.addColorStop(1, 'rgba(200, 224, 255, 0)');
     }
     ctx.beginPath();
     ctx.arc(px, py, glowR, 0, Math.PI * 2);
     ctx.fillStyle = glowGrad;
     ctx.fill();
 
-    // Hairline Hubble horizontal + vertical diffraction spikes
+    // Hairline Hubble + horizontal & vertical cross diffraction spikes
     drawHubbleDiffractionSpikes(
       ctx,
       px,
       py,
       baseSpike,
-      clamp((0.82 + waveFlare * 0.2) * depthVis, 0.28, 0.98),
-      landmark.prominent ? [210, 240, 255] : [255, 232, 186],
-      landmark.prominent ? 0.78 : 0.62,
+      clamp((landmark.prominent ? 0.88 : 0.68) * depthVis + waveFlare * 0.22, 0.24, 0.98),
+      landmark.prominent ? [216, 242, 255] : [244, 240, 228],
+      landmark.prominent ? 0.72 : 0.52,
     );
 
-    // Outer sharp concave 4-point star (✦)
-    drawFourPointStarPath(ctx, px, py, starOuter, 0.15);
+    // Slim concave 4-point star (✦) core in crisp starlight white / whisper champagne
+    drawFourPointStarPath(ctx, px, py, starOuter, 0.14);
     ctx.fillStyle = landmark.prominent
-      ? `rgba(234, 246, 255, ${clamp(0.94 * depthVis + waveFlare * 0.12, 0.42, 1).toFixed(3)})`
-      : `rgba(255, 224, 148, ${clamp(0.90 * depthVis + waveFlare * 0.14, 0.40, 1).toFixed(3)})`;
+      ? `rgba(242, 250, 255, ${clamp(0.96 * depthVis + waveFlare * 0.12, 0.46, 1).toFixed(3)})`
+      : `rgba(255, 248, 232, ${clamp(0.88 * depthVis + waveFlare * 0.14, 0.42, 1).toFixed(3)})`;
     ctx.fill();
 
-    // Pure incandescent #FFFFFF pinpoint core
-    drawFourPointStarPath(ctx, px, py, starInner, 0.20);
-    ctx.fillStyle = `rgba(255, 255, 255, ${clamp(0.98 * depthVis + waveFlare * 0.12, 0.48, 1).toFixed(3)})`;
+    // Pure incandescent #FFFFFF pinpoint center
+    drawFourPointStarPath(ctx, px, py, starInner, 0.18);
+    ctx.fillStyle = `rgba(255, 255, 255, ${clamp(0.98 * depthVis + waveFlare * 0.12, 0.50, 1).toFixed(3)})`;
     ctx.fill();
   }
 
@@ -1046,7 +1065,7 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
   const staticMode = Boolean(options.staticMode);
 
   const landmarks = buildNebulaLandmarks(projects);
-  const bgStars = buildBackgroundStars(235);
+  const bgStars = buildBackgroundStars(275);
 
   const initialYaw = typeof options.yaw === 'number' ? options.yaw : REST_YAW;
   const initialTilt = typeof options.tilt === 'number' ? options.tilt : REST_TILT;

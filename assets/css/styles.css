@@ -229,8 +229,8 @@ button:focus-visible {
 
 .pillars-stage {
   position: relative;
-  margin-top: clamp(10px, 2vh, 24px);
-  width: clamp(310px, min(50vmin, 51svh), 468px);
+  margin-top: clamp(8px, 1.6vh, 18px);
+  width: clamp(316px, min(53.5vmin, 54svh), 500px);
   max-width: calc(100vw - 32px);
   aspect-ratio: 1 / 1;
   display: flex;

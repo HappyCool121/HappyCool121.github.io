@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic Offline 3D Volumetric Pillars of Creation Generator (v7)
+Deterministic Offline 3D Volumetric Pillars of Creation Generator (v7 — High-Fidelity Polish)
 
 Sculpts a high-detail 128x128x128 volumetric nebula faithful to Denys Bondartsov's
 (@ZimOby) procedural Pillars of Creation cube and Hubble M16 Eagle Nebula imagery,
@@ -8,11 +8,25 @@ packing all 128 Z-slices into a 2048x1024 (16x8) lossless RGBA PNG slice atlas
 (assets/img/pillars-volume.png, <= 2.2 MB) for real-time 60 FPS WebGL2 TEXTURE_3D
 volumetric raymarching.
 
+Key astrophysical upgrades:
+  - Expansive 3D Hubble O III sapphire-teal-cyan cavity nebula filling ~80% of the
+    [-0.5, +0.5]^3 specimen cube right up to the upper, upper-left, right, and lower-right
+    cube walls (only a ~1.8-voxel clean edge taper, zero wide empty black moat), while
+    keeping only the lower-left void dark obsidian space and keeping the narrow foreground
+    corridor directly in front of the pillars clear so cyan never grays out warm dust.
+  - Asymmetric, serrated, craggy rocky Pillars of Creation with anisotropic photo-evaporative
+    wind striations, dark crevices, eroded ledges, and evaporating fingerlets (EGGs) —
+    never smooth rounded spheres on cylindrical sticks.
+  - Strictly top-rear OB starlight UV radiative transfer (sigma_uv ~ 19, zero ambient floor)
+    so the front interiors of all 3 pillar heads & trunks stay richly textured dark
+    espresso-mahogany while ONLY the thin outer 2-4px photo-evaporative silhouette skin
+    blazes in ember-orange, solar gold, and warm ivory-white.
+
 Channels (strictly un-premultiplied RGBA8):
   - R: Dense molecular pillar dust extinction density
-  - G: Pre-baked 3D photo-evaporative UV starlight rim & lacy ember-gold-ivory ridges
-  - B: Ionized O III cyan-teal background & flanking cavity emission gas (clear in front of pillars)
-  - A: Warm burnt-sienna / copper subsurface dust scattering along craggy flanks & folds
+  - G: Pre-baked razor-thin 3D backlit photo-evaporative UV rim & lacy ionized ridges
+  - B: Expansive ionized O III sapphire-teal-cyan specimen cavity gas
+  - A: Textured dark rust-mahogany / copper subsurface dust scattering along craggy ridges
 """
 
 from __future__ import annotations
@@ -214,20 +228,37 @@ def tapered_capsule_sdf(
     return dist - radius
 
 
-def sphere_sdf(px: np.ndarray, py: np.ndarray, pz: np.ndarray, center: np.ndarray, radius: float) -> np.ndarray:
-    dx = px - center[0]
-    dy = py - center[1]
-    dz = pz - center[2]
-    return np.sqrt(dx * dx + dy * dy + dz * dz) - radius
+def ellipsoid_sdf(
+    px: np.ndarray,
+    py: np.ndarray,
+    pz: np.ndarray,
+    center: np.ndarray,
+    rx: float,
+    ry: float,
+    rz: float,
+) -> np.ndarray:
+    """Asymmetric rocky lobe SDF in resting (R, U, F) basis to avoid spherical Q-tip caps."""
+    vx = px - center[0]
+    vy = py - center[1]
+    vz = pz - center[2]
+    lr = (vx * RIGHT_BASIS[0] + vy * RIGHT_BASIS[1] + vz * RIGHT_BASIS[2]) / rx
+    lu = (vx * UP_BASIS[0] + vy * UP_BASIS[1] + vz * UP_BASIS[2]) / ry
+    lf = (vx * FRONT_BASIS[0] + vy * FRONT_BASIS[1] + vz * FRONT_BASIS[2]) / rz
+    k0 = np.sqrt(lr * lr + lu * lu + lf * lf + 1e-8)
+    return (k0 - 1.0) * min(rx, ry, rz)
 
 
 def build_pillars_skeleton(px: np.ndarray, py: np.ndarray, pz: np.ndarray):
     """
-    Construct THREE clearly separated, sculptural Pillars of Creation in 3D space:
-      - Pillar I (left): broad glowing lower-left ember flank -> narrow cleft neck -> bulbous head
-      - Pillar II (center): longest diagonal dark obsidian shaft -> sunlit mid-shoulder -> anvil crown
-      - Pillar III (right): dark lower pedestal -> pinched narrow waist -> compact rounded head
-    Positioned slightly forward of the rear cyan cavity so O III gas glows cleanly behind & between them.
+    Construct THREE asymmetric, craggy, sculptural Pillars of Creation in 3D space:
+      - Pillar I (left): broad ragged lower-left dust mountain & glowing ember cleft wall,
+        narrowing to a serrated rocky neck crowned with asymmetric ledges and evaporating
+        gaseous globule (EGG) fingerlets (never a smooth ball).
+      - Pillar II (center): monumental dark diagonal column with prominent jagged mid-shoulder
+        ledge, pinched canyon notch, and a wide craggy anvil mesa crown with asymmetric
+        overhangs and fine evaporating fingers.
+      - Pillar III (right): ragged dark lower pedestal tapering through a sharp pinched waist
+        into an irregular, dark-cored rocky crest.
     """
 
     def chain_sdf(nodes_ruf: list[tuple[float, float, float, float]], blend_k: float = 0.022) -> np.ndarray:
@@ -239,56 +270,87 @@ def build_pillars_skeleton(px: np.ndarray, py: np.ndarray, pz: np.ndarray):
             d = smin(d, seg, blend_k)
         return d
 
-    # Pillar I — Left Pillar (ragged sweeping lower-left dust wing -> slender cleft waist -> eroded bulbous head)
+    # Pillar I — Left Pillar (broad sweeping lower-left craggy wing -> notched neck -> serrated rocky crown)
     p1_nodes = [
-        (-0.46, -0.28, +0.01, 0.088),
-        (-0.36, -0.11, +0.00, 0.086),
-        (-0.26, +0.03, -0.01, 0.070),
-        (-0.19, +0.14, -0.02, 0.048),
-        (-0.14, +0.25, -0.01, 0.068),
-        (-0.12, +0.33, +0.00, 0.044),
+        (-0.48, -0.30, +0.01, 0.095),
+        (-0.36, -0.11, +0.00, 0.092),
+        (-0.26, +0.02, -0.01, 0.072),
+        (-0.18, +0.13, -0.02, 0.046),
+        (-0.15, +0.23, -0.01, 0.056),
+        (-0.13, +0.32, +0.00, 0.034),
     ]
-    d1 = chain_sdf(p1_nodes, blend_k=0.026)
-    # Iconic lower-left fiery rust buttress / fold
-    d1 = smin(d1, sphere_sdf(px, py, pz, ruf_to_xyz(-0.40, -0.16, +0.07), 0.072), 0.034)
-    # Eroded left-side ear on Pillar I head
-    d1 = smin(d1, sphere_sdf(px, py, pz, ruf_to_xyz(-0.20, +0.28, +0.01), 0.040), 0.020)
+    d1 = chain_sdf(p1_nodes, blend_k=0.024)
+    # Sweeping lower-left craggy rust buttress & shoulder flank
+    d1 = smin(d1, ellipsoid_sdf(px, py, pz, ruf_to_xyz(-0.41, -0.17, +0.05), 0.092, 0.115, 0.076), 0.034)
+    d1 = smin(d1, ellipsoid_sdf(px, py, pz, ruf_to_xyz(-0.30, -0.01, +0.03), 0.068, 0.088, 0.064), 0.028)
+    # Asymmetric rocky head lobes & evaporating fingerlets (EGGs) instead of a round ball
+    d1 = smin(d1, ellipsoid_sdf(px, py, pz, ruf_to_xyz(-0.19, +0.25, +0.02), 0.044, 0.062, 0.048), 0.020)
+    d1 = smin(d1, ellipsoid_sdf(px, py, pz, ruf_to_xyz(-0.11, +0.29, -0.03), 0.036, 0.054, 0.042), 0.018)
+    # Fine upward evaporating fingerlet on Pillar I top-left & right-cleft spur
+    d1 = smin(
+        d1,
+        tapered_capsule_sdf(px, py, pz, ruf_to_xyz(-0.17, +0.29, +0.00), ruf_to_xyz(-0.19, +0.36, -0.02), 0.020, 0.010),
+        0.014,
+    )
+    d1 = smin(
+        d1,
+        tapered_capsule_sdf(px, py, pz, ruf_to_xyz(-0.15, +0.11, -0.01), ruf_to_xyz(-0.10, +0.14, +0.00), 0.028, 0.014),
+        0.016,
+    )
 
-    # Pillar II — Center Main Tall Pillar (long dark sweeping trunk -> mid-shoulder -> broad anvil head)
+    # Pillar II — Center Main Tall Pillar (long dark sweeping trunk -> jagged mid-shoulder -> broad craggy anvil crown)
     p2_nodes = [
-        (-0.28, -0.52, +0.08, 0.095),
-        (-0.15, -0.30, +0.10, 0.074),
-        (-0.04, -0.10, +0.10, 0.060),
-        (+0.03, +0.07, +0.10, 0.064),
-        (+0.09, +0.17, +0.09, 0.046),  # Pinched neck below anvil head
-        (+0.17, +0.27, +0.09, 0.076),  # Broad craggy anvil crown head
-        (+0.21, +0.34, +0.08, 0.054),  # Top glowing crest
+        (-0.28, -0.54, +0.07, 0.098),
+        (-0.16, -0.32, +0.09, 0.078),
+        (-0.05, -0.11, +0.09, 0.062),
+        (+0.02, +0.07, +0.09, 0.066),
+        (+0.08, +0.17, +0.08, 0.044),  # Pinched neck below anvil head
+        (+0.16, +0.26, +0.08, 0.062),  # Main anvil core
+        (+0.21, +0.33, +0.07, 0.038),  # Upper-right crest
     ]
-    d2 = chain_sdf(p2_nodes, blend_k=0.024)
-    # Sunlit mid-column shoulder jutting slightly toward Pillar I cleft
-    d2 = smin(d2, sphere_sdf(px, py, pz, ruf_to_xyz(-0.01, +0.12, +0.08), 0.048), 0.022)
-    # Broad anvil overhang & evaporating crest fingerlets
-    d2 = smin(d2, sphere_sdf(px, py, pz, ruf_to_xyz(+0.24, +0.25, +0.11), 0.044), 0.022)
-    d2 = smin(d2, sphere_sdf(px, py, pz, ruf_to_xyz(+0.13, +0.33, +0.06), 0.040), 0.020)
+    d2 = chain_sdf(p2_nodes, blend_k=0.022)
+    # Jagged sunlit mid-column shoulder jutting left toward Pillar I cleft (iconic in thumb_0.jpg!)
+    d2 = smin(d2, ellipsoid_sdf(px, py, pz, ruf_to_xyz(-0.01, +0.13, +0.07), 0.054, 0.044, 0.052), 0.020)
+    # Broad asymmetric sculpted anvil mesa lobes (angular, craggy, NOT a smooth sphere!)
+    d2 = smin(d2, ellipsoid_sdf(px, py, pz, ruf_to_xyz(+0.13, +0.29, +0.05), 0.048, 0.056, 0.054), 0.020)
+    d2 = smin(d2, ellipsoid_sdf(px, py, pz, ruf_to_xyz(+0.23, +0.26, +0.10), 0.052, 0.042, 0.048), 0.018)
+    d2 = smin(d2, ellipsoid_sdf(px, py, pz, ruf_to_xyz(+0.19, +0.34, +0.06), 0.046, 0.032, 0.044), 0.018)
+    # Evaporating fingerlets (EGGs) streaming off Pillar II's anvil crest & right flank
+    d2 = smin(
+        d2,
+        tapered_capsule_sdf(px, py, pz, ruf_to_xyz(+0.14, +0.33, +0.05), ruf_to_xyz(+0.12, +0.39, +0.03), 0.020, 0.009),
+        0.012,
+    )
+    d2 = smin(
+        d2,
+        tapered_capsule_sdf(px, py, pz, ruf_to_xyz(+0.24, +0.29, +0.09), ruf_to_xyz(+0.29, +0.33, +0.08), 0.018, 0.009),
+        0.012,
+    )
 
-    # Pillar III — Right Shorter Pillar (ragged dark lower cloud -> pinched waist -> compact rounded head)
+    # Pillar III — Right Shorter Pillar (dark lower massif -> sharp pinched waist -> irregular craggy head)
     p3_nodes = [
-        (-0.04, -0.54, +0.18, 0.088),
-        (+0.07, -0.35, +0.19, 0.074),
-        (+0.15, -0.22, +0.18, 0.050),
-        (+0.18, -0.11, +0.17, 0.026),  # Iconic ultra-pinched waist
-        (+0.21, -0.01, +0.16, 0.054),  # Compact rounded bulbous head
-        (+0.23, +0.05, +0.15, 0.036),
+        (-0.04, -0.56, +0.17, 0.092),
+        (+0.07, -0.36, +0.18, 0.076),
+        (+0.14, -0.22, +0.17, 0.052),
+        (+0.17, -0.11, +0.16, 0.024),  # Iconic ultra-pinched hourglass waist
+        (+0.20, -0.01, +0.15, 0.046),  # Irregular craggy head core
+        (+0.23, +0.05, +0.14, 0.028),
     ]
-    d3 = chain_sdf(p3_nodes, blend_k=0.020)
-    d3 = smin(d3, sphere_sdf(px, py, pz, ruf_to_xyz(+0.11, -0.29, +0.21), 0.054), 0.024)
+    d3 = chain_sdf(p3_nodes, blend_k=0.018)
+    d3 = smin(d3, ellipsoid_sdf(px, py, pz, ruf_to_xyz(+0.10, -0.30, +0.20), 0.062, 0.072, 0.058), 0.022)
+    d3 = smin(d3, ellipsoid_sdf(px, py, pz, ruf_to_xyz(+0.23, +0.01, +0.16), 0.038, 0.046, 0.042), 0.016)
+    d3 = smin(
+        d3,
+        tapered_capsule_sdf(px, py, pz, ruf_to_xyz(+0.22, +0.04, +0.14), ruf_to_xyz(+0.25, +0.09, +0.13), 0.016, 0.008),
+        0.012,
+    )
 
-    # Organic deep dark molecular floor ONLY in the far lower-left shadow (no neat horizontal tube bar!)
-    d_floor = sphere_sdf(px, py, pz, ruf_to_xyz(-0.24, -0.54, +0.08), 0.145)
+    # Deep dark molecular base cloud anchoring ONLY the lower-left shadow corner
+    d_floor = ellipsoid_sdf(px, py, pz, ruf_to_xyz(-0.24, -0.56, +0.07), 0.20, 0.14, 0.16)
 
-    # Sharp minimum between the three columns preserves deep electric-cyan canyons!
+    # Sharp minimum between the three columns keeps the electric-cyan valleys razor-clear!
     d_pillars = np.minimum(np.minimum(d1, d2), d3)
-    d_all = smin(d_pillars, d_floor, 0.045)
+    d_all = smin(d_pillars, d_floor, 0.042)
 
     return d_all, d1, d2, d3
 
@@ -337,7 +399,7 @@ def write_rgba_png(path: str, rgba: np.ndarray) -> None:
 def generate_volume() -> None:
     t0 = time.perf_counter()
     n = GRID_N
-    print(f"[pillars] Generating {n}x{n}x{n} volumetric Pillars of Creation atlas (v7 ember + cyan cavity)...")
+    print(f"[pillars] Generating {n}x{n}x{n} Pillars of Creation volume (v7 Carbon High polish)...")
 
     axis = (np.arange(n, dtype=np.float32) + 0.5) / float(n) - 0.5
     px, py, pz = np.meshgrid(axis, axis, axis, indexing="ij")
@@ -349,60 +411,70 @@ def generate_volume() -> None:
     coord_u = px * UP_BASIS[0] + py * UP_BASIS[1] + pz * UP_BASIS[2]
     coord_f = px * FRONT_BASIS[0] + py * FRONT_BASIS[1] + pz * FRONT_BASIS[2]
 
-    # 1. Multi-scale 3D procedural turbulence
-    print("[pillars] Building 3D domain-warped FBM, ridged filaments & Worley billows...")
-    warp_x = build_fbm_3d(n, (4, 8, 16), (0.55, 0.30, 0.15), seed=101) - 0.5
-    warp_y = build_fbm_3d(n, (4, 8, 16), (0.55, 0.30, 0.15), seed=202) - 0.5
-    warp_z = build_fbm_3d(n, (4, 8, 16), (0.55, 0.30, 0.15), seed=303) - 0.5
+    # 1. Multi-scale 3D turbulence + anisotropic wind striations along pillar growth axis (coord_u)
+    print("[pillars] Building 3D domain-warped FBM, ridged filaments, Worley billows & wind striations...")
+    warp_x = build_fbm_3d(n, (4, 8, 16), (0.52, 0.30, 0.18), seed=101) - 0.5
+    warp_y = build_fbm_3d(n, (4, 8, 16), (0.52, 0.30, 0.18), seed=202) - 0.5
+    warp_z = build_fbm_3d(n, (4, 8, 16), (0.52, 0.30, 0.18), seed=303) - 0.5
 
-    fbm_detail = build_fbm_3d(n, (8, 16, 32, 64), (0.45, 0.28, 0.17, 0.10), seed=404)
-    ridged_hi = build_ridged_3d(n, (8, 16, 32, 64), (0.34, 0.30, 0.22, 0.14), seed=505)
+    fbm_detail = build_fbm_3d(n, (8, 16, 32, 64), (0.40, 0.28, 0.19, 0.13), seed=404)
+    ridged_hi = build_ridged_3d(n, (8, 16, 32, 64), (0.30, 0.28, 0.24, 0.18), seed=505)
     worley_coarse = build_worley_billow_3d(n, cells=14, seed=606)
-    worley_fine = build_worley_billow_3d(n, cells=26, seed=707)
+    worley_fine = build_worley_billow_3d(n, cells=28, seed=707)
 
-    w_ux = ux + 0.065 * warp_x
-    w_uy = uy + 0.065 * warp_y
-    w_uz = uz + 0.065 * warp_z
+    w_ux = ux + 0.068 * warp_x
+    w_uy = uy + 0.068 * warp_y
+    w_uz = uz + 0.068 * warp_z
 
     fbm_warped = sample_trilinear_wrap(fbm_detail, w_ux, w_uy, w_uz)
     ridged_warped = sample_trilinear_wrap(
-        ridged_hi, w_ux + 0.035 * warp_z, w_uy - 0.035 * warp_x, w_uz + 0.035 * warp_y
+        ridged_hi, w_ux + 0.036 * warp_z, w_uy - 0.036 * warp_x, w_uz + 0.036 * warp_y
     )
-    worley_billow = 0.56 * worley_coarse + 0.44 * worley_fine
 
-    # 2. Domain-warped 3D Pillar Skeleton + Sharp Craggy Erosion
-    print("[pillars] Sculpting 3 distinct Pillars of Creation with craggy molecular dust...")
-    qx = px + 0.044 * warp_x + 0.016 * (fbm_warped - 0.5)
-    qy = py + 0.044 * warp_y + 0.016 * (ridged_warped - 0.5)
-    qz = pz + 0.044 * warp_z + 0.016 * (worley_billow - 0.5)
+    # Anisotropic wind striations stretched along UP_BASIS (compress perpendicular, stretch along u)
+    stria_x = ux + 0.28 * (coord_r * RIGHT_BASIS[0] + coord_f * FRONT_BASIS[0]) - 0.35 * coord_u * UP_BASIS[0] + 0.04 * warp_x
+    stria_y = uy + 0.28 * (coord_r * RIGHT_BASIS[1] + coord_f * FRONT_BASIS[1]) - 0.35 * coord_u * UP_BASIS[1] + 0.04 * warp_y
+    stria_z = uz + 0.28 * (coord_r * RIGHT_BASIS[2] + coord_f * FRONT_BASIS[2]) - 0.35 * coord_u * UP_BASIS[2] + 0.04 * warp_z
+    wind_striations = sample_trilinear_wrap(ridged_hi, stria_x, stria_y, stria_z)
+
+    worley_billow = 0.50 * worley_coarse + 0.50 * worley_fine
+
+    # 2. Craggy, Asymmetric Pillar Erosion (deep rocky crevices, fibrous veins, NO smooth Q-tip balls!)
+    print("[pillars] Sculpting craggy asymmetric Pillars of Creation with rocky crevices & EGGs...")
+    qx = px + 0.052 * warp_x + 0.020 * (fbm_warped - 0.5)
+    qy = py + 0.052 * warp_y + 0.020 * (ridged_warped - 0.5)
+    qz = pz + 0.052 * warp_z + 0.020 * (worley_billow - 0.5)
 
     sdf_raw, sdf1, sdf2, sdf3 = build_pillars_skeleton(qx, qy, qz)
 
+    # Stronger craggy erosion + fibrous wind grooves carving dramatic cavities into the heads & trunks
     eroded_sdf = (
         sdf_raw
-        + 0.036 * (0.52 - worley_billow)
-        + 0.024 * (0.50 - fbm_warped)
-        - 0.018 * ridged_warped
+        + 0.046 * (0.54 - worley_billow)
+        + 0.030 * (0.50 - fbm_warped)
+        - 0.022 * (0.62 * ridged_warped + 0.38 * wind_striations)
     )
 
-    core_mask = 1.0 - smoothstep(-0.026, 0.014, eroded_sdf)
+    core_mask = 1.0 - smoothstep(-0.024, 0.012, eroded_sdf)
     flank_wisps = (1.0 - smoothstep(-0.004, 0.034, eroded_sdf)) * np.power(
-        np.clip(0.62 * ridged_warped + 0.38 * worley_billow, 0.0, 1.0), 1.65
+        np.clip(0.55 * ridged_warped + 0.30 * wind_striations + 0.15 * worley_billow, 0.0, 1.0), 1.65
     )
 
-    clump_mod = 0.56 + 0.44 * np.clip(0.55 * worley_billow + 0.45 * fbm_warped, 0.0, 1.0)
-    dust = np.clip(core_mask * clump_mod * 1.18 + flank_wisps * 0.50, 0.0, 1.0)
+    # Deep craggy interior clumping & dark crevices inside the dust heads and trunks
+    crevice_carve = 0.44 + 0.56 * np.clip(0.48 * worley_billow + 0.28 * fbm_warped + 0.24 * wind_striations, 0.0, 1.0)
+    dust = np.clip(core_mask * crevice_carve * 1.24 + flank_wisps * 0.48, 0.0, 1.0)
 
     edge_dist = 0.5 - np.maximum(np.maximum(np.abs(px), np.abs(py)), np.abs(pz))
-    dust *= smoothstep(0.004, 0.044, edge_dist)
+    dust *= smoothstep(0.002, 0.024, edge_dist)
 
-    # 3. Pre-baked 3D Radiative UV Starlight Raymarch (real multi-source optical depth)
-    print("[pillars] Pre-baking 3D UV radiative starlight transmittance & blazing ember-gold rims...")
+    # 3. Strictly Top-Rear OB Starlight UV Radiative Transfer (high extinction, ZERO ambient floor!)
+    print("[pillars] Pre-baking strictly top-rear UV starlight transmittance & razor-thin backlit rims...")
+    # All OB stars placed ABOVE and BEHIND the pillars (coord_f <= -0.05) so front interiors stay dark espresso!
     uv_lights = [
-        (ruf_to_xyz(+0.18, +0.62, +0.08), 1.30, 10.2),  # Blazing OB cluster above Pillar II & upper cleft
-        (ruf_to_xyz(-0.14, +0.58, +0.18), 1.05, 9.6),   # Upper-left front-grazing OB star lighting Pillar I & cleft
-        (ruf_to_xyz(+0.48, +0.26, +0.16), 0.78, 9.2),   # Right-cavity star lighting Pillar III & Pillar II right
-        (ruf_to_xyz(+0.02, +0.42, -0.46), 0.72, 9.0),   # Rear-cavity backlight for rich 360-deg orbit
+        (ruf_to_xyz(+0.18, +0.66, -0.14), 1.35, 19.5),  # Primary OB cluster above-behind Pillar II & cleft
+        (ruf_to_xyz(-0.16, +0.62, -0.10), 1.10, 18.5),  # Upper-left rear-top OB star backlighting Pillar I
+        (ruf_to_xyz(+0.50, +0.34, -0.14), 0.80, 17.5),  # Right-rear star rim-lighting Pillar II right & Pillar III
+        (ruf_to_xyz(-0.02, +0.44, -0.54), 0.72, 16.5),  # Deep rear cavity backlight for dramatic 360-deg orbit
     ]
 
     gx_d, gy_d, gz_d = np.gradient(dust, 1.0 / float(n))
@@ -412,8 +484,8 @@ def generate_volume() -> None:
     ny_d = -gy_d * inv_g
     nz_d = -gz_d * inv_g
 
-    n_steps = 28
-    march_len = 0.46
+    n_steps = 30
+    march_len = 0.48
     step_dt = march_len / float(n_steps)
 
     rim_energy = np.zeros((n, n, n), dtype=np.float32)
@@ -439,88 +511,104 @@ def generate_volume() -> None:
             tau += np.where(in_box, samp, 0.0) * (step_dt * sigma_uv)
 
         t_uv = np.exp(-tau)
-        t_deep = np.exp(-tau * 0.36)
+        t_deep = np.exp(-tau * 0.34)
         ndotl = np.clip(nx_d * ldx + ny_d * ldy + nz_d * ldz, 0.0, 1.0)
 
-        rim_energy += l_weight * t_uv * (0.24 + 0.76 * np.power(ndotl, 0.95))
-        warm_scatter += l_weight * t_deep * (0.38 + 0.62 * ndotl)
+        # ZERO ambient floor on rim_energy: strictly UV-lit outer photo-evaporative boundary!
+        rim_energy += l_weight * t_uv * np.power(ndotl, 1.25)
+        warm_scatter += l_weight * t_deep * (0.18 + 0.82 * ndotl)
 
-    rim_energy /= 2.35
-    warm_scatter /= 2.35
+    rim_energy /= 2.30
+    warm_scatter /= 2.30
 
-    # Crisp lacy photo-evaporative rim hugging ONLY outer ridges & upper cap contours (leaves dark rust pockets inside heads!)
-    skin_band = smoothstep(0.03, 0.14, dust) * (1.0 - smoothstep(0.24, 0.56, dust))
-    edge_ridge = np.clip(grad_mag / 16.5, 0.0, 1.0)
-    lacy_filaments = 0.22 + 1.25 * np.power(np.clip(ridged_warped, 0.0, 1.0), 1.55)
+    # Razor-thin glowing photo-evaporative skin hugging outer ridges & upper cap contours (leaves dark espresso interiors!)
+    skin_band = smoothstep(0.025, 0.15, dust) * (1.0 - smoothstep(0.24, 0.54, dust))
+    edge_ridge = np.clip((grad_mag - 2.4) / 14.5, 0.0, 1.0)
+    lacy_filaments = 0.34 + 1.15 * np.power(np.clip(0.58 * ridged_warped + 0.42 * wind_striations, 0.0, 1.0), 1.38)
 
-    cap_height = 0.36 + 0.92 * smoothstep(-0.10, 0.28, coord_u)
-    cleft_glow = np.exp(-((coord_r + 0.11) ** 2 / 0.015 + (coord_u - 0.14) ** 2 / 0.025 + (coord_f - 0.03) ** 2 / 0.040))
-    cap1_glow = np.exp(-((coord_r + 0.14) ** 2 / 0.018 + (coord_u - 0.25) ** 2 / 0.022 + (coord_f - 0.00) ** 2 / 0.036))
-    cap2_glow = np.exp(-((coord_r - 0.17) ** 2 / 0.022 + (coord_u - 0.27) ** 2 / 0.022 + (coord_f - 0.10) ** 2 / 0.038))
-    cap3_glow = np.exp(-((coord_r - 0.21) ** 2 / 0.013 + (coord_u + 0.00) ** 2 / 0.015 + (coord_f - 0.17) ** 2 / 0.030))
-    crown_boost = 0.82 + 1.05 * cleft_glow + 0.95 * cap1_glow + 1.15 * cap2_glow + 0.60 * cap3_glow
+    # Focused height modulation so crowns & cleft ridges blaze warm gold-peach while lower trunks stay shadowy
+    cap_height = 0.34 + 0.96 * smoothstep(-0.16, 0.28, coord_u)
 
     uv_rim = (
         rim_energy
-        * (0.68 * edge_ridge + 0.32 * skin_band)
+        * (0.64 * edge_ridge + 0.36 * skin_band)
         * lacy_filaments
         * cap_height
-        * crown_boost
-        * 1.48
+        * 2.75
     )
-    uv_rim *= 1.0 - 0.68 * smoothstep(0.48, 0.90, dust)
-    uv_rim = np.clip(uv_rim * smoothstep(0.004, 0.042, edge_dist), 0.0, 1.0)
+    # Keep solid core interiors dark craggy espresso-mahogany while letting outer 3-4px rims blaze warmly
+    uv_rim *= 1.0 - 0.80 * smoothstep(0.38, 0.78, dust)
+    uv_rim = np.clip(uv_rim * smoothstep(0.002, 0.024, edge_dist), 0.0, 1.0)
 
-    # Rich warm copper/rust/ember flank scattering (strong on Pillar I & upper/mid ridges, DEEP SHADOWED at bottom base!)
-    p1_rust_fold = 1.0 + 1.35 * np.exp(
-        -((coord_r + 0.34) ** 2 / 0.032 + (coord_u + 0.10) ** 2 / 0.040 + (coord_f - 0.02) ** 2 / 0.050)
+    # Rich textured dark rust-mahogany / glowing copper ridges across flanks & rocky folds (velvety dark in crevices!)
+    p1_rust_fold = 1.0 + 1.45 * np.exp(
+        -((coord_r + 0.35) ** 2 / 0.038 + (coord_u + 0.10) ** 2 / 0.046 + (coord_f - 0.01) ** 2 / 0.058)
     )
-    # Deeply shadow the bottom molecular base (u < -0.25) so trunks fade into dramatic velvety obsidian like thumb_0.jpg
-    base_shadow = 0.22 + 0.78 * smoothstep(-0.46, -0.06, coord_u)
-    flank_only = smoothstep(0.04, 0.24, dust) * (1.0 - 0.56 * smoothstep(0.48, 0.90, dust))
+    base_shadow = 0.30 + 0.70 * smoothstep(-0.48, -0.02, coord_u)
+    craggy_veins = np.power(np.clip(0.52 * ridged_warped + 0.48 * wind_striations, 0.0, 1.0), 1.32)
+    flank_skin = smoothstep(0.035, 0.24, dust) * (1.0 - 0.42 * smoothstep(0.56, 0.94, dust))
+
     warm_ch = (
-        warm_scatter
-        * (0.62 * flank_only + 0.38 * edge_ridge)
-        * (0.38 + 0.92 * np.power(np.clip(ridged_warped, 0.0, 1.0), 1.25))
-        * (0.48 + 0.52 * worley_billow)
+        (0.34 + 0.66 * warm_scatter)
+        * (0.58 * flank_skin + 0.42 * edge_ridge)
+        * (0.24 + 1.15 * craggy_veins)
+        * (0.45 + 0.55 * worley_billow)
         * p1_rust_fold
         * base_shadow
-        * 1.62
+        * 1.78
     )
-    warm_ch = np.clip(warm_ch * smoothstep(0.004, 0.042, edge_dist), 0.0, 1.0)
+    warm_ch = np.clip(warm_ch * smoothstep(0.002, 0.024, edge_dist), 0.0, 1.0)
 
-    # 4. Ionized O III Cyan-Teal Cavity Gas — EXPANSIVE BEHIND & FLANKING THE PILLARS!
-    print("[pillars] Sculpting expansive 3D O III cyan-teal background cavity nebula...")
-    gas_fbm = build_fbm_3d(n, (4, 8, 16, 32), (0.44, 0.28, 0.18, 0.10), seed=808)
-    gas_ridge = build_ridged_3d(n, (4, 8, 16, 32), (0.38, 0.32, 0.20, 0.10), seed=909)
+    # 4. Expansive 3D Hubble O III Sapphire-Teal-Cyan Specimen Cube Nebula (NO empty black moat!)
+    print("[pillars] Sculpting full-specimen 3D O III sapphire-teal-cyan cavity nebula...")
+    gas_fbm = build_fbm_3d(n, (4, 8, 16, 32), (0.42, 0.28, 0.19, 0.11), seed=808)
+    gas_ridge = build_ridged_3d(n, (4, 8, 16, 32), (0.36, 0.32, 0.21, 0.11), seed=909)
     gas_warped = sample_trilinear_wrap(gas_fbm, ux + 0.095 * warp_y, uy - 0.095 * warp_z, uz + 0.095 * warp_x)
     gas_wisps = sample_trilinear_wrap(gas_ridge, ux - 0.075 * warp_z, uy + 0.075 * warp_x, uz - 0.075 * warp_y)
 
-    behind_pillars_mask = smoothstep(+0.16, -0.10, coord_f)
-    outer_flank_mask = smoothstep(0.014, 0.078, sdf_raw)
-    spatial_clearance = np.clip(behind_pillars_mask + 0.62 * smoothstep(0.08, 0.22, sdf_raw), 0.0, 1.0)
+    # Exact 3D foreground corridor clearance: trace backward from each voxel along -FRONT_BASIS to detect
+    # voxels lying directly in front of the dust pillars. Keeping that corridor clear prevents foreground
+    # cyan mist from washing out the warm ember-gold pillars, while keeping all 6 outer cube walls lushly filled!
+    dust_behind = np.zeros((n, n, n), dtype=np.float32)
+    for s in range(1, 15):
+        dist = s * 0.042
+        sx = ux - FRONT_BASIS[0] * dist
+        sy = uy - FRONT_BASIS[1] * dist
+        sz = uz - FRONT_BASIS[2] * dist
+        in_box = (sx >= 0.0) & (sx <= 1.0) & (sy >= 0.0) & (sy <= 1.0) & (sz >= 0.0) & (sz <= 1.0)
+        samp = sample_trilinear_clamp(dust, sx, sy, sz)
+        np.maximum(dust_behind, np.where(in_box, samp, 0.0), out=dust_behind)
 
-    broad_cavity = 0.52 + 0.55 * smoothstep(-0.46, 0.20, coord_u + 0.44 * coord_r)
+    foreground_clear = 1.0 - 0.96 * smoothstep(0.03, 0.20, dust_behind)
+    outer_dust_clear = smoothstep(0.010, 0.062, sdf_raw)
 
-    # Lush swirling O III cyan clouds filling upper-top, upper-left, cleft, and broad right nebula expanse
-    cleft_cyan = 1.25 * np.exp(-((coord_r + 0.01) ** 2 / 0.065 + (coord_u - 0.18) ** 2 / 0.090 + (coord_f + 0.18) ** 2 / 0.105))
-    right_expanse = 1.22 * np.exp(-((coord_r - 0.38) ** 2 / 0.115 + (coord_u + 0.04) ** 2 / 0.155 + (coord_f + 0.08) ** 2 / 0.13))
-    top_crown_cloud = 1.15 * np.exp(-((coord_r - 0.02) ** 2 / 0.125 + (coord_u - 0.44) ** 2 / 0.095 + (coord_f + 0.14) ** 2 / 0.12))
-    left_upper_cloud = 0.92 * np.exp(-((coord_r + 0.40) ** 2 / 0.105 + (coord_u - 0.18) ** 2 / 0.115 + (coord_f + 0.12) ** 2 / 0.12))
-    lower_right_mist = 0.88 * np.exp(-((coord_r - 0.36) ** 2 / 0.105 + (coord_u + 0.32) ** 2 / 0.095 + (coord_f + 0.06) ** 2 / 0.12))
+    # Cube-filling atmospheric O III base spanning ~80% of [-0.486, +0.486]^3 right out to the upper,
+    # upper-left, right, and lower-right cube faces (zero wide empty black moat!).
+    # Diagonal gradient keeps ONLY the deep lower-left void corner dark obsidian space like thumb_0.jpg.
+    specimen_fill = 0.56 + 0.44 * smoothstep(-0.42, +0.36, coord_u + 0.48 * coord_r)
 
-    cloud_tex = np.clip((gas_warped - 0.18) / 0.64, 0.0, 1.0)
-    cloud_tex = np.power(cloud_tex, 1.12) * (0.46 + 0.86 * np.power(np.clip(gas_wisps, 0.0, 1.0), 1.1))
+    # Concentrated bright electric cyan-ice crests: glowing Pillar I/II canyon, upper crown plume,
+    # and lush swirling cloud banks sweeping right up to the upper-left, right & lower-right walls!
+    cleft_canyon = 1.15 * np.exp(-((coord_r + 0.01) ** 2 / 0.055 + (coord_u - 0.16) ** 2 / 0.085 + (coord_f + 0.12) ** 2 / 0.14))
+    upper_plume = 0.78 * np.exp(-((coord_r - 0.02) ** 2 / 0.22 + (coord_u - 0.48) ** 2 / 0.16 + (coord_f + 0.06) ** 2 / 0.24))
+    right_bank = 0.82 * np.exp(-((coord_r - 0.44) ** 2 / 0.22 + (coord_u + 0.04) ** 2 / 0.26 + (coord_f + 0.04) ** 2 / 0.28))
+    left_upper_bank = 0.62 * np.exp(-((coord_r + 0.46) ** 2 / 0.20 + (coord_u - 0.24) ** 2 / 0.22 + (coord_f + 0.06) ** 2 / 0.26))
+    lower_right_bank = 0.66 * np.exp(-((coord_r - 0.42) ** 2 / 0.22 + (coord_u + 0.38) ** 2 / 0.18 + (coord_f + 0.02) ** 2 / 0.26))
 
-    cavity_field = broad_cavity * behind_pillars_mask + cleft_cyan + right_expanse + top_crown_cloud + left_upper_cloud + lower_right_mist
+    # Rich turbulent astronomical cloud texture: deep marine rifts beside bright lacy teal crests
+    cloud_base = np.clip((gas_warped - 0.14) / 0.68, 0.0, 1.0)
+    cloud_tex = np.power(cloud_base, 1.18) * (0.42 + 0.88 * np.power(np.clip(gas_wisps, 0.0, 1.0), 1.15))
 
-    # Keep bottom-left space corner dark velvet void like thumb_0.jpg
-    lower_left_void = 1.0 - 0.96 * smoothstep(-0.26, -0.56, coord_u + 0.46 * coord_r)
+    cavity_field = specimen_fill + cleft_canyon + upper_plume + right_bank + left_upper_bank + lower_right_bank
 
-    gas_box_fade = smoothstep(0.002, 0.032, edge_dist)
+    # Dark obsidian deep-space void strictly in the lower-left corner behind/below pillar roots
+    lower_left_void = 1.0 - 0.96 * smoothstep(-0.28, -0.62, coord_u + 0.56 * coord_r)
+
+    # Tight ~1.8-voxel clean edge fade so wispy cyan clouds reach right to the 1px specimen cube walls!
+    gas_box_fade = smoothstep(0.0, 0.014, edge_dist)
 
     gas_emission = np.clip(
-        cavity_field * cloud_tex * lower_left_void * gas_box_fade * outer_flank_mask * spatial_clearance * 1.08,
+        cavity_field * cloud_tex * lower_left_void * gas_box_fade * outer_dust_clear * foreground_clear * 0.72,
         0.0,
         1.0,
     )
@@ -528,9 +616,9 @@ def generate_volume() -> None:
     # 5. Pack 128x128x128 into 2048x1024 (16x8) lossless RGBA8 PNG slice atlas
     print("[pillars] Packing 16x8 slice atlas (2048x1024)...")
     r_ch = np.clip(np.power(dust, 0.72) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
-    g_ch = np.clip(np.power(uv_rim, 0.78) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
-    b_ch = np.clip(np.power(gas_emission, 0.82) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
-    a_ch = np.clip(np.power(warm_ch, 0.80) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
+    g_ch = np.clip(np.power(uv_rim, 0.76) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
+    b_ch = np.clip(np.power(gas_emission, 0.80) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
+    a_ch = np.clip(np.power(warm_ch, 0.78) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
 
     r_ch[r_ch < 2] = 0
     g_ch[g_ch < 2] = 0
