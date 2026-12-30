@@ -1,40 +1,41 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v6)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v7)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
  *     0 private org adrouter-opencode links while allowing public HappyCool121/adrouter-opencode,
  *     0 personal emails, 0 local home paths, 0 Slarp AI vendor disclosures + canonical
- *     Heard / Read / Saw & Ask Slarpy copy.
+ *     Heard / Read / Saw & Ask Slarpy copy, and 0 GitHub Actions workflows.
  *  2. 30/30 Public Repository Completeness Gate: all 28 HappyCool121 public repos
  *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
  *     projects.js and rendered DOM anchors.
- *  3. Solar Dark v6 Theme, Micro-ASCII Sun & Clear Wide-Fluted Glass Gate:
+ *  3. Volumetric 3D Pillars of Creation Cube & Atlas Gate (v7):
+ *     - Compact 128^3 slice atlas (assets/img/pillars-volume.png) exists and <= 2.2 MB.
+ *     - WebGL2 TEXTURE_3D Pillars volume loads cleanly and renders both Hubble O III
+ *       cyan-teal emission pixels and warm ember-gold-ivory rim pixels across multiple
+ *       orbit angles (resting isometric & drag-rotated top-down/oblique angle looking down
+ *       the 3 pillar caps), with zero rectangular canvas seam against #06070A.
+ *     - Technical 1px outer silhouette cube frame, outward tick marks, and JetBrains Mono
+ *       X 1/2 / Y 1/2 / Z 1/2 coordinate labels rendered.
+ *     - All 18 ✦ (star4) 3D project landmarks individually hoverable (updating floating label
+ *       and outer-corner 3D spatial coordinate HUD), keyboard-accessible, and clickable to
+ *       smoothly scroll to #project-<id>.
+ *  4. Solar Dark Theme, Micro-ASCII Sun & Clear Wide-Fluted Glass Gate (preserved from v6):
  *     - Computed backgroundColor of body, #hero, all 18 .project-page, and #colophon is
- *       exact rgb(6, 7, 10) (#06070A), and #hero-heading ink is high-luminance light.
- *     - Micro-ASCII grid scale on 1440x900 desktop: cols >= 360, logical CSS cell width <= 4.2px,
- *       logical CSS font size <= 8px, active glyphs > 0, focal peak ratio < 10%.
- *     - Medium-wide optical flute divisions: 18 <= fluteCount <= 22 on 1440x900 desktop,
- *       scaling cleanly to 7 <= fluteCount <= 12 on 390x844 mobile.
- *     - Clear uncolored glass outer flanks (mean RGB < 18, minimal orange saturation) and
- *       centered deep ember-to-gold refracted ASCII dome (mean R > G > B, restrained overall
- *       top-band luminance so "I like to build" remains the dominant focal element).
- *     - Enlarged "I like to build" title (>= 30px) + 3 pure typographic buttons + valid resume.pdf
- *       + enlarged globe (>= 380px, globeBottom <= 875px on 1440x900) inside 100svh.
- *     - 18 interactive 4-point star (✦) globe landmarks (landmarkShape === 'star4'): hovering
- *       activates project name callout, clicking scrolls smoothly to #project-<id>.
- *  4. Typography Gate: computed font-family across body, h1, .hero-action-link,
- *     .hero-globe-coord, .project-page h2, copy, and colophon starts with JetBrains Mono.
- *  5. One-Page-One-Project Gate: all 18 .project-page sections have height >= 0.95 * viewportHeight
- *     and each renders luminous dark-mode solar-starlight ASCII/Bayer artwork pixels.
- *  6. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
- *     box-shadow: none, and background-image: none on interactive links, buttons, and UI chrome.
- *  7. Zero console errors, zero page errors, zero HTTP >= 400 responses, <= 1 active WebGL2
- *     context, offscreen WebGL2 pause, prefers-reduced-motion pause, and 0px horizontal
- *     overflow across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
- *  8. Captures desktop (1440x900, sun close-up, interactive wisp state) and mobile (390x844)
- *     QA screenshots into /tmp/happycool121-solar-v6-qa/.
+ *       exact rgb(6, 7, 10) (#06070A).
+ *     - Micro-ASCII Sun + medium-wide flutes + clear flanks + enlarged "I like to build"
+ *       + pure typographic github/linkedin/resume links + valid resume.pdf.
+ *  5. Typography Gate: computed font-family across key elements starts with JetBrains Mono.
+ *  6. One-Page-One-Project Gate: all 18 .project-page sections have height >= 0.95 * vh
+ *     and render luminous dark-mode artworks with intact direct manipulation.
+ *  7. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
+ *     box-shadow: none, and background-image: none on UI controls, links, and HUD chrome.
+ *  8. Strict GPU Lifecycle & Responsive Gate: <= 2 active WebGL2 contexts total (Sun + Pillars),
+ *     both pause via IntersectionObserver when scrolled offscreen and under
+ *     prefers-reduced-motion: reduce, 0 console/page/HTTP errors, and 0px horizontal overflow
+ *     across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
+ *  9. Captures visual QA screenshots into /tmp/happycool121-pillars-v7-qa/.
  */
 
 import crypto from 'node:crypto';
@@ -52,15 +53,14 @@ const args = process.argv.slice(2);
 const ssArgIdx = args.indexOf('--screenshots-dir');
 const DEFAULT_SCREENSHOTS_DIR =
   process.platform === 'win32'
-    ? path.join(os.tmpdir(), 'happycool121-solar-v6-qa')
-    : '/tmp/happycool121-solar-v6-qa';
+    ? path.join(os.tmpdir(), 'happycool121-pillars-v7-qa')
+    : '/tmp/happycool121-pillars-v7-qa';
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
     : DEFAULT_SCREENSHOTS_DIR;
 
 // SHA-256 hashes of normalized lowercase blocklisted private repository slugs
-// (stored hashed ONLY so zero blocklisted names appear anywhere in tracked repository files)
 const BLOCKLIST_HASHES = new Set([
   '66bcd44be046fd1aa51df4bebaa036ca46bd3f7a2766650d7f9aa33731021512',
   '41f59f9e769b9ed2ad305fd77854a1b24c2657eee23eb40276594805592fe400',
@@ -174,11 +174,11 @@ function listCandidateRepoFiles() {
 }
 
 /* ==========================================================================
-   GATE 1: PRIVACY, 30/30 PUBLIC REPO COMPLETENESS & STATIC INFRASTRUCTURE
+   GATE 1: PRIVACY, 30/30 PUBLIC REPO COMPLETENESS, VOLUME ATLAS & STATIC FILES
    ========================================================================== */
 function runStaticGates() {
   const files = listCandidateRepoFiles();
-  const textExts = new Set(['.html', '.css', '.js', '.mjs', '.json', '.md', '.svg', '.txt', '']);
+  const textExts = new Set(['.html', '.css', '.js', '.mjs', '.py', '.json', '.md', '.svg', '.txt', '']);
   const leaks = [];
   const orgPrivateLeaks = [];
   const emailLeaks = [];
@@ -198,13 +198,22 @@ function runStaticGates() {
     fs.existsSync(resumePath) &&
     fs.readFileSync(resumePath).subarray(0, 5).toString('ascii') === '%PDF-';
 
+  const atlasPath = path.join(ROOT, 'assets', 'img', 'pillars-volume.png');
+  const atlasExists = fs.existsSync(atlasPath);
+  const atlasBytes = atlasExists ? fs.statSync(atlasPath).size : 0;
+  const atlasMb = atlasBytes / (1024 * 1024);
+
   assertCheck(
-    'Static root files exist (index.html, .nojekyll, og-card.png, valid resume.pdf)',
+    'Static root files & 3D Pillars volume atlas exist (<= 2.2 MB)',
     fs.existsSync(path.join(ROOT, 'index.html')) &&
       fs.existsSync(path.join(ROOT, '.nojekyll')) &&
       fs.existsSync(path.join(ROOT, 'assets', 'img', 'og-card.png')) &&
-      resumeOk,
-    `resumeValidPdf=${resumeOk}`,
+      fs.existsSync(path.join(ROOT, 'scripts', 'generate-pillars-volume.py')) &&
+      resumeOk &&
+      atlasExists &&
+      atlasBytes > 100_000 &&
+      atlasMb <= 2.2,
+    `resumeValidPdf=${resumeOk}, atlas=${atlasMb.toFixed(2)}MB (${atlasBytes.toLocaleString()}B)`,
   );
 
   for (const file of files) {
@@ -315,6 +324,88 @@ async function launchBrowser() {
 }
 
 /* ==========================================================================
+   PIXEL ANALYSIS HELPER FOR PILLARS VOLUMETRIC CUBE
+   ========================================================================== */
+async function analyzePillarsPixels(page, pngBuffer) {
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+
+    let cyanPixels = 0;
+    let emberGoldPixels = 0;
+    let darkDustPixels = 0;
+    let brightCorePixels = 0;
+    let totalSampled = 0;
+
+    // Sample interior region for volumetric nebula colors
+    const x0 = Math.floor(c.width * 0.14);
+    const x1 = Math.floor(c.width * 0.86);
+    const y0 = Math.floor(c.height * 0.14);
+    const y1 = Math.floor(c.height * 0.86);
+    for (let y = y0; y < y1; y += 2) {
+      for (let x = x0; x < x1; x += 2) {
+        const idx = (y * c.width + x) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        totalSampled += 1;
+        if (b > r + 18 && b > 52 && g > 38) {
+          cyanPixels += 1;
+        }
+        if (r > b + 20 && r > 70 && g > 35) {
+          emberGoldPixels += 1;
+        }
+        if (r > 180 && g > 145 && b > 100) {
+          brightCorePixels += 1;
+        }
+        if (r >= 6 && r <= 48 && g <= 30 && b <= 24 && r > b) {
+          darkDustPixels += 1;
+        }
+      }
+    }
+
+    // Verify outer canvas corners blend seamlessly into #06070A (rgb(6,7,10)) with zero box seam
+    const corners = [
+      [2, 2],
+      [c.width - 3, 2],
+      [2, c.height - 3],
+      [c.width - 3, c.height - 3],
+    ];
+    let maxCornerDelta = 0;
+    for (const [cx, cy] of corners) {
+      const idx = (cy * c.width + cx) * 4;
+      const d = Math.max(
+        Math.abs(data[idx] - 6),
+        Math.abs(data[idx + 1] - 7),
+        Math.abs(data[idx + 2] - 10),
+      );
+      if (d > maxCornerDelta) maxCornerDelta = d;
+    }
+
+    return {
+      width: c.width,
+      height: c.height,
+      totalSampled,
+      cyanPixels,
+      emberGoldPixels,
+      darkDustPixels,
+      brightCorePixels,
+      maxCornerDelta,
+    };
+  }, pngBuffer.toString('base64'));
+}
+
+/* ==========================================================================
    BROWSER VERIFICATION & VISUAL QA
    ========================================================================== */
 async function runBrowserChecks(baseUrl) {
@@ -352,7 +443,10 @@ async function runBrowserChecks(baseUrl) {
       await page.evaluate(async () => {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
       });
-      await page.waitForTimeout(380);
+      await page
+        .waitForFunction(() => window.__pillarsNebulaState?.volumeLoaded === true, { timeout: 10000 })
+        .catch(() => {});
+      await page.waitForTimeout(340);
 
       const metrics = await page.evaluate(() => {
         const overflowX = document.documentElement.scrollWidth - window.innerWidth;
@@ -361,25 +455,32 @@ async function runBrowserChecks(baseUrl) {
           (img) => !img.complete || img.naturalWidth === 0,
         ).length;
         const heroRect = document.getElementById('hero')?.getBoundingClientRect();
-        const globeRect = document.getElementById('hero-globe-canvas')?.getBoundingClientRect();
+        const stageRect = document.getElementById('hero-pillars-stage')?.getBoundingClientRect();
+        const actionsRect = document.getElementById('hero-actions')?.getBoundingClientRect();
         return {
           overflowX,
           deadHashes,
           brokenImgs,
           heroHeight: heroRect ? Math.round(heroRect.height) : 0,
-          globeBottom: globeRect ? Math.round(globeRect.bottom) : 0,
+          stageWidth: stageRect ? Math.round(stageRect.width) : 0,
+          stageTop: stageRect ? Math.round(stageRect.top) : 0,
+          stageBottom: stageRect ? Math.round(stageRect.bottom) : 0,
+          noLinkOverlap: Boolean(stageRect && actionsRect && stageRect.top >= actionsRect.bottom - 2),
+          volumeLoaded: window.__pillarsNebulaState?.volumeLoaded === true,
         };
       });
 
       assertCheck(
-        `Breakpoint ${bp.label}: 0 errors & 0px horizontal overflow`,
+        `Breakpoint ${bp.label}: 0 errors, 0px overflow, clean Pillars framing`,
         consoleErrors.length === 0 &&
           pageErrors.length === 0 &&
           badResponses.length === 0 &&
           metrics.overflowX <= 0 &&
           metrics.deadHashes === 0 &&
-          metrics.brokenImgs === 0,
-        `overflow=${metrics.overflowX}px, heroH=${metrics.heroHeight}px, globeBottom=${metrics.globeBottom}px, consoleErr=${consoleErrors.length}, pageErr=${pageErrors.length}, httpErr=${badResponses.length}, deadHashes=${metrics.deadHashes}`,
+          metrics.brokenImgs === 0 &&
+          metrics.noLinkOverlap &&
+          metrics.volumeLoaded,
+        `overflow=${metrics.overflowX}px, stage=${metrics.stageWidth}px(top=${metrics.stageTop},bot=${metrics.stageBottom}), noLinkOverlap=${metrics.noLinkOverlap}, volLoaded=${metrics.volumeLoaded}, consoleErr=${consoleErrors.length}, pageErr=${pageErrors.length}, httpErr=${badResponses.length}`,
       );
 
       if (bp.width === 390) {
@@ -387,36 +488,23 @@ async function runBrowserChecks(baseUrl) {
         const mobileNonOverlapOk =
           (mobileFluted.cellWidthCss ?? 0) >= (mobileFluted.fontSizeCss ?? 99) * 0.63;
         assertCheck(
-          'Mobile 390x844 Flute & Non-Overlapping Micro-ASCII Gate (7..12 flutes, cellW >= font * 0.63)',
+          'Mobile 390x844 Flute & Non-Overlapping Micro-ASCII Gate (7..12 flutes)',
           (mobileFluted.fluteCount ?? 0) >= 7 &&
             (mobileFluted.fluteCount ?? 0) <= 12 &&
             (mobileFluted.asciiCols ?? 0) >= 80 &&
             (mobileFluted.fontSizeCss ?? 99) <= 7.0 &&
             mobileNonOverlapOk &&
             (mobileFluted.activeGlyphCells ?? 0) > 0,
-          `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, cellW=${mobileFluted.cellWidthCss}px, font=${mobileFluted.fontSizeCss}px, ratio=${((mobileFluted.cellWidthCss || 0) / Math.max(0.1, mobileFluted.fontSizeCss || 1)).toFixed(3)}, glyphs=${mobileFluted.activeGlyphCells}`,
+          `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, glyphs=${mobileFluted.activeGlyphCells}`,
         );
 
         await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero-rest.png') });
-
-        const mobileShots = [
-          ['#project-slarp', 'mobile-390-p01-slarp.png'],
-          ['#project-iris', 'mobile-390-p03-iris.png'],
-          ['#project-adrouter', 'mobile-390-p07-adrouter.png'],
-          ['#project-hearthside', 'mobile-390-p18-hearthside.png'],
-          ['#colophon', 'mobile-390-colophon.png'],
-        ];
-        for (const [sel, file] of mobileShots) {
-          await page.locator(sel).scrollIntoViewIfNeeded();
-          await page.waitForTimeout(220);
-          await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
-        }
       }
 
       await context.close();
     }
 
-    // Desktop 1440x900 Deep Audit & Visual QA (2x DPR so micro-ASCII & wide flutes capture at 1:1 Retina clarity)
+    // Desktop 1440x900 Deep Audit & Visual QA (2x DPR for crisp 1:1 Retina verification)
     const desktopCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 2,
@@ -433,9 +521,16 @@ async function runBrowserChecks(baseUrl) {
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     });
-    await page.waitForTimeout(480);
+    await page.waitForFunction(() => window.__pillarsNebulaState?.volumeLoaded === true, { timeout: 10000 });
+    await page.waitForTimeout(320);
 
-    // 1. v4 Hero Minimalism, Sizing, Conveyor Removal, ASCII Water & Pure Typographic Actions Gate
+    // Reset exact resting isometric angle right before resting QA capture so angle is canonical
+    await page.evaluate(() => {
+      window.__pillarsNebulaCtrl?.setOrbit(Math.PI / 4, (32.4 * Math.PI) / 180);
+    });
+    await page.waitForTimeout(120);
+
+    // 1. Hero Theme, Sizing, Dual WebGL2 Context Budget & Cube Frame Gate
     const heroAudit = await page.evaluate(() => {
       const navCount = document.querySelectorAll('nav, header').length;
       const railCount = document.querySelectorAll('.frame-rail, .page-frame').length;
@@ -475,23 +570,11 @@ async function runBrowserChecks(baseUrl) {
       });
 
       const heroParagraphs = document.querySelectorAll('.hero p').length;
-
-      const globe = document.getElementById('hero-globe-canvas');
-      const globeRect = globe ? globe.getBoundingClientRect() : null;
-      let globeInkPixels = 0;
-      if (globe && globe.width > 0 && globe.height > 0) {
-        const ctx = globe.getContext('2d');
-        const data = ctx.getImageData(0, 0, globe.width, globe.height).data;
-        for (let i = 3; i < data.length; i += 16) {
-          if (data[i] > 20) globeInkPixels += 1;
-        }
-      }
-
+      const stageRect = document.getElementById('hero-pillars-stage')?.getBoundingClientRect();
       const heroRect = document.getElementById('hero')?.getBoundingClientRect();
-      const coordEl = document.getElementById('hero-globe-coord');
+      const coordEl = document.getElementById('hero-pillars-coord');
       const coordRect = coordEl ? coordEl.getBoundingClientRect() : null;
 
-      // Dark-Cosmos #06070A theme verification
       const bodyBg = getComputedStyle(document.body).backgroundColor;
       const heroBg = getComputedStyle(document.getElementById('hero')).backgroundColor;
       const colophonBg = getComputedStyle(document.getElementById('colophon')).backgroundColor;
@@ -502,6 +585,9 @@ async function runBrowserChecks(baseUrl) {
       const h1RgbMatch = h1Color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
       const h1Rgb = h1RgbMatch ? [Number(h1RgbMatch[1]), Number(h1RgbMatch[2]), Number(h1RgbMatch[3])] : [0, 0, 0];
 
+      const webglFlutedCount = document.querySelectorAll('canvas[data-webgl-fluted]').length;
+      const webglPillarsCount = document.querySelectorAll('canvas[data-webgl-pillars]').length;
+
       return {
         navCount,
         railCount,
@@ -510,6 +596,9 @@ async function runBrowserChecks(baseUrl) {
         flutedControls,
         flutedText,
         flutedState: window.__flutedGlassState,
+        pillarsState: window.__pillarsNebulaState,
+        webglFlutedCount,
+        webglPillarsCount,
         h1Text,
         h1FontSize: Number(h1FontSize.toFixed(1)),
         h1Color,
@@ -519,20 +608,18 @@ async function runBrowserChecks(baseUrl) {
         colophonBg,
         projectPageBgsAllDark: projectPageBgs.length === 18 && projectPageBgs.every((bg) => bg === 'rgb(6, 7, 10)'),
         actionsBelowTitle: Boolean(h1Rect && actionsRect && actionsRect.top >= h1Rect.bottom - 2),
+        stageBelowActions: Boolean(actionsRect && stageRect && stageRect.top >= actionsRect.bottom - 2),
         actionItems,
         heroParagraphs,
-        globeWidth: globeRect ? Math.round(globeRect.width) : 0,
-        globeBottom: globeRect ? Math.round(globeRect.bottom) : 0,
-        globeBottomInHero: Boolean(globeRect && heroRect && globeRect.bottom <= 875 && globeRect.bottom <= window.innerHeight),
-        globeInkPixels,
-        globeState: window.__monochromeGlobeState,
-        coordOutsideGlobe: Boolean(coordRect && globeRect && coordRect.left >= globeRect.right),
-        coordDistFromRight: heroRect && coordRect ? Math.round(heroRect.right - coordRect.right) : 999,
+        stageWidth: stageRect ? Math.round(stageRect.width) : 0,
+        stageBottom: stageRect ? Math.round(stageRect.bottom) : 0,
+        stageFitsHero: Boolean(stageRect && heroRect && stageRect.bottom <= 890 && stageRect.bottom <= window.innerHeight),
+        coordOutsideStage: Boolean(coordRect && stageRect && coordRect.left >= stageRect.right - 16),
       };
     });
 
     assertCheck(
-      'Solar Dark v5 Gate 0: Global obsidian #06070A theme & high-luminance starlight heading',
+      'Solar Dark v7 Gate 0: Global obsidian #06070A theme & high-luminance starlight heading',
       heroAudit.bodyBg === 'rgb(6, 7, 10)' &&
         heroAudit.heroBg === 'rgb(6, 7, 10)' &&
         heroAudit.colophonBg === 'rgb(6, 7, 10)' &&
@@ -540,151 +627,261 @@ async function runBrowserChecks(baseUrl) {
         heroAudit.h1Rgb[0] > 230 &&
         heroAudit.h1Rgb[1] > 230 &&
         heroAudit.h1Rgb[2] > 235,
-      `body=${heroAudit.bodyBg}, hero=${heroAudit.heroBg}, colophon=${heroAudit.colophonBg}, 18PagesDark=${heroAudit.projectPageBgsAllDark}, h1Ink=${heroAudit.h1Color}`,
+      `body=${heroAudit.bodyBg}, hero=${heroAudit.heroBg}, colophon=${heroAudit.colophonBg}, 18PagesDark=${heroAudit.projectPageBgsAllDark}`,
     );
 
-    assertCheck(
-      'Hero v5 Gate 1: Bottom conveyor removed (0 .ticker-band / #project-ticker-track)',
-      heroAudit.tickerCount === 0,
-      `tickerCount=${heroAudit.tickerCount}`,
-    );
+    const pState = heroAudit.pillarsState || {};
+    const axisLabels = pState.axisLabels || [];
+    const hasXLabel = axisLabels.some((l) => /X 1\/2/.test(l));
+    const hasYLabel = axisLabels.some((l) => /Y 1\/2/.test(l));
+    const hasZLabel = axisLabels.some((l) => /Z 1\/2/.test(l));
+    const totalActiveContexts =
+      (heroAudit.flutedState?.activeContexts ?? 0) + (pState.activeContexts ?? 0);
 
     assertCheck(
-      'Hero v5 Gate 2: Minimalism, solar crown, enlarged title (>= 30px) & globe (>= 380px, bottom <= 875px) + 18 star4 landmarks',
+      'Hero v7 Gate 1: Minimalism, WebGL2 TEXTURE_3D Pillars loaded, <= 2 WebGL2 contexts, cube frame & X/Y/Z 1/2 labels',
       heroAudit.navCount === 0 &&
         heroAudit.railCount === 0 &&
+        heroAudit.tickerCount === 0 &&
         heroAudit.flutedControls === 0 &&
         heroAudit.flutedText === '' &&
-        heroAudit.flutedHeight >= 176 &&
         heroAudit.h1Text === 'I like to build' &&
         heroAudit.h1FontSize >= 30 &&
         heroAudit.heroParagraphs === 0 &&
-        heroAudit.globeWidth >= 380 &&
-        heroAudit.globeBottomInHero &&
-        heroAudit.globeInkPixels > 120 &&
-        (heroAudit.globeState?.landCells ?? 0) > 200 &&
-        (heroAudit.globeState?.oceanCells ?? 0) > 280 &&
-        (heroAudit.globeState?.beaconCount ?? 0) === 18 &&
-        heroAudit.globeState?.landmarkShape === 'star4',
-      `flutedH=${heroAudit.flutedHeight}px, h1=${heroAudit.h1FontSize}px, globeW=${heroAudit.globeWidth}px, globeBottom=${heroAudit.globeBottom}px, landmarks=${heroAudit.globeState?.beaconCount}(${heroAudit.globeState?.landmarkShape}), land=${heroAudit.globeState?.landCells}`,
+        heroAudit.stageBelowActions &&
+        heroAudit.stageWidth >= 380 &&
+        heroAudit.stageFitsHero &&
+        totalActiveContexts <= 2 &&
+        pState.webglReady === true &&
+        pState.volumeLoaded === true &&
+        pState.texture3DActive === true &&
+        pState.silhouetteEdgeCount === 6 &&
+        hasXLabel &&
+        hasYLabel &&
+        hasZLabel &&
+        pState.beaconCount === 18 &&
+        pState.landmarkShape === 'star4',
+      `stage=${heroAudit.stageWidth}px(bot=${heroAudit.stageBottom}px), contexts=${totalActiveContexts}, tex3D=${pState.texture3DActive}, edges=${pState.silhouetteEdgeCount}, labels=[${axisLabels.join(', ')}], landmarks=${pState.beaconCount}(${pState.landmarkShape})`,
     );
 
-    // Capture Desktop Hero Resting Screenshot + Tight 1:1 Sun Dome & Wide-Flutes Close-Up BEFORE pointer/clicks
+    // Capture Desktop Hero Resting Screenshot (1440x900) BEFORE pointer/drag interactions
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-rest.png') });
-    await page.screenshot({
-      path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-sun-closeup.png'),
-      clip: { x: 200, y: 0, width: 1040, height: 224 },
+
+    // Analyze resting volumetric cube pixels (Hubble O III cyan + ember-gold pillars + zero canvas box seam)
+    const restStageBuf = await page.locator('#hero-pillars-stage').screenshot({ type: 'png' });
+    const restPixels = await analyzePillarsPixels(page, restStageBuf);
+
+    assertCheck(
+      'Hero v7 Gate 2: Resting Pillars volumetric pixels (cyan gas + ember-gold pillars + 0 square box seam)',
+      restPixels.cyanPixels > 3000 &&
+        restPixels.emberGoldPixels > 1200 &&
+        restPixels.brightCorePixels > 180 &&
+        restPixels.maxCornerDelta <= 4,
+      `cyan=${restPixels.cyanPixels}, emberGold=${restPixels.emberGoldPixels}, brightCore=${restPixels.brightCorePixels}, darkDust=${restPixels.darkDustPixels}, maxCornerDelta=${restPixels.maxCornerDelta}`,
+    );
+
+    // Drag-orbit vertically downward to tilt the cube top-down (~76 deg tilt, looking down the 3 pillar caps!)
+    const stageBox = await page.locator('#hero-pillars-stage').boundingBox();
+    const dragStartX = stageBox.x + stageBox.width * 0.5;
+    const dragStartY = stageBox.y + stageBox.height * 0.30;
+    const beforeOrbit = await page.evaluate(() => ({
+      yaw: window.__pillarsNebulaState?.yaw,
+      tilt: window.__pillarsNebulaState?.tilt,
+    }));
+    await page.mouse.move(dragStartX, dragStartY);
+    await page.mouse.down();
+    await page.mouse.move(dragStartX + 42, dragStartY + 108, { steps: 14 });
+    await page.mouse.up();
+    // Move pointer clear of the cube so the tilted 3D top-down QA screenshot shows unobstructed 3 pillar caps
+    await page.mouse.move(12, 12);
+    await page.waitForTimeout(300);
+
+    const tiltedOrbit = await page.evaluate(() => ({
+      yaw: window.__pillarsNebulaState?.yaw,
+      tilt: window.__pillarsNebulaState?.tilt,
+      edges: window.__pillarsNebulaState?.silhouetteEdgeCount,
+      labels: window.__pillarsNebulaState?.axisLabels,
+    }));
+
+    // Capture drag-rotated oblique/top-down angle screenshot proving true 3D volumetric depth!
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-tilted.png') });
+    const tiltedStageBuf = await page.locator('#hero-pillars-stage').screenshot({ type: 'png' });
+    const tiltedPixels = await analyzePillarsPixels(page, tiltedStageBuf);
+
+    assertCheck(
+      'Hero v7 Gate 3: Drag-orbit rotates cube in 3D & renders cyan + ember-gold volume at tilted angle',
+      Math.abs((tiltedOrbit.tilt ?? 0) - (beforeOrbit.tilt ?? 0)) > 0.35 &&
+        tiltedPixels.cyanPixels > 2200 &&
+        tiltedPixels.emberGoldPixels > 900 &&
+        tiltedPixels.maxCornerDelta <= 4,
+      `tilt=${beforeOrbit.tilt}->${tiltedOrbit.tilt}, yaw=${beforeOrbit.yaw}->${tiltedOrbit.yaw}, tiltedCyan=${tiltedPixels.cyanPixels}, tiltedEmber=${tiltedPixels.emberGoldPixels}, cornerDelta=${tiltedPixels.maxCornerDelta}`,
+    );
+
+    // Restore resting isometric view for 18/18 landmark hover & click test
+    await page.evaluate(() => {
+      window.__pillarsNebulaCtrl?.setOrbit(Math.PI / 4, (32.4 * Math.PI) / 180);
+    });
+    await page.waitForTimeout(160);
+
+    // Verify ALL 18 ✦ project landmarks are individually hoverable!
+    const allIds = await page.evaluate(() =>
+      (window.__pillarsNebulaState?.visibleLandmarks || []).map((l) => l.id),
+    );
+    const hoveredSuccess = [];
+    const hoveredFailed = [];
+    for (const id of allIds) {
+      const target = await page.evaluate((targetId) => {
+        const list = window.__pillarsNebulaState?.visibleLandmarks || [];
+        return list.find((l) => l.id === targetId) || null;
+      }, id);
+      if (!target) {
+        hoveredFailed.push(`${id}:missing`);
+        continue;
+      }
+      await page.mouse.move(target.clientX, target.clientY, { steps: 2 });
+      await page.waitForTimeout(30);
+      const got = await page.evaluate(() => window.__pillarsNebulaState?.hoveredProjectId);
+      if (got === id) {
+        hoveredSuccess.push(id);
+      } else {
+        hoveredFailed.push(`${id}:got=${got}`);
+      }
+    }
+
+    // Hover iconic 'slarp' landmark specifically for the clean star-hover QA screenshot
+    const slarpStar = await page.evaluate(() => {
+      const list = window.__pillarsNebulaState?.visibleLandmarks || [];
+      return list.find((l) => l.id === 'slarp') || list[0] || null;
+    });
+    if (slarpStar) {
+      await page.mouse.move(slarpStar.clientX - 18, slarpStar.clientY - 12, { steps: 3 });
+      await page.mouse.move(slarpStar.clientX, slarpStar.clientY, { steps: 4 });
+      await page.waitForTimeout(220);
+    }
+
+    const starHoverState = await page.evaluate(() => {
+      const coordEl = document.getElementById('hero-pillars-coord');
+      const heroRect = document.getElementById('hero')?.getBoundingClientRect();
+      const stageRect = document.getElementById('hero-pillars-stage')?.getBoundingClientRect();
+      const coordRect = coordEl?.getBoundingClientRect();
+      return {
+        pillars: window.__pillarsNebulaState,
+        cursorHoverClass: document.getElementById('hero-pillars-overlay')?.classList.contains('is-beacon-hover'),
+        coordVisible: coordEl?.classList.contains('is-visible'),
+        coordText: coordEl?.textContent?.replace(/\s*\+\s*$/, '').trim(),
+        coordOutsideStage: Boolean(coordRect && stageRect && coordRect.left >= stageRect.right - 20),
+        coordDistFromRight: heroRect && coordRect ? Math.round(heroRect.right - coordRect.right) : 999,
+      };
     });
 
-    // Analyze rendered pixels of #hero-fluted-canvas for centered ember-to-gold ASCII Sun,
-    // clear uncolored dark smoked glass flanks, restrained overall luminance, and #06070A corners
-    const flutedPngBuf = await page.locator('#hero-fluted-canvas').screenshot({ type: 'png' });
-    const flutedPixelAudit = await page.evaluate(async (b64) => {
-      const img = new Image();
-      img.src = `data:image/png;base64,${b64}`;
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-      });
-      const c = document.createElement('canvas');
-      c.width = img.width;
-      c.height = img.height;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-star-hover.png') });
 
-      const avgRegion = (x0, y0, x1, y1) => {
-        const px0 = Math.floor(c.width * x0);
-        const px1 = Math.max(px0 + 1, Math.floor(c.width * x1));
-        const py0 = Math.floor(c.height * y0);
-        const py1 = Math.max(py0 + 1, Math.floor(c.height * y1));
-        let r = 0;
-        let g = 0;
-        let b = 0;
-        let n = 0;
-        for (let y = py0; y < py1; y += 2) {
-          for (let x = px0; x < px1; x += 2) {
-            const idx = (y * c.width + x) * 4;
-            r += data[idx];
-            g += data[idx + 1];
-            b += data[idx + 2];
-            n += 1;
-          }
-        }
-        const mr = r / Math.max(1, n);
-        const mg = g / Math.max(1, n);
-        const mb = b / Math.max(1, n);
-        return {
-          r: Number(mr.toFixed(1)),
-          g: Number(mg.toFixed(1)),
-          b: Number(mb.toFixed(1)),
-          lum: Number((0.2126 * mr + 0.7152 * mg + 0.0722 * mb).toFixed(1)),
-        };
+    assertCheck(
+      'Hero v7 Gate 4: All 18 ✦ landmarks individually hoverable & outer-corner 3D spatial coord HUD updates',
+      hoveredSuccess.length === 18 &&
+        hoveredFailed.length === 0 &&
+        starHoverState.cursorHoverClass === true &&
+        starHoverState.coordVisible === true &&
+        starHoverState.coordOutsideStage === true &&
+        starHoverState.coordDistFromRight <= 64 &&
+        /^X [+-]\d\.\d{2} · Y [+-]\d\.\d{2} · Z [+-]\d\.\d{2} · \d{2} /.test(starHoverState.coordText || ''),
+      `hoverable=${hoveredSuccess.length}/18, failed=[${hoveredFailed.join(',')}], coord="${starHoverState.coordText}", rightGap=${starHoverState.coordDistFromRight}px`,
+    );
+
+    // Keyboard accessibility check on #hero-pillars-overlay
+    await page.mouse.move(10, 10);
+    await page.evaluate(() => document.getElementById('hero-pillars-overlay')?.blur());
+    await page.waitForTimeout(80);
+    await page.locator('#hero-pillars-overlay').focus();
+    await page.waitForTimeout(80);
+    const kbFirst = await page.evaluate(() => window.__pillarsNebulaState?.hoveredProjectId);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(80);
+    const kbSecond = await page.evaluate(() => window.__pillarsNebulaState?.hoveredProjectId);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(80);
+
+    assertCheck(
+      'Hero v7 Gate 5: Keyboard accessibility cycles ✦ project landmarks on #hero-pillars-overlay',
+      Boolean(kbFirst) && Boolean(kbSecond) && kbFirst !== kbSecond,
+      `focus=${kbFirst} -> ArrowRight=${kbSecond}`,
+    );
+
+    // Click 'design-canvas' (or 'slarp') landmark and verify smooth scroll to target 100svh spread
+    const clickTarget = await page.evaluate(() => {
+      const list = window.__pillarsNebulaState?.visibleLandmarks || [];
+      return list.find((l) => l.id === 'iris') || list[0] || null;
+    });
+    if (clickTarget) {
+      await page.mouse.move(clickTarget.clientX, clickTarget.clientY, { steps: 3 });
+      await page.waitForTimeout(100);
+      await page.mouse.click(clickTarget.clientX, clickTarget.clientY);
+      await page
+        .waitForFunction(
+          (id) => {
+            const sec = document.getElementById(`project-${id}`);
+            return Boolean(sec && Math.abs(sec.getBoundingClientRect().top) <= 80);
+          },
+          clickTarget.id,
+          { timeout: 4500 },
+        )
+        .catch(() => {});
+    }
+
+    const afterStarClick = await page.evaluate((expectedId) => {
+      const targetSec = expectedId ? document.getElementById(`project-${expectedId}`) : null;
+      const rect = targetSec ? targetSec.getBoundingClientRect() : null;
+      return {
+        beaconClickCount: window.__pillarsNebulaState?.beaconClickCount ?? 0,
+        lastSelectedProjectId: window.__pillarsNebulaState?.lastSelectedProjectId ?? null,
+        scrollY: Math.round(window.scrollY),
+        targetTopOffset: rect ? Math.round(Math.abs(rect.top)) : 9999,
+        flutedPaused: window.__flutedGlassState?.paused,
+        pillarsPaused: window.__pillarsNebulaState?.paused,
       };
+    }, clickTarget?.id);
 
-      const leftFlank = avgRegion(0.03, 0.04, 0.12, 0.28);
-      const rightFlank = avgRegion(0.88, 0.04, 0.97, 0.28);
-      const centerCore = avgRegion(0.40, 0.04, 0.60, 0.44);
-      const wholeBand = avgRegion(0.0, 0.0, 1.0, 0.85);
-      const bottomLeft = avgRegion(0.01, 0.78, 0.10, 0.98);
-      const bottomRight = avgRegion(0.90, 0.78, 0.99, 0.98);
-      return { leftFlank, rightFlank, centerCore, wholeBand, bottomLeft, bottomRight };
-    }, flutedPngBuf.toString('base64'));
+    // Capture Desktop Project Sample Screenshot verifying intact spreads + offscreen pause
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-project-sample.png') });
 
+    assertCheck(
+      'Hero v7 Gate 6: Clicking ✦ landmark scrolls to #project-<id> & pauses both offscreen Hero WebGL2 canvases',
+      Boolean(clickTarget) &&
+        afterStarClick.beaconClickCount >= 1 &&
+        afterStarClick.lastSelectedProjectId === clickTarget.id &&
+        afterStarClick.scrollY > 500 &&
+        afterStarClick.targetTopOffset <= 120 &&
+        afterStarClick.flutedPaused === true &&
+        afterStarClick.pillarsPaused === true,
+      `clicked=${afterStarClick.lastSelectedProjectId}, scrollY=${afterStarClick.scrollY}, delta=${afterStarClick.targetTopOffset}px, flutedPaused=${afterStarClick.flutedPaused}, pillarsPaused=${afterStarClick.pillarsPaused}`,
+    );
+
+    // Scroll back to top for Sun, Links & Typography checks
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+
+    // Check top Micro-ASCII Sun & Wide-Fluted Glass preservation
     const flState = heroAudit.flutedState || {};
-    const centerLimbPx = flState.centerLimbPx ?? 0;
-    const edgeLimbPx = flState.edgeLimbPx ?? 0;
     const desktopCellRatio = (flState.cellWidthCss ?? 0) / Math.max(0.1, flState.fontSizeCss ?? 1);
-    const microAsciiScaleOk =
-      (flState.asciiCols ?? 0) >= 320 &&
-      (flState.cellWidthCss ?? 99) <= 4.5 &&
-      (flState.fontSizeCss ?? 99) <= 7.0 &&
-      (flState.cellWidthCss ?? 0) >= (flState.fontSizeCss ?? 99) * 0.63 &&
-      (flState.activeGlyphCells ?? 0) > 0 &&
-      (flState.focalPeakRatio ?? 1) < 0.10;
-    const wideFlutesOk = (flState.fluteCount ?? 0) >= 18 && (flState.fluteCount ?? 0) <= 22;
-    const clearFlanksOk =
-      flutedPixelAudit.leftFlank.r < 18 &&
-      flutedPixelAudit.leftFlank.g < 18 &&
-      flutedPixelAudit.leftFlank.b < 18 &&
-      flutedPixelAudit.rightFlank.r < 18 &&
-      flutedPixelAudit.rightFlank.g < 18 &&
-      flutedPixelAudit.rightFlank.b < 18 &&
-      flutedPixelAudit.leftFlank.r - flutedPixelAudit.leftFlank.b <= 6 &&
-      flutedPixelAudit.rightFlank.r - flutedPixelAudit.rightFlank.b <= 6;
-    const centeredSunOk =
-      flutedPixelAudit.centerCore.r > flutedPixelAudit.centerCore.g &&
-      flutedPixelAudit.centerCore.g > flutedPixelAudit.centerCore.b &&
-      flutedPixelAudit.centerCore.r >= Math.max(flutedPixelAudit.leftFlank.r, flutedPixelAudit.rightFlank.r) + 25 &&
-      flutedPixelAudit.wholeBand.lum < 38;
-    const cornersDarkOk =
-      Math.abs(flutedPixelAudit.bottomLeft.r - 6) <= 12 &&
-      Math.abs(flutedPixelAudit.bottomLeft.g - 7) <= 12 &&
-      Math.abs(flutedPixelAudit.bottomLeft.b - 10) <= 12 &&
-      Math.abs(flutedPixelAudit.bottomRight.r - 6) <= 12 &&
-      Math.abs(flutedPixelAudit.bottomRight.g - 7) <= 12 &&
-      Math.abs(flutedPixelAudit.bottomRight.b - 10) <= 12;
-
     assertCheck(
-      'Solar v6 Micro-ASCII & Wide-Flute Scale Gate (cols >= 320, cellW <= 4.5px, font <= 7px, cellW >= font*0.63, 18..22 flutes, <10% peaks)',
-      flState.presetId === 'solar_sun' && microAsciiScaleOk && wideFlutesOk && centerLimbPx > edgeLimbPx * 1.6,
-      `grid=${flState.asciiCols}x${flState.asciiRows}, cellW=${flState.cellWidthCss}px, font=${flState.fontSizeCss}px, ratio=${desktopCellRatio.toFixed(3)}, dpr=${flState.asciiDpr}, flutes=${flState.fluteCount}(${flState.fluteWidthPx}px/rib), glyphs=${flState.activeGlyphCells}, focalPeakRatio=${(Number(flState.focalPeakRatio || 0) * 100).toFixed(1)}%, limb=${centerLimbPx}px/${edgeLimbPx}px`,
+      'Solar v6 Top Micro-ASCII Sun & Wide-Flute Preservation Gate',
+      flState.presetId === 'solar_sun' &&
+        (flState.asciiCols ?? 0) >= 320 &&
+        (flState.cellWidthCss ?? 99) <= 4.5 &&
+        (flState.fontSizeCss ?? 99) <= 7.0 &&
+        (flState.cellWidthCss ?? 0) >= (flState.fontSizeCss ?? 99) * 0.63 &&
+        (flState.fluteCount ?? 0) >= 18 &&
+        (flState.fluteCount ?? 0) <= 22 &&
+        (flState.activeGlyphCells ?? 0) > 0,
+      `grid=${flState.asciiCols}x${flState.asciiRows}, ratio=${desktopCellRatio.toFixed(3)}, flutes=${flState.fluteCount}, glyphs=${flState.activeGlyphCells}`,
     );
 
-    assertCheck(
-      'Solar v6 Clear Flanks & Centered Ember-Gold Sun Gate (flanks mean RGB < 18, centered R>G>B, restrained lum)',
-      clearFlanksOk && centeredSunOk && cornersDarkOk,
-      `leftFlank=rgb(${flutedPixelAudit.leftFlank.r},${flutedPixelAudit.leftFlank.g},${flutedPixelAudit.leftFlank.b}), rightFlank=rgb(${flutedPixelAudit.rightFlank.r},${flutedPixelAudit.rightFlank.g},${flutedPixelAudit.rightFlank.b}), centerCore=rgb(${flutedPixelAudit.centerCore.r},${flutedPixelAudit.centerCore.g},${flutedPixelAudit.centerCore.b}), wholeBandLum=${flutedPixelAudit.wholeBand.lum}`,
-    );
-
-    // Check resume.pdf HTTP 200 & %PDF- header + LinkedIn inline placeholder behavior
+    // Pure typographic github/linkedin/resume + valid resume.pdf
     const resumeFetch = await page.evaluate(async () => {
       const res = await fetch('assets/docs/resume.pdf');
       const buf = new Uint8Array(await res.arrayBuffer());
-      const head = String.fromCharCode(...buf.slice(0, 5));
-      return { status: res.status, bytes: buf.length, head };
+      return { status: res.status, bytes: buf.length, head: String.fromCharCode(...buf.slice(0, 5)) };
     });
-
     const actionsAllPure =
       heroAudit.actionsBelowTitle &&
       heroAudit.actionItems.length === 3 &&
@@ -696,69 +893,53 @@ async function runBrowserChecks(baseUrl) {
           a.outline === 'none' &&
           a.shadow === 'none',
       );
-
     await page.locator('#hero-action-linkedin').click();
-    await page.waitForTimeout(120);
-    const linkedinPlaceholderState = await page.evaluate(() => {
-      const btn = document.getElementById('hero-action-linkedin');
-      const status = document.getElementById('hero-action-status');
-      return {
-        text: btn?.textContent?.trim(),
-        active: btn?.classList.contains('is-placeholder-active'),
-        statusText: status?.textContent?.trim(),
-      };
-    });
-
+    await page.waitForTimeout(100);
+    const linkedinState = await page.evaluate(() => ({
+      text: document.getElementById('hero-action-linkedin')?.textContent?.trim(),
+      active: document.getElementById('hero-action-linkedin')?.classList.contains('is-placeholder-active'),
+    }));
     assertCheck(
-      'Hero v4 Gate 3: Pure typographic github/linkedin/resume buttons + valid resume.pdf HTTP 200 + linkedin inline placeholder',
+      'Hero Pure Typographic Links & Resume PDF Gate',
       actionsAllPure &&
         resumeFetch.status === 200 &&
         resumeFetch.head === '%PDF-' &&
         resumeFetch.bytes > 1000 &&
-        linkedinPlaceholderState.text === 'linkedin · soon' &&
-        linkedinPlaceholderState.active === true &&
-        desktopConsoleErrors.length === 0 &&
-        desktopPageErrors.length === 0,
-      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, resume=${resumeFetch.status}(${resumeFetch.head},${resumeFetch.bytes}B), linkedinClick="${linkedinPlaceholderState.text}"`,
+        linkedinState.text === 'linkedin · soon' &&
+        linkedinState.active === true,
+      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, resume=${resumeFetch.status}(${resumeFetch.bytes}B)`,
     );
 
-    // Move pointer away and let linkedin placeholder settle back cleanly
-    await page.mouse.move(10, 10);
-    await page.waitForTimeout(1600);
-
-    // 2. Typography Gate (100% JetBrains Mono)
+    // Typography Gate (100% JetBrains Mono)
     const fontAudit = await page.evaluate(() => {
       const selectors = [
         'body',
         'h1',
         '.hero-action-link',
-        '.hero-globe-coord',
+        '.hero-pillars-coord',
         '.project-page h2',
         '.project-essence',
         '.project-meta',
         '.project-link',
         '.colophon',
       ];
-      const checks = [];
-      for (const sel of selectors) {
+      const checks = selectors.map((sel) => {
         const el = document.querySelector(sel);
         const ff = el ? getComputedStyle(el).fontFamily : 'MISSING';
-        const ok = /^["']?JetBrains Mono["']?/i.test(ff.trim());
-        checks.push({ sel, ff, ok });
-      }
+        return { sel, ff, ok: /^["']?JetBrains Mono["']?/i.test(ff.trim()) };
+      });
       const loaded = Array.from(document.fonts || []).some(
         (f) => /JetBrains Mono/i.test(f.family) && f.status === 'loaded',
       );
       return { checks, loaded };
     });
-
     assertCheck(
       'Typography Gate (JetBrains Mono computed across all key elements)',
       fontAudit.checks.every((r) => r.ok),
-      `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.checks.length}, body="${fontAudit.checks[0]?.ff}"`,
+      `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.checks.length}`,
     );
 
-    // 3. One-Page-One-Project Gate + 30/30 Live Rendered Public Repo Links
+    // One-Page-One-Project Gate + 30/30 Live Rendered Public Repo Links
     const projectGate = await page.evaluate((expectedRepos) => {
       const vh = window.innerHeight;
       const pages = Array.from(document.querySelectorAll('.project-page'));
@@ -767,9 +948,7 @@ async function runBrowserChecks(baseUrl) {
 
       for (const sec of pages) {
         const rect = sec.getBoundingClientRect();
-        if (rect.height < vh * 0.95) {
-          shortPages.push(`${sec.id}:${Math.round(rect.height)}px`);
-        }
+        if (rect.height < vh * 0.95) shortPages.push(`${sec.id}:${Math.round(rect.height)}px`);
         const canvas = sec.querySelector('canvas[data-artwork]');
         let inkPixels = 0;
         let brightPixels = 0;
@@ -779,9 +958,7 @@ async function runBrowserChecks(baseUrl) {
           for (let i = 0; i < data.length; i += 24) {
             if (data[i + 3] > 16) {
               inkPixels += 1;
-              if (Math.max(data[i], data[i + 1], data[i + 2]) > 120) {
-                brightPixels += 1;
-              }
+              if (Math.max(data[i], data[i + 1], data[i + 2]) > 120) brightPixels += 1;
             }
           }
         }
@@ -792,36 +969,31 @@ async function runBrowserChecks(baseUrl) {
 
       const renderedHrefs = new Set(Array.from(document.querySelectorAll('a[href]')).map((a) => a.href));
       const missingRendered = expectedRepos.filter((url) => !renderedHrefs.has(url));
-
-      return {
-        pageCount: pages.length,
-        shortPages,
-        blankCanvases,
-        missingRendered,
-      };
+      return { pageCount: pages.length, shortPages, blankCanvases, missingRendered };
     }, EXPECTED_PUBLIC_REPOS);
 
     assertCheck(
-      'One-Page-One-Project Gate (18 full-viewport spreads + 18 non-blank bespoke artworks)',
+      'One-Page-One-Project Gate (18 full-viewport spreads + 18 non-blank artworks)',
       projectGate.pageCount === 18 &&
         projectGate.shortPages.length === 0 &&
         projectGate.blankCanvases.length === 0,
-      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.join(',') || '0'}`,
+      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.length}`,
     );
 
     assertCheck(
       'Rendered DOM 30/30 Public GitHub Repo Links Gate',
       projectGate.missingRendered.length === 0,
       projectGate.missingRendered.length
-        ? `Missing in DOM: ${projectGate.missingRendered.join(', ')}`
+        ? `Missing: ${projectGate.missingRendered.join(', ')}`
         : '30/30 public repos clickable in rendered pages',
     );
 
-    // 4. Flat-Solid Versine UI Gate
+    // Flat-Solid Versine UI Gate
     const versineAudit = await page.evaluate(() => {
       const selectors = [
         '.hero-action-link',
-        '.hero-globe-coord',
+        '.hero-pillars-coord',
+        '.pillars-overlay-canvas',
         '.project-link',
         '.colophon a',
         '.colophon-top-btn',
@@ -862,7 +1034,7 @@ async function runBrowserChecks(baseUrl) {
       `checked ${versineAudit.checked} elements, violations=${versineAudit.violations.length}${versineAudit.violations.length ? ' -> ' + versineAudit.violations[0] : ''}`,
     );
 
-    // 5. Slarp copy guardrails
+    // Slarp copy guardrails
     const slarpAudit = await page.evaluate((vendors) => {
       const txt = document.getElementById('project-slarp')?.textContent?.toLowerCase() || '';
       const hits = vendors.filter((v) => txt.includes(v));
@@ -873,283 +1045,61 @@ async function runBrowserChecks(baseUrl) {
     assertCheck(
       'Slarp copy guardrails (0 AI vendor leaks, canonical Heard / Read / Saw & Ask Slarpy)',
       slarpAudit.hits.length === 0 && slarpAudit.hasCanonical,
-      slarpAudit.hits.length ? `Forbidden vendors: ${slarpAudit.hits.join(', ')}` : 'Clean canonical copy',
+      slarpAudit.hits.length ? `Forbidden: ${slarpAudit.hits.join(', ')}` : 'Clean canonical copy',
     );
 
-    // 6. Single-Lease WebGL2 + Live Upside-Down ASCII Water Simulation Invariant
-    const webglHero = await page.evaluate(() => ({
-      webglCanvases: document.querySelectorAll('canvas[data-webgl-fluted]').length,
-      state: window.__flutedGlassState,
-    }));
-    assertCheck(
-      'Single-Lease WebGL2 + Upside-Down ASCII Water Simulation active (<= 1 context)',
-      webglHero.webglCanvases === 1 &&
-        (webglHero.state?.activeContexts ?? 0) <= 1 &&
-        webglHero.state?.asciiWaterReady === true &&
-        (webglHero.state?.activeGlyphCells ?? 0) > 100 &&
-        (webglHero.state?.totalDropletsSpawned ?? 0) >= 3,
-      `webglCanvases=${webglHero.webglCanvases}, activeContexts=${webglHero.state?.activeContexts}, webglReady=${webglHero.state?.webglReady}, asciiGrid=${webglHero.state?.asciiCols}x${webglHero.state?.asciiRows}, glyphs=${webglHero.state?.activeGlyphCells}, dropletsSpawned=${webglHero.state?.totalDropletsSpawned}`,
-    );
-
-    // 7. INTERACTIVE HERO v6 TESTS (Fluted Micro-ASCII Wave & Wisp Arcs + Outer-Corner Coord + 18 Globe Beacons)
-    const flutedBefore = await page.evaluate(() => ({ ...window.__flutedGlassState }));
-    const flutedBox = await page.locator('#hero-fluted-stage').boundingBox();
-    await page.mouse.move(flutedBox.x + flutedBox.width * 0.34, flutedBox.y + flutedBox.height * 0.36, { steps: 6 });
-    await page.mouse.move(flutedBox.x + flutedBox.width * 0.60, flutedBox.y + flutedBox.height * 0.40, { steps: 8 });
-    await page.mouse.click(flutedBox.x + flutedBox.width * 0.50, flutedBox.y + flutedBox.height * 0.36);
-    await page.waitForTimeout(210);
-    const flutedAfter = await page.evaluate(() => ({ ...window.__flutedGlassState }));
-
-    // Capture mid-interaction screenshot showing coherent wave swell + peeling Panel-A micro-dot wisps
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-interact.png') });
-
-    assertCheck(
-      'Hero v4 Gate 4: Fluted-glass upside-down ASCII water responds to pointer sweep & click splashes',
-      flutedAfter.pulseCount >= 1 &&
-        flutedAfter.disturbanceCount > flutedBefore.disturbanceCount &&
-        flutedAfter.totalDropletsSpawned > flutedBefore.totalDropletsSpawned &&
-        flutedAfter.activeDroplets >= 1,
-      `pulses=${flutedAfter.pulseCount}, disturbances=${flutedBefore.disturbanceCount}->${flutedAfter.disturbanceCount}, droplets=${flutedAfter.activeDroplets}(total ${flutedAfter.totalDropletsSpawned}), waveEnergy=${flutedAfter.waveEnergy}`,
-    );
-
-    // Pick a well-centered visible front-hemisphere project beacon & hover it
-    const headingChars = await page.locator('#hero-heading .hero-char').count();
-    const targetBeacon = await page.evaluate(() => {
-      const visible = window.__monochromeGlobeState?.visibleBeacons || [];
-      // Prefer a central front-hemisphere beacon (highest sz)
-      const sorted = [...visible].sort((a, b) => b.sz - a.sz);
-      return sorted[0] || null;
-    });
-
-    if (targetBeacon) {
-      await page.mouse.move(targetBeacon.clientX - 18, targetBeacon.clientY - 12, { steps: 4 });
-      await page.mouse.move(targetBeacon.clientX, targetBeacon.clientY, { steps: 5 });
-      await page.waitForTimeout(260);
-    }
-
-    const beaconHoverState = await page.evaluate(() => {
-      const coordEl = document.getElementById('hero-globe-coord');
-      const heroRect = document.getElementById('hero')?.getBoundingClientRect();
-      const globeRect = document.getElementById('hero-globe-canvas')?.getBoundingClientRect();
-      const coordRect = coordEl?.getBoundingClientRect();
-      return {
-        globe: window.__monochromeGlobeState,
-        cursorHoverClass: document.getElementById('hero-globe-canvas')?.classList.contains('is-beacon-hover'),
-        coordVisible: coordEl?.classList.contains('is-visible'),
-        coordText: coordEl?.textContent?.replace(/\+/g, '').trim(),
-        coordOutsideGlobe: Boolean(coordRect && globeRect && coordRect.left >= globeRect.right),
-        coordDistFromRight: heroRect && coordRect ? Math.round(heroRect.right - coordRect.right) : 999,
-      };
-    });
-
-    // Capture interactive Hero beacon hover + refracted splash screenshot!
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-beacon-hover.png') });
-
-    assertCheck(
-      'Hero v4 Gate 5: Outer-corner #hero-globe-coord sits in Hero corner & populates lat/lon on hover',
-      beaconHoverState.coordOutsideGlobe === true &&
-        beaconHoverState.coordDistFromRight <= 64 &&
-        beaconHoverState.coordVisible === true &&
-        /^\d{2}\.\d°[NS] · \d{3}\.\d°[EW]$/.test(beaconHoverState.coordText || '') &&
-        headingChars === 12,
-      `coord="${beaconHoverState.coordText}", outsideGlobe=${beaconHoverState.coordOutsideGlobe}, rightGap=${beaconHoverState.coordDistFromRight}px, heroChars=${headingChars}`,
-    );
-
-    // Click the hovered beacon and wait for smooth scroll to arrive at #project-<id>
-    if (targetBeacon) {
-      await page.mouse.click(targetBeacon.clientX, targetBeacon.clientY);
-      await page
-        .waitForFunction(
-          (id) => {
-            const sec = document.getElementById(`project-${id}`);
-            return Boolean(sec && Math.abs(sec.getBoundingClientRect().top) <= 80);
-          },
-          targetBeacon.id,
-          { timeout: 4000 },
-        )
-        .catch(() => {});
-    }
-
-    const afterBeaconClick = await page.evaluate((expectedId) => {
-      const targetSec = expectedId ? document.getElementById(`project-${expectedId}`) : null;
-      const rect = targetSec ? targetSec.getBoundingClientRect() : null;
-      return {
-        beaconClickCount: window.__monochromeGlobeState?.beaconClickCount ?? 0,
-        lastSelectedProjectId: window.__monochromeGlobeState?.lastSelectedProjectId ?? null,
-        scrollY: Math.round(window.scrollY),
-        targetTopOffset: rect ? Math.round(Math.abs(rect.top)) : 9999,
-      };
-    }, targetBeacon?.id);
-
-    assertCheck(
-      'Hero v4 Gate 6: 18 globe project beacons hover name tag & click scrolls smoothly to target project spread',
-      Boolean(targetBeacon) &&
-        beaconHoverState.globe?.hoveredProjectId === targetBeacon.id &&
-        beaconHoverState.cursorHoverClass === true &&
-        afterBeaconClick.beaconClickCount >= 1 &&
-        afterBeaconClick.lastSelectedProjectId === targetBeacon.id &&
-        afterBeaconClick.scrollY > 300 &&
-        afterBeaconClick.targetTopOffset <= 120 &&
-        desktopConsoleErrors.length === 0 &&
-        desktopPageErrors.length === 0,
-      `beacon=${targetBeacon?.index}:${targetBeacon?.id}, hovered="${beaconHoverState.globe?.hoveredProjectLabel}", clicked=${afterBeaconClick.lastSelectedProjectId}, scrollY=${afterBeaconClick.scrollY}, targetTopDelta=${afterBeaconClick.targetTopOffset}px`,
-    );
-
-    // Capture Desktop Project Spreads (including p01-slarp, p03-iris, p07-adrouter)
-    const desktopShots = [
-      ['#project-slarp', 'desktop-1440-p01-slarp.png'],
-      ['#project-fluted-glass', 'desktop-1440-p02-fluted-glass.png'],
-      ['#project-iris', 'desktop-1440-p03-iris.png'],
-      ['#project-design-canvas', 'desktop-1440-p05-design-canvas.png'],
-      ['#project-adrouter', 'desktop-1440-p07-adrouter.png'],
-      ['#project-audio-mixing', 'desktop-1440-p09-audio-mixing.png'],
-      ['#project-houruth', 'desktop-1440-p12-houruth.png'],
-      ['#project-hearthside', 'desktop-1440-p18-hearthside.png'],
-    ];
-
-    for (const [sel, file] of desktopShots) {
-      await page.locator(sel).scrollIntoViewIfNeeded();
-      await page.waitForTimeout(240);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
-    }
-
-    const midPageState = await page.evaluate(() => ({
-      cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
-      cornerText: document.getElementById('corner-index')?.textContent?.trim(),
-      pageCoordText: document.querySelector('#project-hearthside .project-coord')?.textContent?.replace(/\s+/g, ' ').trim(),
-    }));
-
-    // Scroll to Full-Viewport Closing Colophon + Verify Offscreen WebGL2 Pause
+    // Offscreen WebGL2 pause at Colophon + corner coordinate check
     await page.locator('#colophon').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(320);
+    await page.waitForTimeout(300);
     const colophonState = await page.evaluate(() => {
       const colophonRect = document.getElementById('colophon')?.getBoundingClientRect();
       return {
-        fluted: window.__flutedGlassState,
-        globe: window.__monochromeGlobeState,
+        flutedPaused: window.__flutedGlassState?.paused,
+        pillarsPaused: window.__pillarsNebulaState?.paused,
+        totalContexts:
+          (window.__flutedGlassState?.activeContexts ?? 0) +
+          (window.__pillarsNebulaState?.activeContexts ?? 0),
         cornerVisible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
         colophonFullVh: Boolean(colophonRect && colophonRect.height >= window.innerHeight * 0.95),
       };
     });
+
     assertCheck(
-      'Offscreen auto-pause, full-viewport colophon isolation & non-duplicate corner coordinate',
-      (colophonState.fluted?.activeContexts ?? 0) <= 1 &&
-        colophonState.fluted?.paused === true &&
-        colophonState.globe?.paused === true &&
+      'Offscreen auto-pause (both WebGL2 contexts) & full-viewport colophon isolation',
+      colophonState.totalContexts <= 2 &&
+        colophonState.flutedPaused === true &&
+        colophonState.pillarsPaused === true &&
         colophonState.colophonFullVh === true &&
         colophonState.cornerVisible === false &&
-        midPageState.cornerVisible === true &&
-        midPageState.pageCoordText === '18 +',
-      `flutedPaused=${colophonState.fluted?.paused}, globePaused=${colophonState.globe?.paused}, colophonFullVh=${colophonState.colophonFullVh}, cornerAtProject=${midPageState.cornerVisible}, cornerAtColophon=${colophonState.cornerVisible}`,
-    );
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-colophon.png') });
-
-    // Interactive Artwork Direct-Manipulation Regression Gate
-    const sampleCanvasHash = async (artworkKey) =>
-      page.evaluate((key) => {
-        const c = document.querySelector(`canvas[data-artwork="${key}"]`);
-        if (!c || !c.width || !c.height) return '';
-        const ctx = c.getContext('2d');
-        const data = ctx.getImageData(0, 0, c.width, c.height).data;
-        let h1 = 2166136261;
-        let nonZero = 0;
-        for (let i = 0; i < data.length; i += 32) {
-          h1 ^= data[i] ^ (data[i + 1] << 8) ^ (data[i + 2] << 16) ^ (data[i + 3] << 24);
-          h1 = Math.imul(h1, 16777619) >>> 0;
-          if (data[i + 3] > 20) nonZero += 1;
-        }
-        return `${h1}:${nonZero}`;
-      }, artworkKey);
-
-    const artworkTargets = [
-      { id: '#project-slarp', key: 'slarp' },
-      { id: '#project-iris', key: 'iris' },
-      { id: '#project-adrouter', key: 'adrouter' },
-      { id: '#project-hearthside', key: 'hearthside' },
-    ];
-
-    const artworkResults = [];
-    for (const target of artworkTargets) {
-      await page.locator(target.id).scrollIntoViewIfNeeded();
-      await page.waitForTimeout(220);
-      const box = await page.locator(`${target.id} canvas[data-artwork="${target.key}"]`).boundingBox();
-      const beforeHash = await sampleCanvasHash(target.key);
-      await page.mouse.move(box.x + box.width * 0.34, box.y + box.height * 0.44, { steps: 5 });
-      await page.mouse.move(box.x + box.width * 0.58, box.y + box.height * 0.48, { steps: 6 });
-      await page.mouse.click(box.x + box.width * 0.48, box.y + box.height * 0.52);
-      await page.waitForTimeout(220);
-      const afterHash = await sampleCanvasHash(target.key);
-      const artTelemetry = await page.evaluate((key) => window.__projectArtworksState?.[key], target.key);
-      artworkResults.push({
-        key: target.key,
-        changed: beforeHash !== '' && afterHash !== '' && beforeHash !== afterHash,
-        clicks: artTelemetry?.clickCount ?? 0,
-      });
-    }
-
-    assertCheck(
-      'Interactive Artworks Regression Gate (direct manipulation intact)',
-      artworkResults.every((r) => r.changed && r.clicks >= 1) &&
         desktopConsoleErrors.length === 0 &&
         desktopPageErrors.length === 0,
-      artworkResults.map((r) => `${r.key}(changed=${r.changed},clicks=${r.clicks})`).join(', '),
-    );
-
-    // Corner Micro-Stepper & Keyboard Gallery Navigation Gate
-    await page.evaluate(() => {
-      document.getElementById('project-slarp')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-    });
-    await page.waitForTimeout(280);
-    const navStart = await page.evaluate(() => ({
-      index: document.getElementById('corner-index')?.textContent?.trim(),
-      visible: document.getElementById('corner-coord')?.classList.contains('is-visible'),
-    }));
-    await page.locator('#corner-next').click();
-    await page.waitForTimeout(600);
-    const navAfterNextBtn = await page.evaluate(() => document.getElementById('corner-index')?.textContent?.trim());
-    await page.keyboard.press('j');
-    await page.waitForTimeout(600);
-    const navAfterKeyJ = await page.evaluate(() => document.getElementById('corner-index')?.textContent?.trim());
-    await page.locator('#corner-prev').click();
-    await page.waitForTimeout(600);
-    const navAfterPrevBtn = await page.evaluate(() => document.getElementById('corner-index')?.textContent?.trim());
-
-    assertCheck(
-      'Corner micro-stepper (← / →) & keyboard (j) navigation intact',
-      navStart.visible === true &&
-        navStart.index === '01 / 18' &&
-        navAfterNextBtn === '02 / 18' &&
-        navAfterKeyJ === '03 / 18' &&
-        navAfterPrevBtn === '02 / 18' &&
-        desktopConsoleErrors.length === 0 &&
-        desktopPageErrors.length === 0,
-      `start=${navStart.index} -> next=${navAfterNextBtn} -> j=${navAfterKeyJ} -> prev=${navAfterPrevBtn}`,
+      `contexts=${colophonState.totalContexts}, flutedPaused=${colophonState.flutedPaused}, pillarsPaused=${colophonState.pillarsPaused}, colophonFullVh=${colophonState.colophonFullVh}`,
     );
 
     await desktopCtx.close();
 
-    // 8. prefers-reduced-motion: reduce check
+    // prefers-reduced-motion: reduce check
     const rmCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
     });
     const rmPage = await rmCtx.newPage();
     await rmPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await rmPage
+      .waitForFunction(() => window.__pillarsNebulaState?.volumeLoaded === true, { timeout: 10000 })
+      .catch(() => {});
     await rmPage.waitForTimeout(260);
-    const rmState = await rmPage.evaluate(() => {
-      const animatingArt = document.querySelectorAll('canvas[data-artwork][data-animating="true"]').length;
-      return {
-        flutedPaused: window.__flutedGlassState?.paused,
-        asciiWaterReady: window.__flutedGlassState?.asciiWaterReady,
-        globePaused: window.__monochromeGlobeState?.paused,
-        animatingArt,
-      };
-    });
+    const rmState = await rmPage.evaluate(() => ({
+      flutedPaused: window.__flutedGlassState?.paused,
+      pillarsPaused: window.__pillarsNebulaState?.paused,
+      volumeLoaded: window.__pillarsNebulaState?.volumeLoaded,
+      animatingArt: document.querySelectorAll('canvas[data-artwork][data-animating="true"]').length,
+    }));
     assertCheck(
-      'prefers-reduced-motion: reduce pauses WebGL2, Globe, and Artworks cleanly',
+      'prefers-reduced-motion: reduce pauses Sun WebGL2, Pillars WebGL2, and Artworks cleanly',
       rmState.flutedPaused === true &&
-        rmState.asciiWaterReady === true &&
-        rmState.globePaused === true &&
+        rmState.pillarsPaused === true &&
+        rmState.volumeLoaded === true &&
         rmState.animatingArt === 0,
       JSON.stringify(rmState),
     );

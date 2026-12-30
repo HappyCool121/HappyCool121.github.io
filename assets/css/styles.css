@@ -1,7 +1,8 @@
 /* ============================================================================
-   HappyCool121.github.io — Solar Dark Edition (v5)
+   HappyCool121.github.io — Solar Dark Edition (v7)
    Deep obsidian space ground (#06070A), semicircular solar fluted-glass crown,
-   JetBrains Mono throughout, zero navbar, zero frame rails, zero card boxes,
+   real-time WebGL2 volumetric Pillars of Creation cube with 18 clickable ✦
+   landmarks, JetBrains Mono throughout, zero navbar, zero frame rails,
    Flat-Solid Versine UI invariant (0px borders, 0px outlines, 0 box-shadows,
    background-image: none on all UI elements and links).
    ============================================================================ */
@@ -148,7 +149,7 @@ button:focus-visible {
   opacity: 0;
 }
 
-/* B & C. Centered Enlarged Title + Pure Typographic Actions + Enlarged 3D Globe */
+/* B & C. Centered Enlarged Title + Pure Typographic Actions + 3D Volumetric Pillars Cube */
 .hero-center {
   width: 100%;
   flex: 1;
@@ -157,8 +158,8 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   padding-inline: 24px;
-  padding-top: clamp(12px, 2vh, 26px);
-  padding-bottom: clamp(8px, 1.5vh, 20px);
+  padding-top: clamp(8px, 1.4vh, 20px);
+  padding-bottom: clamp(6px, 1.2vh, 16px);
 }
 
 .hero-title {
@@ -226,44 +227,72 @@ button:focus-visible {
   color: var(--ink-muted);
 }
 
-.globe-stage {
-  margin-top: clamp(16px, 2.8vh, 32px);
-  width: clamp(304px, 44.5vmin, 430px);
-  max-width: calc(100vw - 40px);
+.pillars-stage {
+  position: relative;
+  margin-top: clamp(8px, 1.6vh, 18px);
+  width: clamp(316px, min(53.5vmin, 54svh), 500px);
+  max-width: calc(100vw - 32px);
   aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: transparent;
 }
 
-.globe-canvas {
+.pillars-webgl-canvas,
+.pillars-overlay-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  cursor: grab;
-  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.globe-canvas.is-beacon-hover {
+.pillars-webgl-canvas {
+  pointer-events: none;
+}
+
+.pillars-overlay-canvas {
+  cursor: grab;
+  touch-action: pan-y;
+  background: transparent;
+  background-image: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.pillars-overlay-canvas:focus,
+.pillars-overlay-canvas:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.pillars-overlay-canvas.is-beacon-hover {
   cursor: pointer;
 }
 
-.globe-canvas.is-grabbing {
+.pillars-overlay-canvas.is-grabbing {
   cursor: grabbing;
 }
 
-/* Outer-corner whisper coordinate readout for Hero Globe (0 opacity at rest) */
-.hero-globe-coord {
+/* Outer-corner whisper 3D coordinate readout for Hero Pillars Cube (0 opacity at rest) */
+.hero-pillars-coord {
   position: absolute;
   right: clamp(22px, 3.6vw, 52px);
-  bottom: clamp(20px, 3.2vh, 40px);
+  bottom: clamp(18px, 3vh, 38px);
   z-index: 5;
+  max-width: calc(100vw - 36px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 400;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   line-height: 1;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -274,11 +303,11 @@ button:focus-visible {
   transition: opacity 260ms ease;
 }
 
-.hero-globe-coord.is-visible {
+.hero-pillars-coord.is-visible {
   opacity: 1;
 }
 
-.hero-globe-coord-plus {
+.hero-pillars-coord-plus {
   color: var(--solar-orange);
   opacity: 0.9;
   margin-left: 8px;
@@ -723,16 +752,16 @@ button:focus-visible {
     gap: 8px 26px;
   }
 
-  .globe-stage {
-    margin-top: clamp(18px, 3vh, 30px);
-    width: clamp(280px, 82vw, 330px);
-    max-width: calc(100vw - 36px);
+  .pillars-stage {
+    margin-top: clamp(14px, 2.4vh, 26px);
+    width: clamp(300px, 88vw, 356px);
+    max-width: calc(100vw - 24px);
   }
 
-  .hero-globe-coord {
-    right: 18px;
-    bottom: 14px;
-    font-size: 10.5px;
+  .hero-pillars-coord {
+    right: 16px;
+    bottom: 12px;
+    font-size: 10px;
   }
 
   .project-page {
@@ -750,8 +779,8 @@ button:focus-visible {
     font-size: clamp(1.65rem, 8.2vw, 2.0rem);
   }
 
-  .globe-stage {
-    width: min(276px, calc(100vw - 32px));
+  .pillars-stage {
+    width: min(292px, calc(100vw - 24px));
   }
 }
 

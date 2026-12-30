@@ -1,10 +1,10 @@
 /**
- * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v6).
+ * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v7).
  * Orchestrates:
  *  1. Clear wide-fluted optical glass refracting a restrained centered micro-ASCII Sun & fine dot wisps
  *  2. Enlarged tactile "I like to build" JetBrains Mono glyph micro-response
  *  3. Pure typographic Hero profile actions (github, linkedin/placeholder, resume PDF)
- *  4. Enlarged 43×43 Dark-Mode 3D Earth Globe with 18 bright 4-point star (✦) project landmarks
+ *  4. Real-time 60 FPS WebGL2 + GLSL volumetric raymarched Pillars of Creation cube with 18 ✦ landmarks
  *  5. 18 direct-manipulation solar-starlight ASCII & 4x4 Bayer-dither gallery spreads
  *  6. Keyboard gallery stepping, whisper corner micro-stepper & PROFILE_CONFIG colophon
  */
@@ -12,7 +12,7 @@
 import { PROFILE_CONFIG, getActiveSocialLinks } from './profile-config.js';
 import { PROJECTS } from '../data/projects.js';
 import { mountSingleLeaseFlutedGlass } from './fluted-glass.js';
-import { mountMonochromeGlobe } from './monochrome-globe.js';
+import { mountPillarsNebula } from './pillars-nebula.js';
 import { mountProjectArtworks } from './project-artworks.js';
 
 function escapeHtml(str) {
@@ -371,17 +371,22 @@ document.addEventListener('DOMContentLoaded', () => {
     'solar_sun',
   );
 
-  mountMonochromeGlobe(document.getElementById('hero-globe-canvas'), {
-    projects: PROJECTS,
-    coordEl: document.getElementById('hero-globe-coord'),
-    onSelectProject(project) {
-      if (!project || !project.id) return;
-      const target = document.getElementById(`project-${project.id}`);
-      if (!target) return;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  window.__pillarsNebulaCtrl = mountPillarsNebula(
+    document.getElementById('hero-pillars-webgl'),
+    document.getElementById('hero-pillars-overlay'),
+    {
+      projects: PROJECTS,
+      coordEl: document.getElementById('hero-pillars-coord'),
+      statusEl: document.getElementById('hero-pillars-status'),
+      onSelectProject(project) {
+        if (!project || !project.id) return;
+        const target = document.getElementById(`project-${project.id}`);
+        if (!target) return;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      },
     },
-  });
+  );
 
   mountProjectArtworks();
   initCornerCoordinateAndKeyboardNav();

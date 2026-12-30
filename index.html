@@ -33,7 +33,7 @@
 
   <main id="top">
     <!-- ================================================================
-         HERO (v6 SOLAR REFINED): CLEAR WIDE-FLUTED GLASS + MICRO-ASCII SUN -> TITLE + LINKS -> 18-STAR GLOBE
+         HERO (v7 SOLAR DARK): CLEAR WIDE-FLUTED MICRO-ASCII SUN -> TITLE + LINKS -> 3D PILLARS OF CREATION CUBE
          ================================================================ -->
     <section class="hero" id="hero" aria-labelledby="hero-heading">
       <div class="fluted-band" id="hero-fluted-stage" aria-hidden="true">
@@ -70,17 +70,25 @@
           <span class="sr-only" id="hero-action-status" aria-live="polite"></span>
         </div>
 
-        <div class="globe-stage">
+        <div class="pillars-stage" id="hero-pillars-stage">
           <canvas
-            class="globe-canvas"
-            id="hero-globe-canvas"
-            role="img"
-            aria-label="Interactive dark-mode dot and ring matrix 3D Earth globe with 18 clickable 4-point star project landmarks"
+            class="pillars-webgl-canvas"
+            id="hero-pillars-webgl"
+            data-webgl-pillars="true"
+            aria-hidden="true"
           ></canvas>
+          <canvas
+            class="pillars-overlay-canvas"
+            id="hero-pillars-overlay"
+            tabindex="0"
+            role="application"
+            aria-label="Interactive 3D volumetric raymarched Pillars of Creation nebula cube with 18 clickable 4-point star project landmarks. Drag to orbit in 3D, or press Left and Right arrow keys to cycle projects and Enter to jump."
+          ></canvas>
+          <span class="sr-only" id="hero-pillars-status" aria-live="polite"></span>
         </div>
       </div>
 
-      <div class="hero-globe-coord" id="hero-globe-coord" aria-hidden="true"></div>
+      <div class="hero-pillars-coord" id="hero-pillars-coord" aria-hidden="true"></div>
     </section>
 
     <!-- ================================================================

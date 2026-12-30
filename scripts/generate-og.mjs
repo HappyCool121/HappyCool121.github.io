@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
- * mirroring the Solar Dark Edition (v6) Hero:
+ * mirroring the Solar Dark Edition (v7) Hero:
  *  - Wide horizon clear medium-wide fluted-glass band framing a centered, restrained
  *    deep ember-to-gold micro-ASCII Sun sculpture and fine micro-dot wisps
  *  - Dominant luminous JetBrains Mono "I like to build" title + pure typographic links
- *  - Dark-mode 43x43 Earth Globe with bright 4-point star (✦) landmarks & slarp hover tag
+ *  - Real-time WebGL2 volumetric raymarched Pillars of Creation cube framed in a 1px
+ *    technical silhouette hexagon with tick marks, X/Y/Z 1/2 labels & slarp ✦ highlight
  *  - Clean outer-corner obsidian space colophon footer
  */
 
@@ -27,6 +28,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
 };
 
 const OG_HTML = `<!doctype html>
@@ -52,7 +54,7 @@ const OG_HTML = `<!doctype html>
   }
   .fluted-crown {
     width: 100%;
-    height: 162px;
+    height: 152px;
     position: relative;
     overflow: hidden;
     flex-shrink: 0;
@@ -66,10 +68,10 @@ const OG_HTML = `<!doctype html>
   .stage {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 410px;
+    grid-template-columns: 1fr 430px;
     align-items: center;
-    padding: 0 88px 4px 96px;
-    gap: 44px;
+    padding: 0 76px 0 96px;
+    gap: 32px;
   }
   .copy-col {
     display: flex;
@@ -96,22 +98,27 @@ const OG_HTML = `<!doctype html>
     color: #ffd84d;
     opacity: 0.92;
   }
-  .globe-wrap {
+  .nebula-wrap {
+    position: relative;
+    width: 422px;
+    height: 422px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
-  #og-globe {
-    width: 392px;
-    height: 392px;
+  .nebula-wrap canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     display: block;
   }
   .footer-line {
-    padding: 0 96px 26px 96px;
+    padding: 0 96px 24px 96px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 12.5px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     color: #6d768a;
   }
@@ -137,17 +144,18 @@ const OG_HTML = `<!doctype html>
         <span>resume <span class="arrow">↗</span></span>
       </div>
     </div>
-    <div class="globe-wrap">
-      <canvas id="og-globe" width="784" height="784"></canvas>
+    <div class="nebula-wrap">
+      <canvas id="og-pillars-webgl"></canvas>
+      <canvas id="og-pillars-overlay"></canvas>
     </div>
   </div>
   <div class="footer-line">
     <span>imari · <span class="url">happycool121.github.io</span></span>
-    <span>03.1°N · 102.0°E<span class="coord-plus">+</span></span>
+    <span>X +0.00 · Y +0.40 · Z -0.26 · 01 slarp<span class="coord-plus">+</span></span>
   </div>
   <script type="module">
     import { mountSingleLeaseFlutedGlass } from '/assets/js/fluted-glass.js';
-    import { buildProjectBeacons, drawMonochromeGlobeFrame } from '/assets/js/monochrome-globe.js';
+    import { mountPillarsNebula, REST_YAW, REST_TILT } from '/assets/js/pillars-nebula.js';
     import { PROJECTS } from '/assets/data/projects.js';
 
     window.__ogReady = (async () => {
@@ -158,18 +166,20 @@ const OG_HTML = `<!doctype html>
       const flutedCanvas = document.getElementById('og-fluted-canvas');
       mountSingleLeaseFlutedGlass(flutedCanvas, flutedStage, 'solar_sun');
 
-      const globeCanvas = document.getElementById('og-globe');
-      const ctx = globeCanvas.getContext('2d', { alpha: true });
-      ctx.setTransform(2, 0, 0, 2, 0, 0);
-      const beacons = buildProjectBeacons(PROJECTS);
-      drawMonochromeGlobeFrame(ctx, 392, {
-        gridN: 43,
-        yaw: (96 * Math.PI) / 180,
-        tilt: (18 * Math.PI) / 180,
-        beacons,
-        hoveredBeaconId: 'slarp',
-        pulseTime: 0.6,
-      });
+      const pillars = mountPillarsNebula(
+        document.getElementById('og-pillars-webgl'),
+        document.getElementById('og-pillars-overlay'),
+        {
+          projects: PROJECTS,
+          atlasUrl: '/assets/img/pillars-volume.png',
+          yaw: REST_YAW,
+          tilt: REST_TILT,
+          hoveredId: 'slarp',
+          staticMode: true,
+        },
+      );
+      await pillars.ready;
+      pillars.render();
       return true;
     })();
   </script>
@@ -232,7 +242,7 @@ try {
   });
   await page.waitForTimeout(480);
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated Solar Dark v6 OG card: ${OUT_PATH}`);
+  console.log(`Generated Solar Dark v7 OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
   server.close();
