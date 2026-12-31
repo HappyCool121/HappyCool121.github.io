@@ -164,6 +164,11 @@ function buildPdfBuffer() {
 }
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
+const force = process.argv.includes('--force');
+if (!force && fs.existsSync(OUT_PATH) && fs.statSync(OUT_PATH).size > 50_000) {
+  console.log(`Refusing to overwrite real resume PDF (${fs.statSync(OUT_PATH).size} bytes). Pass --force to overwrite.`);
+  process.exit(0);
+}
 const pdfBuf = buildPdfBuffer();
 fs.writeFileSync(OUT_PATH, pdfBuf);
 console.log(`Generated placeholder resume PDF (${pdfBuf.length} bytes): ${OUT_PATH}`);

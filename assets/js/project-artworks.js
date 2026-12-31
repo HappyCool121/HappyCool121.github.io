@@ -1,6 +1,6 @@
 /**
- * 18 Bespoke Concept-Matched ASCII + 4x4 Bayer-Dither Direct-Manipulation Artworks
- * Solar Dark Edition (v5) — tuned for deep obsidian space (#06070A) at 2x DPR
+ * 14 Bespoke Concept-Matched ASCII + 4x4 Bayer-Dither Direct-Manipulation Artworks
+ * Solar Dark Edition (v8) — tuned for deep obsidian space (#06070A) at 2x DPR
  * with cohesive solar & starlight palette restraint:
  *   - Ground: pure transparent over #06070A obsidian space
  *   - Starlight Ink: #EAEFF8
@@ -492,467 +492,680 @@ function drawFlutedGlassArt(ctx, w, h, t, io = createDefaultIo(w, h)) {
 }
 
 /* ============================================================================
-   03 · IRIS — Schwarzschild Black-Hole Geodesic Lens & Infalling Photons
+   03 · IRIS — Relativistic Kerr-Schwarzschild Black Hole (Gargantua) Raytracer
    ============================================================================ */
 function drawIris(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const cx = w * 0.50;
-  const cy = h * 0.50;
-  const rHorizon = Math.min(w, h) * 0.155;
-  const cell = 3;
+  const cy = h * 0.52;
+  const rShadow = Math.min(w * 0.118, h * 0.182);
   const ha = io.hoverAlpha;
 
   const st = io.state;
-  if (!st.photons) st.photons = [];
+  if (!st.photons) {
+    st.photons = [];
+    st.dragInc = 0;
+    st.velInc = 0;
+  }
 
-  // Spawn cluster of infalling ASCII photons on click
+  // Interactive observer viewing inclination (drag or pointer Y smoothly tilts Gargantua arches)
+  if (io.down && io.dragging) {
+    st.dragInc = clamp(st.dragInc - io.dragDy * 0.0042, -0.34, 0.36);
+    st.velInc = clamp(-io.dragDy * 0.14, -1.6, 1.6);
+  } else {
+    st.dragInc = clamp(st.dragInc + st.velInc * io.dt, -0.34, 0.36);
+    st.velInc *= Math.pow(0.90, io.dt * 60);
+    if (Math.abs(st.velInc) < 0.002) st.velInc = 0;
+  }
+  const hoverInc = ha > 0.01 && !io.down ? (0.5 - io.ny) * 0.15 * ha : 0;
+  const inc = clamp(0.195 + st.dragInc + hoverInc, -0.26, 0.52);
+  const signInc = inc >= 0 ? 1 : -1;
+  const absSinInc = Math.abs(Math.sin(inc));
+  const cosInc = Math.cos(inc);
+
+  // Subtle ~11 deg astronomical camera roll for dramatic Gargantua composition
+  const roll = 0.19 + (ha > 0.01 && !io.down ? (io.nx - 0.5) * 0.06 * ha : 0);
+  const cosA = Math.cos(roll);
+  const sinA = Math.sin(roll);
+
+  // Normalized BH frame (u along disk major axis, v along spin axis UP) <-> screen pixels
+  const bhToScreen = (u, v) => [
+    cx + (u * cosA - v * sinA) * rShadow,
+    cy + (-u * sinA - v * cosA) * rShadow,
+  ];
+  const screenToBh = (px, py) => {
+    const dx = (px - cx) / rShadow;
+    const dy = (py - cy) / rShadow;
+    return [dx * cosA - dy * sinA, -dx * sinA - dy * cosA];
+  };
+
+  // Asymmetric Kerr D-shaped shadow boundary (a/M = 0.94): prograde left edge flattened & shifted slightly right
+  const kerrShadowR = (u, v) => {
+    const su = u - 0.068;
+    const sx = su < 0 ? su * 1.08 : su * 0.975;
+    return Math.hypot(sx, v * 1.01);
+  };
+
+  // Relativistic blackbody + Doppler plasma ramp (tonemapped so filaments & Bayer texture NEVER blow out into flat blobs!)
+  const plasmaColor = (hdr) => {
+    if (hdr >= 0.90) return WHITE_HOT;
+    if (hdr >= 0.74) return '#FFF0BA';
+    if (hdr >= 0.55) return KLEIN; // #FFD43B
+    if (hdr >= 0.37) return '#FF8C1A';
+    if (hdr >= 0.21) return '#CC420C';
+    return '#6E1D07';
+  };
+
+  // Smooth astrophysical HDR tone-map preserving crisp Keplerian spiral texture on the bright prograde wing
+  const toneMap = (rawVal, doppler) => 1.0 - Math.exp(-rawVal * doppler * 1.18);
+
+  const computeDoppler = (u, rEq) => {
+    const vOrb = Math.sqrt(1 / Math.max(1.04, rEq)) * 0.48;
+    const vLos = (-u / Math.max(0.85, rEq)) * vOrb * cosInc;
+    return clamp(Math.pow(1 / Math.max(0.48, 1 - vLos), 2.35), 0.38, 2.05);
+  };
+
+  const evalKeplerFilament = (rEq, phiEq) => {
+    const omega = 1.55 / Math.pow(Math.max(1.0, rEq), 1.38);
+    const spiral = phiEq * 3.0 - rEq * 5.6 + t * omega * 1.65;
+    const f1 = 0.5 + 0.5 * Math.sin(rEq * 19.5 - phiEq * 2.0 + Math.sin(spiral) * 1.55 - t * 1.15);
+    const f2 = 0.5 + 0.5 * Math.sin(spiral * 1.2 + Math.cos(rEq * 5.0) * 1.05);
+    const f3 = 0.5 + 0.5 * Math.sin(rEq * 33.0 + phiEq * 4.0 - t * 2.2);
+    // Crisp high-contrast plasma streaks so dark lanes between spiral filaments stay visibly textured
+    return 0.18 + 0.82 * Math.pow(0.48 * f1 + 0.32 * f2 + 0.20 * f3, 1.18);
+  };
+
+  // Click spawns a vivid burst of spiraling infalling geodesic photons captured into the 1.5 r_s photon ring
   consumeNewPulses(io, (p) => {
     const dx = p.x - cx;
     const dy = p.y - cy;
-    const baseDist = Math.max(rHorizon * 1.48, Math.hypot(dx, dy));
+    const baseDist = Math.max(rShadow * 1.42, Math.hypot(dx, dy));
     const baseAng = Math.atan2(dy, dx);
-    for (let k = 0; k < 9; k += 1) {
-      const spread = (k - 4) * 0.11;
-      const r0 = baseDist * (0.90 + (k % 3) * 0.12);
-      const ang0 = baseAng + spread;
+    const photonGlyphs = ['·', '◦', '○', '✦'];
+    for (let k = 0; k < 12; k += 1) {
+      const spread = (k - 5.5) * 0.085;
+      const r0 = baseDist * (0.86 + (k % 3) * 0.14);
       st.photons.push({
         r: r0,
-        ang: ang0,
-        vr: -(18 + (k % 4) * 7),
-        omega: (k % 2 === 0 ? 1 : 0.85) * (1.85 + (k % 3) * 0.45),
+        ang: baseAng + spread,
+        vr: -(22 + (k % 4) * 8),
+        omega: (k % 2 === 0 ? 1 : 0.88) * (2.15 + (k % 3) * 0.45),
         age: 0,
-        maxAge: 2.2 + (k % 3) * 0.45,
-        glyph: ['·', '◦', '○', '◎'][k % 4],
-        orchid: k % 3 === 0,
+        maxAge: 2.3 + (k % 3) * 0.45,
+        glyph: photonGlyphs[k % photonGlyphs.length],
+        hot: k % 3 === 0,
         trail: [],
       });
     }
-    if (st.photons.length > 36) st.photons.splice(0, st.photons.length - 36);
+    if (st.photons.length > 42) st.photons.splice(0, st.photons.length - 42);
   });
 
-  // Bayer-dithered relativistic accretion disk + gravitational lensing upper/lower arch
-  const xMin = Math.max(8, Math.floor(cx - rHorizon * 3.1));
-  const xMax = Math.min(w - 8, Math.ceil(cx + rHorizon * 3.1));
-  const yMin = Math.max(8, Math.floor(cy - rHorizon * 2.2));
-  const yMax = Math.min(h - 8, Math.ceil(cy + rHorizon * 2.2));
-
-  for (let y = yMin; y < yMax; y += cell) {
-    const gy = Math.floor(y / cell);
-    for (let x = xMin; x < xMax; x += cell) {
-      const gx = Math.floor(x / cell);
-      const dx = (x - cx) / rHorizon;
-      const dy = (y - cy) / rHorizon;
-      const r = Math.hypot(dx, dy);
-
-      if (r < 0.96) continue; // Event horizon shadow void
-
-      // Lensed photon ring halo around r = 1.12..1.72
-      const halo = Math.exp(-Math.pow((r - 1.24) / 0.36, 2)) * 0.78;
-      // Tilted equatorial accretion disk
-      const tiltX = dx * 0.96 + dy * 0.18;
-      const tiltY = (-dx * 0.18 + dy * 0.96) * 3.4;
-      const rDisk = Math.hypot(tiltX, tiltY);
-      const swirl = 0.5 + 0.5 * Math.sin(Math.atan2(tiltY, tiltX) * 3.0 - rDisk * 3.4 + t * 1.1);
-      const disk = Math.exp(-Math.pow((rDisk - 1.75) / 0.72, 2)) * smoothstep(0.95, 1.22, r) * (0.62 + 0.38 * swirl);
-
-      // Relativistic Doppler beaming (approaching left side brighter)
-      const doppler = 0.76 + 0.34 * clamp(-dx * 0.55 + 0.35, 0, 1);
-      const density = clamp((halo + disk * 0.95) * doppler, 0, 1);
-
-      if (density > 0.08 && density > bayer(gx, gy)) {
-        const nearPhoton = Math.abs(r - 1.14) < 0.22;
-        ctx.fillStyle = nearPhoton
-          ? WHITE_HOT
-          : dx < -0.25 && density > 0.55
-            ? KLEIN
-            : density > 0.36
-              ? ORCHID
-              : INK;
-        ctx.fillRect(x, y, cell - 1, cell - 1);
-      }
-    }
-  }
-
-  // Pure obsidian event-horizon void ringed by blazing solar-gold photon sphere
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, rHorizon * 0.98, 0, Math.PI * 2);
-  ctx.fillStyle = VOID_BG;
-  ctx.fill();
-  ctx.lineWidth = 1.4;
-  ctx.strokeStyle = ORCHID;
-  ctx.globalAlpha = 0.85;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, rHorizon * 1.11, 0, Math.PI * 2);
-  ctx.lineWidth = 1.25;
-  ctx.strokeStyle = KLEIN;
-  ctx.globalAlpha = 0.92;
-  ctx.stroke();
-  ctx.restore();
-
-  // Legible JetBrains Mono geodesic & photon-ring ASCII density halo (· : ◦ ○ ◎)
-  const glyphs = ['·', ':', '◦', '○', '◎'];
-  ctx.font = `400 11px ${FONT_FAMILY}`;
+  // --------------------------------------------------------------------------
+  // LAYER 1: Gravitationally Lensed Deep-Space Starfield (Einstein radial warp)
+  // --------------------------------------------------------------------------
+  const rEinstein = rShadow * 1.46;
+  ctx.font = `400 9px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const rings = [
-    { mult: 1.32, count: 24, speed: 0.34, tiltY: 0.92, col: KLEIN, alpha: 0.78 },
-    { mult: 1.88, count: 30, speed: 0.22, tiltY: 0.74, col: INK, alpha: 0.62 },
-    { mult: 2.48, count: 26, speed: 0.14, tiltY: 0.56, col: MIST, alpha: 0.58 },
-  ];
-  for (let ri = 0; ri < rings.length; ri += 1) {
-    const rg = rings[ri];
-    for (let i = 0; i < rg.count; i += 1) {
-      const ang = (i / rg.count) * Math.PI * 2 + t * rg.speed + ri * 0.7;
-      const gx = cx + Math.cos(ang) * rHorizon * rg.mult * 1.15;
-      const gy = cy + Math.sin(ang) * rHorizon * rg.mult * rg.tiltY;
-      const doppler = Math.cos(ang) < 0 ? 1 : 0.72;
-      ctx.fillStyle = (ri === 0 || (i % 5 === 0 && Math.cos(ang) < 0)) ? KLEIN : rg.col;
-      ctx.globalAlpha = rg.alpha * doppler;
-      const gIdx = ri === 0 ? (i % 2 === 0 ? 3 : 4) : (i % glyphs.length);
-      ctx.fillText(glyphs[gIdx], Math.round(gx), Math.round(gy));
+  for (let i = 0; i < 86; i += 1) {
+    const ux = (hash2(i * 13 + 7, 19) - 0.5) * w * 0.94;
+    const uy = (hash2(31, i * 17 + 3) - 0.5) * h * 0.90;
+    const beta = Math.hypot(ux, uy);
+    const ang = Math.atan2(uy, ux);
+    const thetaPlus = 0.5 * (beta + Math.sqrt(beta * beta + 4 * rEinstein * rEinstein));
+    const sx = cx + Math.cos(ang) * thetaPlus;
+    const sy = cy + Math.sin(ang) * thetaPlus;
+    if (sx < 8 || sx > w - 8 || sy < 8 || sy > h - 8) continue;
+
+    const [su, sv] = screenToBh(sx, sy);
+    if (kerrShadowR(su, sv) < 1.12) continue;
+
+    const nearRing = Math.exp(-Math.pow((thetaPlus - rEinstein * 1.06) / (rShadow * 0.36), 2));
+    const twinkle = 0.72 + 0.28 * Math.sin(t * 1.7 + i * 2.13);
+    const alpha = clamp((0.24 + hash2(i, 91) * 0.52 + nearRing * 0.34) * twinkle, 0.14, 0.92);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = nearRing > 0.42 ? '#FFE7A8' : i % 5 === 0 ? '#B7D5FA' : INK;
+    if (hash2(i, 47) > 0.84) {
+      ctx.fillText(nearRing > 0.48 ? '+' : '·', Math.round(sx), Math.round(sy));
+    } else {
+      const sz = hash2(i, 61) > 0.74 ? 2 : 1;
+      ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
     }
   }
   ctx.globalAlpha = 1;
 
-  // Live background starlight source + secondary Einstein-lensed opposite arc on hover
+  // Subtle warm relativistic corona bloom behind the lensed halo (biased toward approaching prograde left)
+  const [proX, proY] = bhToScreen(-0.85, 0.06);
+  ctx.save();
+  const bloom = ctx.createRadialGradient(proX, proY, rShadow * 0.25, cx, cy, rShadow * 3.55);
+  bloom.addColorStop(0, 'rgba(255, 208, 66, 0.14)');
+  bloom.addColorStop(0.30, 'rgba(255, 130, 22, 0.085)');
+  bloom.addColorStop(0.64, 'rgba(176, 48, 10, 0.032)');
+  bloom.addColorStop(1, 'rgba(6, 7, 10, 0)');
+  ctx.fillStyle = bloom;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  // --------------------------------------------------------------------------
+  // LAYER 2: Far-Side Upper Primary Lensed Dome (n = 0), Lower Secondary
+  //          Under-Lensed Arch (n = 1), & Sweeping Outer Equatorial Wings
+  // --------------------------------------------------------------------------
+  const cell = 2;
+  const xMin = Math.max(8, Math.floor(cx - rShadow * 3.85));
+  const xMax = Math.min(w - 8, Math.ceil(cx + rShadow * 3.85));
+  const yMin = Math.max(8, Math.floor(cy - rShadow * 2.45));
+  const yMax = Math.min(h - 8, Math.ceil(cy + rShadow * 2.15));
+
+  const upperStretch = 1.02 + absSinInc * 0.30 * signInc;
+  const lowerStretch = 0.84 - absSinInc * 0.20 * signInc;
+
+  for (let y = yMin; y < yMax; y += cell) {
+    const gy = Math.floor(y / cell);
+    // Smooth canvas-edge fade so outer Bayer halo feathers seamlessly into #06070A (zero flat cutoffs!)
+    const edgeY = smoothstep(8, 30, y) * smoothstep(h - 8, h - 30, y);
+    for (let x = xMin; x < xMax; x += cell) {
+      const gx = Math.floor(x / cell);
+      const edgeX = smoothstep(8, 28, x) * smoothstep(w - 8, w - 28, x);
+      const dx = (x - cx) / rShadow;
+      const dy = (y - cy) / rShadow;
+      const u = dx * cosA - dy * sinA;
+      const v = -dx * sinA - dy * cosA;
+
+      const rKerr = kerrShadowR(u, v);
+      if (rKerr < 0.94) continue;
+
+      let bestVal = 0;
+      let bestReq = 1.5;
+
+      // 2a. Upper primary lensed halo dome (far disk bent OVER the top of the photon sphere)
+      const vTop = signInc >= 0 ? v : -v;
+      if (vTop > -0.16) {
+        const yArch = Math.max(0, vTop + 0.06) / Math.max(0.62, upperStretch);
+        const rUpper = Math.hypot(u * 0.93, yArch);
+        if (rUpper > 0.97 && rUpper < 2.48) {
+          const innerRise = smoothstep(0.97, 1.07, rUpper);
+          const outerFall =
+            Math.exp(-Math.pow((rUpper - 1.15) / 0.56, 1.75)) * smoothstep(2.48, 2.02, rUpper);
+          const hemiMask = smoothstep(-0.16, 0.26, vTop);
+          const phiFar = Math.atan2(-Math.max(0.06, vTop + 0.10), u);
+          const fil = evalKeplerFilament(rUpper * 1.15, phiFar);
+          const upperVal = innerRise * outerFall * hemiMask * (0.28 + 0.88 * fil) * 0.96;
+          if (upperVal > bestVal) {
+            bestVal = upperVal;
+            bestReq = rUpper;
+          }
+        }
+      }
+
+      // 2b. Lower secondary under-lensed arch (n = 1, far disk bent UNDERNEATH the photon sphere)
+      const vBot = -vTop;
+      if (vBot > -0.05) {
+        const yUnder = Math.max(0, vBot + 0.03) / Math.max(0.56, lowerStretch);
+        const rLower = Math.hypot(u * 1.00, yUnder);
+        if (rLower > 0.97 && rLower < 1.78) {
+          const innerRise = smoothstep(0.97, 1.05, rLower);
+          const outerFall =
+            Math.exp(-Math.pow((rLower - 1.08) / 0.30, 1.75)) * smoothstep(1.78, 1.48, rLower);
+          const hemiMask = smoothstep(-0.05, 0.20, vBot);
+          const phiUnder = Math.atan2(Math.max(0.06, vBot + 0.08), u);
+          const fil = evalKeplerFilament(rLower * 1.38 + 0.28, phiUnder);
+          const lowerVal = innerRise * outerFall * hemiMask * (0.26 + 0.82 * fil) * 0.86;
+          if (lowerVal > bestVal) {
+            bestVal = lowerVal;
+            bestReq = rLower;
+          }
+        }
+      }
+
+      // 2c. Wide sweeping equatorial back-wings (extending cleanly out to ±3.65 rShadow!)
+      const absU = Math.abs(u);
+      if (absU > 0.90 && absU < 3.68) {
+        const wingCurve = signInc * absSinInc * 0.14 * Math.sqrt(Math.max(0, 1 - (absU / 3.72) ** 2));
+        const wingHalfH = 0.13 + 0.11 * Math.exp(-Math.pow((absU - 1.65) / 0.95, 2)) + absSinInc * 0.12;
+        const vNorm = (v - wingCurve) / wingHalfH;
+        const vEnv = Math.exp(-vNorm * vNorm * 1.45);
+        if (vEnv > 0.03) {
+          const rWing = Math.hypot(u, (v - wingCurve) * 2.4);
+          const radEnv =
+            smoothstep(0.92, 1.14, absU) *
+            Math.exp(-Math.pow((absU - 1.30) / 1.42, 1.75)) *
+            smoothstep(3.68, 3.02, absU);
+          const phiW = Math.atan2((v - wingCurve) * 2.4, u);
+          const fil = evalKeplerFilament(rWing, phiW);
+          const wingVal = vEnv * radEnv * (0.26 + 0.92 * fil) * 1.05;
+          if (wingVal > bestVal) {
+            bestVal = wingVal;
+            bestReq = rWing;
+          }
+        }
+      }
+
+      // 2d. Critical photon-ring radiative bloom tightly hugging shadow edge
+      const photonGlow = Math.exp(-Math.pow((rKerr - 1.03) / 0.075, 2)) * 0.64;
+      const combined = Math.max(bestVal, photonGlow) * edgeX * edgeY;
+      if (combined < 0.045) continue;
+
+      const doppler = computeDoppler(u, bestReq);
+      const hdr = toneMap(combined, doppler);
+      const ditherDensity = clamp(hdr * 1.02, 0, 0.985);
+
+      // Only the razor-hottest inner crests fill solidly; everything else preserves crisp 4x4 Bayer texture!
+      if (hdr > 0.935 || (ditherDensity > 0.06 && ditherDensity > bayer(gx, gy))) {
+        ctx.fillStyle = plasmaColor(hdr);
+        ctx.fillRect(x, y, cell - (hdr > 0.91 ? 0.1 : 0.35), cell - (hdr > 0.91 ? 0.1 : 0.35));
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // LAYER 3: Event Horizon Kerr Shadow Void + Asymmetric Critical Photon Ring
+  //          (Drawn AFTER far-side arches, BEFORE foreground accretion belt!)
+  // --------------------------------------------------------------------------
+  const shadowSteps = 64;
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i <= shadowSteps; i += 1) {
+    const a = (i / shadowSteps) * Math.PI * 2;
+    const cu = Math.cos(a);
+    const sv = Math.sin(a) / 1.01;
+    const su = (cu < 0 ? cu / 1.08 : cu / 0.975) + 0.068;
+    const [px, py] = bhToScreen(su * 0.995, sv * 0.995);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = VOID_BG;
+  ctx.fill();
+
+  // Soft inner photon sphere bloom halo
+  ctx.lineWidth = 3.0;
+  ctx.strokeStyle = 'rgba(255, 198, 72, 0.28)';
+  ctx.stroke();
+
+  // Segmented asymmetric critical photon ring (1.5 r_s): razor-white on approaching prograde left, ember on right
+  const ringSegs = 48;
+  for (let i = 0; i < ringSegs; i += 1) {
+    const a0 = (i / ringSegs) * Math.PI * 2;
+    const a1 = ((i + 1.15) / ringSegs) * Math.PI * 2;
+    const aMid = (a0 + a1) * 0.5;
+    const cu0 = Math.cos(a0);
+    const sv0 = Math.sin(a0) / 1.01;
+    const su0 = (cu0 < 0 ? cu0 / 1.08 : cu0 / 0.975) + 0.068;
+    const cu1 = Math.cos(a1);
+    const sv1 = Math.sin(a1) / 1.01;
+    const su1 = (cu1 < 0 ? cu1 / 1.08 : cu1 / 0.975) + 0.068;
+    const [p0x, p0y] = bhToScreen(su0 * 1.016, sv0 * 1.016);
+    const [p1x, p1y] = bhToScreen(su1 * 1.016, sv1 * 1.016);
+
+    const proWeight = clamp(-Math.cos(aMid) * 0.65 + 0.52, 0, 1);
+    ctx.beginPath();
+    ctx.moveTo(p0x, p0y);
+    ctx.lineTo(p1x, p1y);
+    ctx.lineWidth = 1.0 + proWeight * 1.0;
+    ctx.strokeStyle = proWeight > 0.62 ? WHITE_HOT : proWeight > 0.34 ? '#FFE99D' : '#FF9624';
+    ctx.globalAlpha = 0.72 + proWeight * 0.28;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // --------------------------------------------------------------------------
+  // LAYER 4: FOREGROUND Equatorial Accretion Disk Belt CROSSING IN FRONT OF
+  //          THE BLACK HOLE SHADOW (unmistakable 3D Gargantua depth!)
+  // --------------------------------------------------------------------------
+  const beltSin = Math.max(0.11, absSinInc);
+  const beltYMin = Math.max(8, Math.floor(cy - rShadow * 1.35));
+  const beltYMax = Math.min(h - 8, Math.ceil(cy + rShadow * 1.35));
+
+  for (let y = beltYMin; y < beltYMax; y += cell) {
+    const gy = Math.floor(y / cell);
+    for (let x = xMin; x < xMax; x += cell) {
+      const gx = Math.floor(x / cell);
+      const dx = (x - cx) / rShadow;
+      const dy = (y - cy) / rShadow;
+      const u = dx * cosA - dy * sinA;
+      const v = -dx * sinA - dy * cosA;
+
+      const absU = Math.abs(u);
+      if (absU > 3.65) continue;
+
+      // Signed vertical projection onto the front equatorial half (v < 0 when inc > 0)
+      const vProj = -v * signInc;
+      const thicknessPad = 0.11;
+      if (vProj < -thicknessPad) continue;
+
+      const zFront = Math.max(0, vProj / beltSin);
+      const rFront = Math.hypot(u, zFront);
+
+      // Exact vertical bounds of front equatorial annulus [R_in=1.12, R_out=3.62] at this u
+      const rIn = 1.12;
+      const rOut = 3.62;
+      const zIn = absU < rIn ? Math.sqrt(rIn * rIn - absU * absU) : 0;
+      const zOut = Math.sqrt(Math.max(0, rOut * rOut - absU * absU));
+      const vIn = zIn * beltSin;
+      const vOut = zOut * beltSin;
+
+      const flare = 0.082 + 0.055 * Math.exp(-Math.pow((rFront - 1.52) / 0.78, 2));
+      if (vProj < vIn - flare * 1.2 || vProj > vOut + flare * 1.2) continue;
+
+      const inMask = smoothstep(vIn - flare * 1.1, vIn + flare * 0.45, vProj);
+      const outMask = smoothstep(vOut + flare * 1.1, vOut - flare * 0.5, vProj);
+      const centerRidge = Math.exp(
+        -Math.pow((vProj - (vIn + Math.min(0.22, (vOut - vIn) * 0.30))) / Math.max(0.10, flare * 1.55), 2),
+      );
+      const radEnv =
+        smoothstep(0.98, 1.18, rFront) *
+        Math.exp(-Math.pow((rFront - 1.32) / 1.44, 1.72)) *
+        smoothstep(3.64, 2.98, rFront);
+
+      const beltMask = clamp(inMask * outMask * (0.44 + 0.68 * centerRidge), 0, 1);
+      if (beltMask < 0.04 || radEnv < 0.04) continue;
+
+      // Optically thick foreground plasma occludes the photon ring where it crosses in front
+      const rKerr = kerrShadowR(u, v);
+      if (rKerr < 1.16 && beltMask * radEnv > 0.22) {
+        ctx.fillStyle = VOID_BG;
+        ctx.fillRect(x, y, cell, cell);
+      }
+
+      const phiFront = Math.atan2(Math.max(0.04, zFront), u);
+      const fil = evalKeplerFilament(rFront, phiFront);
+      const doppler = computeDoppler(u, rFront);
+      const rawBelt = beltMask * radEnv * (0.28 + 0.94 * fil) * 1.14;
+      const hdr = toneMap(rawBelt, doppler);
+      const ditherDensity = clamp(hdr * 1.03, 0, 0.985);
+
+      if (hdr > 0.935 || (ditherDensity > 0.055 && ditherDensity > bayer(gx, gy))) {
+        ctx.fillStyle = plasmaColor(hdr);
+        ctx.fillRect(x, y, cell - (hdr > 0.91 ? 0.1 : 0.3), cell - (hdr > 0.91 ? 0.1 : 0.3));
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // LAYER 5: Crisp JetBrains Mono Micro-ASCII Density Glyphs (@W#%*+:.·)
+  //          Woven organically along Keplerian foreground streamlines & arches
+  // --------------------------------------------------------------------------
+  const asciiRamp = '·.:+*#%W@';
+  ctx.font = `400 ${w < 400 ? 8 : 8.5}px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // 5a. Foreground Keplerian streamline glyphs embedded squarely inside the front belt
+  const frontRadii = [1.48, 1.94, 2.52, 3.12];
+  for (let ri = 0; ri < frontRadii.length; ri += 1) {
+    const R = frontRadii[ri];
+    const count = 18 + ri * 6;
+    const omega = 0.62 / Math.pow(R, 1.35);
+    for (let i = 0; i < count; i += 1) {
+      const frac = ((i / count) - t * omega * 0.14) % 1;
+      const phi = 0.06 + (frac < 0 ? frac + 1 : frac) * (Math.PI - 0.12);
+      const u = R * Math.cos(phi);
+      const zF = R * Math.sin(phi);
+      const v = -signInc * beltSin * zF;
+      const [px, py] = bhToScreen(u, v);
+      if (px < 12 || px > w - 12 || py < 12 || py > h - 12) continue;
+
+      const doppler = computeDoppler(u, R);
+      const hdr = toneMap((0.92 - ri * 0.19), doppler);
+      const gIdx = clamp(Math.floor(hdr * (asciiRamp.length - 1)), 0, asciiRamp.length - 1);
+      ctx.fillStyle = plasmaColor(hdr);
+      ctx.globalAlpha = clamp(0.36 + hdr * 0.52, 0.28, 0.90);
+      ctx.fillText(asciiRamp[gIdx], Math.round(px), Math.round(py));
+    }
+  }
+
+  // 5b. Upper primary lensed dome & lower secondary arch micro-ASCII glyphs
+  const archSpecs = [
+    { r: 1.32, stretch: upperStretch, dir: signInc, count: 22, alpha: 0.72 },
+    { r: 1.72, stretch: upperStretch, dir: signInc, count: 24, alpha: 0.54 },
+    { r: 1.24, stretch: lowerStretch, dir: -signInc, count: 14, alpha: 0.62 },
+  ];
+  for (let ai = 0; ai < archSpecs.length; ai += 1) {
+    const as = archSpecs[ai];
+    const omega = 0.48 / Math.pow(as.r, 1.3);
+    for (let i = 0; i < as.count; i += 1) {
+      const frac = ((i / as.count) + t * omega * 0.10) % 1;
+      const phi = 0.14 + frac * (Math.PI - 0.28);
+      const u = (as.r / 0.95) * Math.cos(phi);
+      const v = as.dir * as.r * Math.max(0.56, as.stretch) * Math.sin(phi);
+      const [px, py] = bhToScreen(u, v);
+      if (px < 12 || px > w - 12 || py < 12 || py > h - 12) continue;
+
+      const doppler = computeDoppler(u, as.r);
+      const hdr = toneMap(ai === 0 ? 0.80 : ai === 2 ? 0.68 : 0.54, doppler);
+      const gIdx = clamp(Math.floor(hdr * (asciiRamp.length - 1)), 0, asciiRamp.length - 1);
+      ctx.fillStyle = plasmaColor(hdr);
+      ctx.globalAlpha = clamp(as.alpha * (0.52 + 0.48 * Math.sin(phi)), 0.24, 0.84);
+      ctx.fillText(asciiRamp[gIdx], Math.round(px), Math.round(py));
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // --------------------------------------------------------------------------
+  // LAYER 6: Direct Manipulation — Curved RK4 Null-Geodesic Light Rays +
+  //          Primary/Secondary Einstein Arcs + Captured Infalling Photons
+  // --------------------------------------------------------------------------
   if (ha > 0.02) {
     const sdx = io.x - cx;
     const sdy = io.y - cy;
     const beta = Math.hypot(sdx, sdy);
     const srcAng = Math.atan2(sdy, sdx);
-    const rE = rHorizon * 1.38;
-    const thetaPlus = 0.5 * (beta + Math.sqrt(beta * beta + 4 * rE * rE));
-    const thetaMinus = Math.max(rHorizon * 1.13, 0.5 * (Math.sqrt(beta * beta + 4 * rE * rE) - beta));
-    const arcSpan = clamp((rE / Math.max(rHorizon * 0.48, beta)) * 0.72, 0.22, 1.35);
 
-    // Primary lensed starlight arc
+    // Trace 5 curved RK4 null-geodesic light rays launched from cursor around the photon sphere
+    const rs = rShadow * 0.66; // Schwarzschild radius (photon sphere at 1.5 r_s ~ rShadow)
+    const dirToBhX = -sdx / Math.max(1, beta);
+    const dirToBhY = -sdy / Math.max(1, beta);
+    const perpX = -dirToBhY;
+    const perpY = dirToBhX;
+    const fanAngles = [-0.52, -0.28, -0.11, 0.16, 0.40];
+
     ctx.save();
+    for (let fi = 0; fi < fanAngles.length; fi += 1) {
+      const aOff = fanAngles[fi];
+      const ca = Math.cos(aOff);
+      const sa = Math.sin(aOff);
+      let rx = io.x - cx;
+      let ry = io.y - cy;
+      let vx = (dirToBhX * ca + perpX * sa) * 1.0;
+      let vy = (dirToBhY * ca + perpY * sa) * 1.0;
+      const L = rx * vy - ry * vx; // Specific angular momentum (impact parameter b)
+      const L2 = L * L;
+
+      // Exact relativistic null-geodesic acceleration: d^2 r / dlambda^2 = -1.5 * r_s * L^2 * r / |r|^5
+      const accel = (px, py) => {
+        const r2 = px * px + py * py;
+        const r5 = Math.pow(Math.max(rs * rs * 0.4, r2), 2.5);
+        const f = (-1.5 * rs * L2) / r5;
+        return [px * f, py * f];
+      };
+
+      const stepH = Math.max(3.4, rShadow * 0.068);
+      ctx.beginPath();
+      ctx.moveTo(cx + rx, cy + ry);
+      let captured = false;
+
+      for (let step = 0; step < 66; step += 1) {
+        const rCur = Math.hypot(rx, ry);
+        if (rCur < rShadow * 0.96) {
+          captured = true;
+          break;
+        }
+        if (rCur > Math.max(w, h) * 0.95 && step > 10) break;
+
+        // 4th-order Runge-Kutta (RK4) integration step
+        const [a1x, a1y] = accel(rx, ry);
+        const k1rx = vx;
+        const k1ry = vy;
+        const k1vx = a1x;
+        const k1vy = a1y;
+
+        const r2x = rx + 0.5 * stepH * k1rx;
+        const r2y = ry + 0.5 * stepH * k1ry;
+        const v2x = vx + 0.5 * stepH * k1vx;
+        const v2y = vy + 0.5 * stepH * k1vy;
+        const [a2x, a2y] = accel(r2x, r2y);
+
+        const r3x = rx + 0.5 * stepH * v2x;
+        const r3y = ry + 0.5 * stepH * v2y;
+        const v3x = vx + 0.5 * stepH * a2x;
+        const v3y = vy + 0.5 * stepH * a2y;
+        const [a3x, a3y] = accel(r3x, r3y);
+
+        const r4x = rx + stepH * v3x;
+        const r4y = ry + stepH * v3y;
+        const v4x = vx + stepH * a3x;
+        const v4y = vy + stepH * a3y;
+        const [a4x, a4y] = accel(r4x, r4y);
+
+        rx += (stepH / 6) * (k1rx + 2 * v2x + 2 * v3x + v4x);
+        ry += (stepH / 6) * (k1ry + 2 * v2y + 2 * v3y + v4y);
+        vx += (stepH / 6) * (k1vx + 2 * a2x + 2 * a3x + a4x);
+        vy += (stepH / 6) * (k1vy + 2 * a2y + 2 * a3y + a4y);
+
+        // Renormalize null ray direction gently for crisp visual tracing
+        const vn = Math.hypot(vx, vy) || 1;
+        vx /= vn;
+        vy /= vn;
+
+        ctx.lineTo(cx + rx, cy + ry);
+      }
+
+      ctx.lineWidth = captured ? 1.25 : 1.0;
+      ctx.strokeStyle = captured ? ORCHID : fi % 2 === 0 ? KLEIN : '#FFF0BA';
+      ctx.globalAlpha = ha * (captured ? 0.68 : 0.44);
+      ctx.setLineDash(captured ? [] : [3, 4]);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Primary & inverted secondary Einstein-lensed starlight arcs from cursor source
+    const rE = rShadow * 1.38;
+    const thetaPlus = 0.5 * (beta + Math.sqrt(beta * beta + 4 * rE * rE));
+    const thetaMinus = Math.max(rShadow * 1.09, 0.5 * (Math.sqrt(beta * beta + 4 * rE * rE) - beta));
+    const arcSpan = clamp((rE / Math.max(rShadow * 0.48, beta)) * 0.68, 0.22, 1.28);
+
     ctx.strokeStyle = KLEIN;
-    ctx.lineWidth = 1.6;
-    ctx.globalAlpha = ha * 0.85;
+    ctx.lineWidth = 1.4;
+    ctx.globalAlpha = ha * 0.72;
     ctx.beginPath();
-    ctx.arc(cx, cy, Math.min(Math.min(w, h) * 0.46, thetaPlus), srcAng - arcSpan * 0.45, srcAng + arcSpan * 0.45);
+    ctx.arc(cx, cy, Math.min(Math.min(w, h) * 0.46, thetaPlus), srcAng - arcSpan * 0.42, srcAng + arcSpan * 0.42);
     ctx.stroke();
 
-    // Secondary inverted Einstein-lensed arc on the opposite side of the Schwarzschild horizon
     const oppAng = srcAng + Math.PI;
     ctx.strokeStyle = ORCHID;
-    ctx.lineWidth = 1.8;
-    ctx.globalAlpha = ha * 0.88;
+    ctx.lineWidth = 1.65;
+    ctx.globalAlpha = ha * 0.84;
     ctx.beginPath();
-    ctx.arc(cx, cy, thetaMinus, oppAng - arcSpan * 0.62, oppAng + arcSpan * 0.62);
+    ctx.arc(cx, cy, thetaMinus, oppAng - arcSpan * 0.58, oppAng + arcSpan * 0.58);
     ctx.stroke();
 
-    // ASCII photon ticks along the secondary Einstein arc
-    ctx.font = `400 10.5px ${FONT_FAMILY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const arcSteps = 7;
-    for (let k = 0; k < arcSteps; k += 1) {
-      const f = (k / (arcSteps - 1) - 0.5) * 2;
-      const a = oppAng + f * arcSpan * 0.62;
-      const ax = cx + Math.cos(a) * thetaMinus;
-      const ay = cy + Math.sin(a) * thetaMinus;
-      ctx.fillStyle = Math.abs(f) < 0.35 ? ORCHID : KLEIN;
-      ctx.globalAlpha = ha * (1 - Math.abs(f) * 0.55) * 0.92;
-      ctx.fillText(Math.abs(f) < 0.35 ? '✦' : '·', Math.round(ax), Math.round(ay));
-    }
-
-    // Source star marker at pointer
-    if (beta > rHorizon * 1.02) {
-      ctx.fillStyle = KLEIN;
-      ctx.globalAlpha = ha * 0.95;
+    if (beta > rShadow * 1.02) {
+      ctx.fillStyle = WHITE_HOT;
+      ctx.globalAlpha = ha * 0.94;
       ctx.font = `400 12px ${FONT_FAMILY}`;
       ctx.fillText('✦', Math.round(io.x), Math.round(io.y));
-      drawCrosshair(ctx, io.x, io.y, 7, KLEIN, ha * 0.45);
+      drawCrosshair(ctx, io.x, io.y, 7, KLEIN, ha * 0.46);
     }
     ctx.restore();
   }
 
-  // Integrate & render infalling ASCII photons spiralling toward the 1.5 r_s photon sphere
+  // Integrate & render click-launched infalling geodesic photons (· ◦ ○ ✦) captured into the photon ring
   if (st.photons.length > 0) {
     ctx.font = `400 11px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const rPhoton = rHorizon * 1.15;
+    const rPhoton = rShadow * 1.06;
     for (let i = st.photons.length - 1; i >= 0; i -= 1) {
       const ph = st.photons[i];
       ph.age += io.dt;
-      if (ph.age >= ph.maxAge || ph.r < rHorizon * 0.99) {
+      if (ph.age >= ph.maxAge || ph.r < rShadow * 0.96) {
         st.photons.splice(i, 1);
         continue;
       }
-      // RK2-style orbital spiral inward with accelerating angular momentum near 1.5 r_s
-      const invR = clamp((rHorizon * 2.2) / Math.max(rPhoton, ph.r), 0.7, 3.6);
-      const accelIn = -34 * invR * invR;
-      ph.vr += accelIn * io.dt;
-      ph.r += ph.vr * io.dt * 0.58;
+      const invR = clamp((rShadow * 2.15) / Math.max(rPhoton, ph.r), 0.72, 3.8);
+      ph.vr += -38 * invR * invR * io.dt;
+      ph.r += ph.vr * io.dt * 0.56;
       ph.ang += ph.omega * invR * io.dt;
 
       const px = cx + Math.cos(ph.ang) * ph.r;
       const py = cy + Math.sin(ph.ang) * ph.r;
       ph.trail.push([px, py]);
-      if (ph.trail.length > 14) ph.trail.shift();
+      if (ph.trail.length > 15) ph.trail.shift();
 
-      const lifeFade = smoothstep(0, 0.1, ph.age) * (1 - smoothstep(ph.maxAge - 0.35, ph.maxAge, ph.age));
-      // Dotted geodesic wake
+      const lifeFade = smoothstep(0, 0.08, ph.age) * (1 - smoothstep(ph.maxAge - 0.35, ph.maxAge, ph.age));
       for (let ti = 0; ti < ph.trail.length; ti += 1) {
         const tf = (ti + 1) / ph.trail.length;
-        ctx.fillStyle = ph.orchid ? ORCHID : KLEIN;
-        ctx.globalAlpha = tf * lifeFade * 0.65;
+        ctx.fillStyle = ph.hot ? WHITE_HOT : KLEIN;
+        ctx.globalAlpha = tf * lifeFade * 0.72;
         ctx.fillRect(Math.round(ph.trail[ti][0]), Math.round(ph.trail[ti][1]), 2, 2);
       }
-      // Photon ASCII glyph
-      ctx.fillStyle = ph.r < rHorizon * 1.55 || ph.orchid ? ORCHID : KLEIN;
-      ctx.globalAlpha = lifeFade * 0.95;
+      ctx.fillStyle = ph.r < rShadow * 1.4 ? WHITE_HOT : ph.hot ? ORCHID : KLEIN;
+      ctx.globalAlpha = lifeFade * 0.96;
       ctx.fillText(ph.glyph, Math.round(px), Math.round(py));
     }
     ctx.globalAlpha = 1;
   }
 
-  // Geodesic reference ticks
-  drawCrosshair(ctx, cx, cy, 3, MIST, 0.5);
-  drawMicroLabel(ctx, 'r_s', cx + rHorizon * 0.35, cy, MIST, 'left', 0.78);
-  drawMicroLabel(ctx, '1.5 r_s · rk4', cx + rHorizon * 1.25, cy - rHorizon * 1.48, KLEIN, 'left', 0.82);
+  // --------------------------------------------------------------------------
+  // LAYER 7: Clean Minimal JetBrains Mono Scientific Telemetry Annotations
+  // --------------------------------------------------------------------------
+  const thetaDeg = Math.round(90 - (inc * 180) / Math.PI);
+  drawMicroLabel(ctx, 'kerr-schild · rk4 · a/M 0.94', 12, 14, MIST, 'left', 0.84);
+  drawMicroLabel(ctx, `θ_obs ${thetaDeg}° · I ∝ δ⁴`, w - 12, h - 13, MIST, 'right', 0.78);
+
+  // Subtle leader ticks extending cleanly into dark obsidian space (never overlapping bright halo!)
+  const [prStartX, prStartY] = bhToScreen(0.76, 0.78);
+  const [prEndX, prEndY] = bhToScreen(1.88, 1.68);
+  const [rsStartX, rsStartY] = bhToScreen(0.56, -0.78);
+  const [rsEndX, rsEndY] = bhToScreen(1.55, -1.42);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 212, 59, 0.46)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(prStartX, prStartY);
+  ctx.lineTo(prEndX, prEndY);
+  ctx.lineTo(Math.min(w - 10, prEndX + 14), prEndY);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(234, 239, 248, 0.32)';
+  ctx.beginPath();
+  ctx.moveTo(rsStartX, rsStartY);
+  ctx.lineTo(rsEndX, rsEndY);
+  ctx.lineTo(Math.min(w - 10, rsEndX + 10), rsEndY);
+  ctx.stroke();
+  ctx.restore();
+
+  drawMicroLabel(
+    ctx,
+    w < 390 ? '1.5 r_s' : '1.5 r_s · photon ring',
+    Math.min(w - 10, prEndX + 18),
+    prEndY,
+    KLEIN,
+    'left',
+    0.9,
+  );
+  drawMicroLabel(ctx, 'r_s', Math.min(w - 10, rsEndX + 14), rsEndY, MIST, 'left', 0.84);
 }
 
 /* ============================================================================
-   04 · CANVAS — Branching Conversation Tree with Live Branch Sprouting
-   ============================================================================ */
-function drawCanvasTree(ctx, w, h, t, io = createDefaultIo(w, h)) {
-  const baseNodes = [
-    { id: 'r', parent: -1, x: 0.14, y: 0.50, active: true, glyph: '●', label: 'root' },
-    { id: 'a', parent: 0, x: 0.38, y: 0.26, active: false, glyph: '○', label: 'branch a' },
-    { id: 'b', parent: 0, x: 0.40, y: 0.54, active: true, glyph: '●', label: 'branch b' },
-    { id: 'c', parent: 0, x: 0.36, y: 0.78, active: false, glyph: '○', label: 'branch c' },
-    { id: 'a1', parent: 1, x: 0.66, y: 0.18, active: false, glyph: '◦', label: '' },
-    { id: 'b1', parent: 2, x: 0.68, y: 0.42, active: true, glyph: '●', label: 'fork' },
-    { id: 'b2', parent: 2, x: 0.64, y: 0.66, active: false, glyph: '○', label: '' },
-    { id: 'c1', parent: 3, x: 0.60, y: 0.84, active: false, glyph: '◦', label: '' },
-  ];
-
-  const st = io.state;
-  if (!st.userNodes) {
-    st.userNodes = [];
-    st.sproutSeq = 0;
-    st.blossoms = [];
-  }
-
-  const nodes = baseNodes.concat(st.userNodes);
-  const ha = io.hoverAlpha;
-
-  // Click anywhere to dynamically sprout a living child thought branch + blossom burst
-  consumeNewPulses(io, (p) => {
-    let nearestIdx = 0;
-    let nearestDist = Infinity;
-    for (let i = 0; i < nodes.length; i += 1) {
-      const d = Math.hypot(nodes[i].x * w - p.x, nodes[i].y * h - p.y);
-      if (d < nearestDist) {
-        nearestDist = d;
-        nearestIdx = i;
-      }
-    }
-    const parent = nodes[nearestIdx];
-    let nx = clamp(p.x / w, 0.18, 0.90);
-    let ny = clamp(p.y / h, 0.12, 0.88);
-    // If clicked right on top of a node, offset child smoothly outward to the right
-    if (nearestDist < 34) {
-      const angle = (st.sproutSeq * 1.15 - 0.55) % 1.4 - 0.7;
-      nx = clamp(parent.x + 0.18 * Math.cos(angle), 0.22, 0.90);
-      ny = clamp(parent.y + 0.18 * Math.sin(angle), 0.14, 0.86);
-    }
-    st.sproutSeq += 1;
-    const child = {
-      id: `u${st.sproutSeq}`,
-      parent: nearestIdx < baseNodes.length ? nearestIdx : Math.min(baseNodes.length - 1, 5),
-      x: nx,
-      y: ny,
-      active: true,
-      glyph: st.sproutSeq % 2 === 0 ? '●' : '◎',
-      label: `fork ${String(st.sproutSeq).padStart(2, '0')}`,
-      bornAt: t,
-      user: true,
-    };
-    st.userNodes.push(child);
-    if (st.userNodes.length > 6) {
-      st.userNodes.shift();
-    }
-    // Blossom burst (@f_ai_rydust Klein-blue & orchid particles)
-    for (let k = 0; k < 22; k += 1) {
-      const ang = (k / 22) * Math.PI * 2 + hash2(k, st.sproutSeq) * 0.4;
-      const spd = 28 + hash2(k * 7, st.sproutSeq + 3) * 68;
-      st.blossoms.push({
-        x: nx * w,
-        y: ny * h,
-        vx: Math.cos(ang) * spd + 16,
-        vy: Math.sin(ang) * spd - 12,
-        life: 0,
-        maxLife: 0.95 + hash2(k, 41) * 0.55,
-        orchid: k % 3 === 0,
-        ch: k % 4 === 0 ? ['·', '+', '◦'][k % 3] : '',
-      });
-    }
-  });
-
-  // Rebuild unified node array after potential sprout
-  const allNodes = baseNodes.concat(st.userNodes);
-
-  // Detect hovered node & trace full root-to-node lineage path
-  let hoveredIdx = -1;
-  const lineageNodes = new Set();
-  const lineageEdges = new Set();
-  if (ha > 0.05) {
-    let bestD = 56;
-    for (let i = 0; i < allNodes.length; i += 1) {
-      const d = Math.hypot(allNodes[i].x * w - io.x, allNodes[i].y * h - io.y);
-      if (d < bestD) {
-        bestD = d;
-        hoveredIdx = i;
-      }
-    }
-    if (hoveredIdx >= 0) {
-      let cur = hoveredIdx;
-      let guard = 0;
-      while (cur >= 0 && guard < 16) {
-        lineageNodes.add(cur);
-        const par = allNodes[cur].parent;
-        if (par >= 0) lineageEdges.add(`${par}->${cur}`);
-        cur = par;
-        guard += 1;
-      }
-      // Gently shed hover pixel-blossom dust from hovered node
-      if (st.blossoms.length < 70 && hash2(Math.floor(t * 40), hoveredIdx) > 0.62) {
-        const hn = allNodes[hoveredIdx];
-        st.blossoms.push({
-          x: hn.x * w + (hash2(hoveredIdx, Math.floor(t * 50)) - 0.5) * 10,
-          y: hn.y * h + (hash2(Math.floor(t * 50), hoveredIdx) - 0.5) * 10,
-          vx: 24 + hash2(Math.floor(t * 60), 11) * 32,
-          vy: -14 + (hash2(19, Math.floor(t * 60)) - 0.5) * 26,
-          life: 0,
-          maxLife: 0.9,
-          orchid: hash2(Math.floor(t * 70), 3) > 0.65,
-          ch: '',
-        });
-      }
-    }
-  }
-
-  // Draw crisp dotted pixel-stepped cubic curves between nodes
-  for (let i = 1; i < allNodes.length; i += 1) {
-    const b = allNodes[i];
-    const ia = b.parent;
-    if (ia < 0 || !allNodes[ia]) continue;
-    const a = allNodes[ia];
-    const grow = b.user ? clamp((t - b.bornAt) / 0.34, 0.08, 1) : 1;
-    const easeGrow = 1 - Math.pow(1 - grow, 3);
-
-    const ax = a.x * w;
-    const ay = a.y * h;
-    const bx = lerp(ax, b.x * w, easeGrow);
-    const by = lerp(ay, b.y * h, easeGrow);
-    const midX = (ax + bx) * 0.5;
-    const inLineage = lineageEdges.has(`${ia}->${i}`);
-    const isActive = (a.active && b.active) || inLineage || b.user;
-
-    ctx.fillStyle = inLineage ? KLEIN : isActive ? KLEIN : INK;
-    ctx.globalAlpha = inLineage ? 0.98 : isActive ? 0.85 : hoveredIdx >= 0 ? lerp(0.28, 0.18, ha) : 0.28;
-    const steps = 42;
-    for (let s = 1; s < steps; s += 1) {
-      const u = s / steps;
-      const omt = 1 - u;
-      const px = omt * omt * omt * ax + 3 * omt * omt * u * midX + 3 * omt * u * u * midX + u * u * u * bx;
-      const py = omt * omt * omt * ay + 3 * omt * omt * u * ay + 3 * omt * u * u * by + u * u * u * by;
-      if (isActive || s % 2 === 0) {
-        const sz = inLineage ? 2.2 : isActive ? 2 : 1;
-        ctx.fillRect(Math.round(px), Math.round(py), sz, sz);
-      }
-    }
-
-    // Signal pulse sliding along active or hovered-lineage branch
-    if (isActive) {
-      const u = (t * (inLineage ? 0.82 : 0.45) + ia * 0.3 + i * 0.11) % 1;
-      const omt = 1 - u;
-      const px = omt * omt * omt * ax + 3 * omt * omt * u * midX + 3 * omt * u * u * midX + u * u * u * bx;
-      const py = omt * omt * omt * ay + 3 * omt * omt * u * ay + 3 * omt * u * u * by + u * u * u * by;
-      ctx.fillStyle = ORCHID;
-      ctx.globalAlpha = 0.94;
-      ctx.fillRect(Math.round(px) - 2, Math.round(py) - 2, 4, 4);
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  // Draw JetBrains Mono nodes
-  ctx.font = `500 13px ${FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i < allNodes.length; i += 1) {
-    const n = allNodes[i];
-    const grow = n.user ? clamp((t - n.bornAt) / 0.34, 0.08, 1) : 1;
-    const inLineage = lineageNodes.has(i);
-    const isHov = hoveredIdx === i;
-    const nx = Math.round(n.x * w);
-    const ny = Math.round(n.y * h);
-
-    ctx.fillStyle = isHov ? ORCHID : inLineage || n.active ? KLEIN : INK;
-    ctx.globalAlpha = grow;
-    ctx.fillText(isHov ? '◎' : n.glyph, nx, ny);
-    if (n.label) {
-      drawMicroLabel(ctx, n.label, nx, ny - 15, isHov ? ORCHID : inLineage || n.active ? KLEIN : MIST, 'center', 0.84 * grow);
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  // Sparse wind-drifting Klein-blue & orchid pixel blossoms shedding off active leaves
-  const emitters = [allNodes[5], allNodes[4], allNodes[6]];
-  for (let i = 0; i < 44; i += 1) {
-    const src = emitters[i % emitters.length];
-    const seed = hash2(i, 53);
-    const life = (t * (0.18 + seed * 0.14) + seed * 5.0) % 1;
-    const px = Math.round(src.x * w + 10 + life * w * (0.16 + hash2(i, 71) * 0.16));
-    const py = Math.round(src.y * h + Math.sin(life * 5.5 + i) * 18 - life * 16);
-    if (px > w - 6 || py < 6 || py > h - 6) continue;
-    ctx.fillStyle = i % 4 === 0 ? ORCHID : i % 3 === 0 ? INK : KLEIN;
-    ctx.globalAlpha = (1 - life) * 0.78;
-    ctx.fillRect(px, py, 2, 2);
-  }
-
-  // Interactive sprout/hover particle blossoms
-  ctx.font = `400 10px ${FONT_FAMILY}`;
-  for (let i = st.blossoms.length - 1; i >= 0; i -= 1) {
-    const bl = st.blossoms[i];
-    bl.life += io.dt;
-    if (bl.life >= bl.maxLife) {
-      st.blossoms.splice(i, 1);
-      continue;
-    }
-    bl.x += bl.vx * io.dt;
-    bl.y += bl.vy * io.dt;
-    bl.vx *= Math.exp(-io.dt * 1.8);
-    bl.vy *= Math.exp(-io.dt * 1.8);
-    const a = (1 - bl.life / bl.maxLife) * 0.92;
-    ctx.fillStyle = bl.orchid ? ORCHID : KLEIN;
-    ctx.globalAlpha = a;
-    if (bl.ch) {
-      ctx.fillText(bl.ch, Math.round(bl.x), Math.round(bl.y));
-    } else {
-      ctx.fillRect(Math.round(bl.x), Math.round(bl.y), 2, 2);
-    }
-  }
-  ctx.globalAlpha = 1;
-}
-
-/* ============================================================================
-   05 · DESIGN CANVAS — Live Cursor Stage, Draggable Marquee & Comment Pins
+   04 · DESIGN CANVAS — Infinite DOM Stage & Orca MCP Visual Grounding Studio
    ============================================================================ */
 function drawDesignCanvasArt(ctx, w, h, t, io = createDefaultIo(w, h)) {
-  // Pure borderless JetBrains Mono ASCII header & corner crop marks (zero solid box)
-  const x0 = Math.round(w * 0.10);
-  const y0 = Math.round(h * 0.14);
-  const bw = Math.round(w * 0.80);
-  const bh = Math.round(h * 0.70);
+  const compact = w < 430;
+  const padX = Math.round(w * 0.035);
+  const padY = Math.round(h * 0.06);
+  const innerW = w - padX * 2;
+  const innerH = h - padY * 2;
   const ha = io.hoverAlpha;
+
+  const yHdr = padY + 6;
+  const yStage = padY + 24;
+  const hStage = Math.max(110, innerH - 28);
+
+  const stageX = padX;
+  const stageW = Math.round(innerW * (compact ? 0.61 : 0.66));
+  const divX = stageX + stageW + (compact ? 6 : 10);
+  const sideX = divX + (compact ? 8 : 12);
+  const sideW = Math.max(76, padX + innerW - sideX);
 
   const st = io.state;
   if (typeof st.mqOffX !== 'number') {
@@ -961,108 +1174,376 @@ function drawDesignCanvasArt(ctx, w, h, t, io = createDefaultIo(w, h)) {
     st.draggingMarquee = false;
     st.userPins = [];
     st.pinSeq = 3;
+    st.lastDroppedAt = -99;
   }
 
-  const baseMx = Math.round(x0 + bw * 0.23);
-  const baseMy = Math.round(y0 + 52);
-  const mw = Math.round(bw * 0.46);
-  const mh = Math.round(bh * 0.48);
+  // Artboard A (Desktop 1440x900) & Artboard B (Mobile 390x844) geometry inside spatial stage
+  const abA = {
+    x: Math.round(stageX + stageW * 0.09),
+    y: Math.round(yStage + hStage * 0.16),
+    w: Math.round(stageW * 0.56),
+    h: Math.round(hStage * 0.58),
+    title: compact ? 'hero · 1440' : 'artboard · hero-desktop [1440×900]',
+  };
+  const abB = {
+    x: Math.round(stageX + stageW * 0.69),
+    y: Math.round(yStage + hStage * 0.28),
+    w: Math.round(stageW * 0.25),
+    h: Math.round(hStage * 0.58),
+    title: compact ? 'mob · 390' : 'mobile [390×844]',
+  };
 
-  // Dragging inside the stage repositions the dashed Klein-blue focus marquee frame
+  // Concrete DOM element boxes inside Artboard A & B
+  const domNodes = [
+    {
+      id: '01',
+      selector: '<canvas.hero>',
+      shortSel: '<hero>',
+      note: 'grounded · 12px',
+      shortNote: 'grounded',
+      x: abA.x + 8,
+      y: abA.y + 8,
+      w: abA.w - 16,
+      h: Math.round(abA.h * 0.28),
+      color: KLEIN,
+    },
+    {
+      id: '02',
+      selector: '.cta-row',
+      shortSel: '.cta-row',
+      note: '24px gap · ok',
+      shortNote: '24px gap',
+      x: abA.x + Math.round(abA.w * 0.16),
+      y: abA.y + Math.round(abA.h * 0.44),
+      w: Math.round(abA.w * 0.68),
+      h: Math.round(abA.h * 0.15),
+      color: INK,
+    },
+    {
+      id: '03',
+      selector: '@mobile.card',
+      shortSel: '@mobile',
+      note: 'aligned · Δ0',
+      shortNote: 'aligned',
+      x: abB.x + 6,
+      y: abB.y + Math.round(abB.h * 0.44),
+      w: abB.w - 12,
+      h: Math.round(abB.h * 0.34),
+      color: ORCHID,
+    },
+  ];
+
+  // Draggable solar-gold focus marquee frame (defaults snugly framing <canvas.hero> & .cta-row)
+  const baseMx = abA.x + Math.round(abA.w * 0.08);
+  const baseMy = abA.y + Math.round(abA.h * 0.06);
+  const mw = Math.round(abA.w * 0.72);
+  const mh = Math.round(abA.h * 0.56);
+
   if (io.down && !st.draggingMarquee && io.dragging) {
     const curMx = baseMx + st.mqOffX;
     const curMy = baseMy + st.mqOffY;
-    if (io.x >= curMx - 24 && io.x <= curMx + mw + 24 && io.y >= curMy - 24 && io.y <= curMy + mh + 24) {
+    if (
+      io.x >= curMx - 24 &&
+      io.x <= curMx + mw + 24 &&
+      io.y >= curMy - 24 &&
+      io.y <= curMy + mh + 24
+    ) {
       st.draggingMarquee = true;
     }
   }
-  if (!io.down) {
-    st.draggingMarquee = false;
-  }
+  if (!io.down) st.draggingMarquee = false;
   if (st.draggingMarquee && io.dragging) {
-    const minOffX = x0 + 10 - baseMx;
-    const maxOffX = x0 + bw - mw - 10 - baseMx;
-    const minOffY = y0 + 34 - baseMy;
-    const maxOffY = y0 + bh - mh - 8 - baseMy;
+    const minOffX = stageX + 12 - baseMx;
+    const maxOffX = stageX + stageW - mw - 8 - baseMx;
+    const minOffY = yStage + 18 - baseMy;
+    const maxOffY = yStage + hStage - mh - 8 - baseMy;
     st.mqOffX = clamp(st.mqOffX + io.dragDx, minOffX, maxOffX);
     st.mqOffY = clamp(st.mqOffY + io.dragDy, minOffY, maxOffY);
   }
 
-  // Click drops a new numbered spatial comment pin (● 04, ● 05...) with coordinate ping
-  consumeNewPulses(io, (p) => {
-    st.pinSeq += 1;
-    const px = clamp(p.x, x0 + 18, x0 + bw - 26);
-    const py = clamp(p.y, y0 + 34, y0 + bh - 12);
-    st.userPins.push({
-      rx: (px - x0) / bw,
-      ry: (py - y0) / bh,
-      num: String(st.pinSeq).padStart(2, '0'),
-      color: st.pinSeq % 2 === 0 ? KLEIN : ORCHID,
-      filled: true,
-      bornAt: t,
-    });
-    if (st.userPins.length > 6) {
-      st.userPins.shift();
-    }
-  });
-
   const mx = Math.round(baseMx + st.mqOffX);
   const my = Math.round(baseMy + st.mqOffY);
 
-  ctx.font = `400 11px ${FONT_FAMILY}`;
+  // Click anywhere inside the spatial stage to drop a new numbered review pin (#04, #05...)
+  consumeNewPulses(io, (p) => {
+    st.pinSeq += 1;
+    const px = clamp(p.x, stageX + 20, stageX + stageW - 18);
+    const py = clamp(p.y, yStage + 22, yStage + hStage - 14);
+    const insideA = px >= abA.x && px <= abA.x + abA.w && py >= abA.y && py <= abA.y + abA.h;
+    const insideB = px >= abB.x && px <= abB.x + abB.w && py >= abB.y && py <= abB.y + abB.h;
+    const tag = insideA ? 'hero.node' : insideB ? 'mobile.node' : `stage(${Math.round(px - stageX)},${Math.round(py - yStage)})`;
+    st.userPins.push({
+      rx: (px - stageX) / stageW,
+      ry: (py - yStage) / hStage,
+      num: String(st.pinSeq).padStart(2, '0'),
+      selector: tag,
+      shortSel: insideA ? 'hero.pin' : insideB ? 'mob.pin' : `pin.${st.pinSeq}`,
+      note: 'mcp · pinned',
+      shortNote: 'pinned',
+      color: st.pinSeq % 2 === 0 ? KLEIN : ORCHID,
+      bornAt: t,
+    });
+    st.lastDroppedAt = t;
+    if (st.userPins.length > 2) st.userPins.shift();
+  });
+
+  // --------------------------------------------------------------------------
+  // 1. Borderless Studio Header Bar
+  // --------------------------------------------------------------------------
+  ctx.font = `400 ${compact ? 9.5 : 10.5}px ${FONT_FAMILY}`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
-  ctx.fillText('//////  canvas.stage', x0 + 6, y0 + 6);
+  const hdrTitle = compact ? '////// design-canvas' : '//////  design-canvas · infinite dom';
+  ctx.fillText(hdrTitle, stageX, yHdr);
 
-  const dotsStart = x0 + 162;
-  const dotsEnd = x0 + bw - 54;
+  const hdrTitleW = ctx.measureText(hdrTitle).width;
+  const statusStr = compact ? 'orca mcp ●' : 'orca mcp · focus_session ●';
+  const statusW = ctx.measureText(statusStr).width;
   ctx.fillStyle = MIST;
-  ctx.globalAlpha = 0.55;
-  for (let dx = dotsStart; dx < dotsEnd; dx += 8) {
-    ctx.fillText('·', dx, y0 + 6);
+  ctx.globalAlpha = 0.42;
+  for (let dx = stageX + hdrTitleW + 12; dx < padX + innerW - statusW - 12; dx += 8) {
+    ctx.fillText('·', dx, yHdr);
   }
-  ctx.globalAlpha = 0.85;
-  ctx.fillStyle = INK;
+  ctx.globalAlpha = 0.92;
   ctx.textAlign = 'right';
-  ctx.fillText('□ □ □', x0 + bw - 6, y0 + 6);
-  ctx.globalAlpha = 1;
-
-  // Pure ASCII corner crop marks framing the open spatial stage
-  ctx.font = `400 12px ${FONT_FAMILY}`;
-  ctx.textAlign = 'center';
   ctx.fillStyle = MIST;
-  ctx.globalAlpha = 0.65;
-  ctx.fillText('┌', x0 + 4, y0 + 28);
-  ctx.fillText('┐', x0 + bw - 4, y0 + 28);
-  ctx.fillText('└', x0 + 4, y0 + bh);
-  ctx.fillText('┘', x0 + bw - 4, y0 + bh);
+  const statusBase = statusStr.slice(0, -1);
+  ctx.fillText(statusBase, padX + innerW - 10, yHdr);
+  ctx.fillStyle = KLEIN;
+  ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 3.1);
+  ctx.fillText('●', padX + innerW, yHdr);
   ctx.globalAlpha = 1;
 
-  // Sparse registration '+' crosshair matrix floating directly on open white space
-  const cols = 6;
-  const rows = 4;
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const cx = x0 + (bw / (cols + 1)) * (c + 1);
-      const cy = y0 + 36 + ((bh - 42) / (rows + 1)) * (r + 1);
-      const nearPtr = ha > 0.02 ? Math.exp(-Math.pow(Math.hypot(cx - io.x, cy - io.y) / 68, 2)) * ha : 0;
-      drawCrosshair(ctx, cx, cy, nearPtr > 0.35 ? 4 : 3, nearPtr > 0.35 ? KLEIN : MIST, 0.42 + nearPtr * 0.48);
+  // --------------------------------------------------------------------------
+  // 2. Spatial Coordinate Rulers & Responsive Dot-Matrix Grid (Left Stage)
+  // --------------------------------------------------------------------------
+  drawRulerTicks(ctx, stageX + 16, yStage, stageW - 22, 16, false, MIST, 0.38);
+  drawRulerTicks(ctx, stageX, yStage + 12, hStage - 16, 12, true, MIST, 0.34);
+  const rulerMarks = ['-120', '0', '+120', '+240'];
+  for (let i = 0; i < rulerMarks.length; i += 1) {
+    const rx = stageX + 22 + (i / (rulerMarks.length - 1)) * (stageW - 40);
+    drawMicroLabel(ctx, rulerMarks[i], rx, yStage + 12, MIST, 'center', 0.52);
+  }
+
+  // Subtle '+' / '·' spatial registration matrix illuminating near pointer or marquee
+  const gCols = compact ? 6 : 8;
+  const gRows = 5;
+  for (let r = 0; r < gRows; r += 1) {
+    for (let c = 0; c < gCols; c += 1) {
+      const gx = stageX + 18 + ((stageW - 28) / (gCols - 1)) * c;
+      const gy = yStage + 24 + ((hStage - 32) / (gRows - 1)) * r;
+      const dPtr = ha > 0.02 ? Math.exp(-Math.pow(Math.hypot(gx - io.x, gy - io.y) / 62, 2)) * ha : 0;
+      if ((r + c) % 2 === 0) {
+        drawCrosshair(ctx, gx, gy, dPtr > 0.35 ? 3 : 2, dPtr > 0.35 ? KLEIN : MIST, 0.24 + dPtr * 0.55);
+      } else {
+        ctx.fillStyle = dPtr > 0.35 ? KLEIN : MIST;
+        ctx.globalAlpha = 0.24 + dPtr * 0.45;
+        ctx.fillRect(Math.round(gx), Math.round(gy), 1, 1);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Helper to draw crisp architectural ASCII artboard frames (zero thick solid boxes)
+  const drawArtboardFrame = (ab, highlighted) => {
+    ctx.save();
+    ctx.fillStyle = highlighted ? 'rgba(255, 212, 59, 0.035)' : 'rgba(234, 239, 248, 0.022)';
+    ctx.fillRect(ab.x, ab.y, ab.w, ab.h);
+
+    ctx.strokeStyle = highlighted ? 'rgba(255, 212, 59, 0.55)' : 'rgba(234, 239, 248, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    ctx.strokeRect(ab.x + 0.5, ab.y + 0.5, ab.w - 1, ab.h - 1);
+    ctx.setLineDash([]);
+
+    ctx.font = `400 10px ${FONT_FAMILY}`;
+    ctx.fillStyle = highlighted ? KLEIN : INK;
+    ctx.globalAlpha = highlighted ? 0.95 : 0.65;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('┌', ab.x, ab.y);
+    ctx.fillText('┐', ab.x + ab.w, ab.y);
+    ctx.fillText('└', ab.x, ab.y + ab.h);
+    ctx.fillText('┘', ab.x + ab.w, ab.y + ab.h);
+    ctx.restore();
+
+    drawMicroLabel(ctx, ab.title, ab.x + 2, ab.y - 10, highlighted ? KLEIN : MIST, 'left', highlighted ? 0.95 : 0.78);
+  };
+
+  // Detect marquee overlap against artboards & DOM nodes
+  const rectsOverlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
+    ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+
+  let overlappedNode = null;
+  for (let i = 0; i < domNodes.length; i += 1) {
+    const nd = domNodes[i];
+    if (rectsOverlap(mx, my, mw, mh, nd.x, nd.y, nd.w, nd.h)) {
+      overlappedNode = nd;
+      break;
     }
   }
 
-  // Bayer-dithered ghost marquee selection + ASCII corner/edge glyphs
+  const hoverAbA = ha > 0.05 && io.x >= abA.x && io.x <= abA.x + abA.w && io.y >= abA.y && io.y <= abA.y + abA.h;
+  const hoverAbB = ha > 0.05 && io.x >= abB.x && io.x <= abB.x + abB.w && io.y >= abB.y && io.y <= abB.y + abB.h;
+
+  // Delicate alignment snap rail connecting Artboard A & Artboard B baselines
+  ctx.save();
+  ctx.strokeStyle = 'rgba(234, 239, 248, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 4]);
+  ctx.beginPath();
+  ctx.moveTo(abA.x + abA.w + 4, abB.y);
+  ctx.lineTo(abB.x - 4, abB.y);
+  ctx.moveTo(abA.x + abA.w + 4, abA.y + abA.h);
+  ctx.lineTo(abB.x - 4, abA.y + abA.h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // --------------------------------------------------------------------------
+  // 3. Artboard A — Hero Desktop Wireframe (Mini Bayer Solar Dome + Cube)
+  // --------------------------------------------------------------------------
+  drawArtboardFrame(abA, hoverAbA || (st.draggingMarquee && overlappedNode?.id !== '03'));
+
+  // 3a. Mini 4x4 Bayer-dithered Solar Dome inside <canvas.hero>
+  const heroBox = domNodes[0];
+  const domeCx = heroBox.x + heroBox.w * 0.5;
+  const domeR = Math.min(heroBox.w * 0.34, heroBox.h * 0.92);
+  const dCell = 2;
+  for (let y = heroBox.y + 1; y < heroBox.y + heroBox.h - 1; y += dCell) {
+    const gy = Math.floor(y / dCell);
+    for (let x = heroBox.x + 2; x < heroBox.x + heroBox.w - 2; x += dCell) {
+      const gx = Math.floor(x / dCell);
+      const dx = (x - domeCx) / Math.max(8, domeR);
+      const dy = (y - heroBox.y) / Math.max(8, domeR * 0.88);
+      const dist = Math.hypot(dx, dy);
+      const fluteMod = 0.84 + 0.16 * Math.cos(x * 0.72);
+      const val = clamp((1.05 - dist) * 1.15 * fluteMod, 0, 1);
+      if (val > 0.08 && val > bayer(gx, gy)) {
+        ctx.fillStyle = val > 0.76 ? WHITE_HOT : val > 0.48 ? KLEIN : ORCHID;
+        ctx.fillRect(x, y, dCell - 0.3, dCell - 0.3);
+      }
+    }
+  }
+  // Subtle flute vertical hairline ticks across mini solar band
+  ctx.fillStyle = 'rgba(234, 239, 248, 0.14)';
+  for (let fx = heroBox.x + 8; fx < heroBox.x + heroBox.w - 6; fx += 9) {
+    ctx.fillRect(fx, heroBox.y, 1, heroBox.h);
+  }
+
+  // 3b. Typographic headline bar + .cta-row inside Artboard A
+  const ctaBox = domNodes[1];
+  const hlY = abA.y + Math.round(abA.h * 0.36);
+  ctx.fillStyle = INK;
+  ctx.globalAlpha = 0.82;
+  const hlW = Math.round(abA.w * 0.44);
+  ctx.fillRect(Math.round(abA.x + (abA.w - hlW) * 0.5), hlY, hlW, 3);
+  ctx.globalAlpha = 1;
+
+  ctx.font = `400 ${compact ? 7.5 : 8.5}px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = MIST;
+  ctx.globalAlpha = 0.85;
+  ctx.fillText(compact ? 'gh↗ in↗ cv↗' : 'github ↗  linkedin ↗  resume ↗', Math.round(ctaBox.x + ctaBox.w * 0.5), Math.round(ctaBox.y + ctaBox.h * 0.5));
+  ctx.globalAlpha = 1;
+
+  // 3c. Mini rotating isometric 3D wireframe specimen cube inside lower Artboard A
+  const specCx = abA.x + abA.w * 0.5;
+  const specCy = abA.y + abA.h * 0.78;
+  const specR = Math.min(abA.w * 0.15, abA.h * 0.16);
+  const sYaw = t * 0.52 + 0.78;
+  const sTilt = 0.54;
+  const csY = Math.cos(sYaw);
+  const snY = Math.sin(sYaw);
+  const csT = Math.cos(sTilt);
+  const snT = Math.sin(sTilt);
+  const cubeV = [
+    [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+    [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+  ].map(([vx, vy, vz]) => {
+    const x1 = vx * csY + vz * snY;
+    const z1 = -vx * snY + vz * csY;
+    const y2 = vy * csT - z1 * snT;
+    return [specCx + x1 * specR * 0.65, specCy - y2 * specR * 0.65];
+  });
+  const cubeE = [
+    [0, 1], [1, 2], [2, 3], [3, 0],
+    [4, 5], [5, 6], [6, 7], [7, 4],
+    [0, 4], [1, 5], [2, 6], [3, 7],
+  ];
+  ctx.save();
+  ctx.strokeStyle = 'rgba(234, 239, 248, 0.36)';
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < cubeE.length; i += 1) {
+    const [a, b] = cubeE[i];
+    ctx.beginPath();
+    ctx.moveTo(cubeV[a][0], cubeV[a][1]);
+    ctx.lineTo(cubeV[b][0], cubeV[b][1]);
+    ctx.stroke();
+  }
   ctx.fillStyle = KLEIN;
-  ctx.globalAlpha = st.draggingMarquee ? 0.34 : 0.24;
-  for (let y = my + 6; y < my + mh - 4; y += 4) {
-    for (let x = mx + 6; x < mx + mw - 4; x += 4) {
-      if (bayer(Math.floor(x / 4), Math.floor(y / 4)) < 0.24) {
+  ctx.font = `400 9px ${FONT_FAMILY}`;
+  ctx.fillText('✦', Math.round(specCx), Math.round(specCy));
+  ctx.restore();
+
+  // --------------------------------------------------------------------------
+  // 4. Artboard B — Mobile 390x844 Wireframe Card
+  // --------------------------------------------------------------------------
+  drawArtboardFrame(abB, hoverAbB || (st.draggingMarquee && overlappedNode?.id === '03'));
+
+  // Mini mobile top Bayer solar arc
+  const mBandH = Math.round(abB.h * 0.16);
+  for (let y = abB.y + 4; y < abB.y + 4 + mBandH; y += 2) {
+    for (let x = abB.x + 5; x < abB.x + abB.w - 5; x += 2) {
+      const dx = (x - (abB.x + abB.w * 0.5)) / Math.max(6, abB.w * 0.36);
+      const dy = (y - (abB.y + 4)) / Math.max(6, mBandH * 0.95);
+      const val = clamp(1.0 - Math.hypot(dx, dy), 0, 1);
+      if (val > 0.14 && val > bayer(Math.floor(x / 2), Math.floor(y / 2))) {
+        ctx.fillStyle = val > 0.58 ? KLEIN : ORCHID;
+        ctx.fillRect(x, y, 1.7, 1.7);
+      }
+    }
+  }
+  // Stacked mobile wireframe rows + highlighted @mobile.card
+  ctx.fillStyle = INK;
+  ctx.globalAlpha = 0.72;
+  ctx.fillRect(abB.x + 8, abB.y + Math.round(abB.h * 0.28), Math.max(10, abB.w - 16), 2);
+  ctx.fillStyle = MIST;
+  ctx.fillRect(abB.x + 11, abB.y + Math.round(abB.h * 0.35), Math.max(8, abB.w - 22), 1.5);
+  ctx.globalAlpha = 1;
+
+  const mobCard = domNodes[2];
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 122, 20, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 2]);
+  ctx.strokeRect(mobCard.x + 0.5, mobCard.y + 0.5, mobCard.w - 1, mobCard.h - 1);
+  ctx.setLineDash([]);
+  ctx.fillStyle = KLEIN;
+  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('✦', Math.round(mobCard.x + mobCard.w * 0.5), Math.round(mobCard.y + mobCard.h * 0.42));
+  ctx.fillStyle = MIST;
+  ctx.fillRect(mobCard.x + 6, Math.round(mobCard.y + mobCard.h * 0.72), Math.max(6, mobCard.w - 12), 1.5);
+  ctx.restore();
+
+  // --------------------------------------------------------------------------
+  // 5. Draggable Solar-Gold Focus Marquee + Smart Δx / Δy Redline Guides
+  // --------------------------------------------------------------------------
+  ctx.fillStyle = KLEIN;
+  ctx.globalAlpha = st.draggingMarquee ? 0.22 : 0.12;
+  for (let y = my + 5; y < my + mh - 4; y += 4) {
+    for (let x = mx + 5; x < mx + mw - 4; x += 4) {
+      if (bayer(Math.floor(x / 4), Math.floor(y / 4)) < 0.22) {
         ctx.fillRect(x, y, 2, 2);
       }
     }
   }
-  ctx.globalAlpha = st.draggingMarquee ? 0.98 : 0.82;
-  ctx.font = `400 10.5px ${FONT_FAMILY}`;
+  ctx.globalAlpha = st.draggingMarquee ? 0.98 : 0.78;
+  ctx.font = `400 10px ${FONT_FAMILY}`;
   ctx.fillStyle = KLEIN;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1070,68 +1551,332 @@ function drawDesignCanvasArt(ctx, w, h, t, io = createDefaultIo(w, h)) {
   ctx.fillText('┐', mx + mw, my);
   ctx.fillText('└', mx, my + mh);
   ctx.fillText('┘', mx + mw, my + mh);
-  for (let x = mx + 12; x <= mx + mw - 12; x += 12) {
+  for (let x = mx + 10; x <= mx + mw - 10; x += 10) {
     ctx.fillText('·', x, my);
     ctx.fillText('·', x, my + mh);
   }
-  for (let y = my + 12; y <= my + mh - 12; y += 12) {
+  for (let y = my + 10; y <= my + mh - 10; y += 10) {
     ctx.fillText('┆', mx, y);
     ctx.fillText('┆', mx + mw, y);
   }
   ctx.globalAlpha = 1;
 
-  // Base spatial comment pins floating gently (01 & 02 move cleanly with marquee frame)
+  // Smart redline Δx / Δy guides when dragging marquee or hovering near artboards
+  const showGuides = st.draggingMarquee || ha > 0.25;
+  if (showGuides) {
+    const refAb = mx + mw * 0.5 > abB.x - 10 ? abB : abA;
+    const dxGap = Math.round(mx - refAb.x);
+    const dyGap = Math.round(my - refAb.y);
+    const gAlpha = st.draggingMarquee ? 0.92 : ha * 0.58;
+    ctx.save();
+    ctx.strokeStyle = ORCHID;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = gAlpha;
+    // Horizontal redline between refAb left edge & marquee left edge
+    if (Math.abs(dxGap) > 2) {
+      const gy = Math.round(my + mh * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(refAb.x, gy);
+      ctx.lineTo(mx, gy);
+      ctx.stroke();
+      drawMicroLabel(ctx, `Δx ${Math.abs(dxGap)}`, (refAb.x + mx) * 0.5, gy - 8, ORCHID, 'center', gAlpha);
+    }
+    // Vertical redline between refAb top edge & marquee top edge
+    if (Math.abs(dyGap) > 2) {
+      const gx = Math.round(mx + mw * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(gx, refAb.y);
+      ctx.lineTo(gx, my);
+      ctx.stroke();
+      drawMicroLabel(ctx, `Δy ${Math.abs(dyGap)}`, gx + 14, (refAb.y + my) * 0.5, ORCHID, 'left', gAlpha);
+    }
+    ctx.restore();
+  }
+
+  // --------------------------------------------------------------------------
+  // 6. Build Unified Review Pins (01, 02, 03 + user-dropped 04+) & Sidebar Rows
+  // --------------------------------------------------------------------------
   const pins = [
-    { x: mx + mw * 0.28, y: my + mh * 0.38, num: '01', color: KLEIN, filled: true, bornAt: -10 },
-    { x: mx + mw * 0.86, y: my + mh * 0.72, num: '02', color: INK, filled: false, bornAt: -10 },
-    { x: x0 + bw * 0.82, y: y0 + bh * 0.34, num: '03', color: ORCHID, filled: true, bornAt: -10 },
+    {
+      x: heroBox.x + heroBox.w * 0.34,
+      y: heroBox.y + heroBox.h * 0.54,
+      num: '01',
+      selector: domNodes[0].selector,
+      shortSel: domNodes[0].shortSel,
+      note: domNodes[0].note,
+      shortNote: domNodes[0].shortNote,
+      color: KLEIN,
+      bornAt: -10,
+      node: domNodes[0],
+    },
+    {
+      x: ctaBox.x + ctaBox.w + 4,
+      y: ctaBox.y + ctaBox.h * 0.52,
+      num: '02',
+      selector: domNodes[1].selector,
+      shortSel: domNodes[1].shortSel,
+      note: domNodes[1].note,
+      shortNote: domNodes[1].shortNote,
+      color: INK,
+      bornAt: -10,
+      node: domNodes[1],
+    },
+    {
+      x: mobCard.x + mobCard.w * 0.52,
+      y: mobCard.y + mobCard.h * 0.44,
+      num: '03',
+      selector: domNodes[2].selector,
+      shortSel: domNodes[2].shortSel,
+      note: domNodes[2].note,
+      shortNote: domNodes[2].shortNote,
+      color: ORCHID,
+      bornAt: -10,
+      node: domNodes[2],
+    },
   ];
   for (let i = 0; i < st.userPins.length; i += 1) {
     const up = st.userPins[i];
     pins.push({
-      x: x0 + up.rx * bw,
-      y: y0 + up.ry * bh,
+      x: stageX + up.rx * stageW,
+      y: yStage + up.ry * hStage,
       num: up.num,
+      selector: up.selector,
+      shortSel: up.shortSel,
+      note: up.note,
+      shortNote: up.shortNote,
       color: up.color,
-      filled: up.filled,
       bornAt: up.bornAt,
+      node: null,
     });
+  }
+
+  // Vertical dotted divider separating Infinite DOM Canvas from Orca MCP Sidebar
+  ctx.fillStyle = MIST;
+  ctx.globalAlpha = 0.36;
+  ctx.font = `400 10px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let y = yStage + 4; y < yStage + hStage - 2; y += 11) {
+    ctx.fillText('┆', divX, y);
+  }
+  ctx.globalAlpha = 1;
+
+  // Compute Orca MCP Sidebar row coordinates first so optical Bezier tethers land accurately!
+  const sideTitleY = yStage + 8;
+  const rowsTopY = yStage + (compact ? 26 : 30);
+  const rowPitch = Math.min(compact ? 30 : 38, Math.floor((hStage - 54) / Math.max(3, pins.length)));
+
+  // Determine active pin: recent user click > pointer hover on pin/sidebar > dragged marquee overlap > autonomous MCP agent cycle
+  let activeIdx = Math.floor((t * 0.34) % 3);
+  if (st.userPins.length > 0 && t - st.lastDroppedAt < 2.8) {
+    activeIdx = pins.length - 1;
+  }
+  if (st.draggingMarquee && overlappedNode) {
+    const idx = pins.findIndex((p) => p.num === overlappedNode.id);
+    if (idx >= 0) activeIdx = idx;
+  }
+  if (ha > 0.08 && !st.draggingMarquee) {
+    // Check hover over pins on canvas
+    let bestD = 32;
+    for (let i = 0; i < pins.length; i += 1) {
+      const d = Math.hypot(pins[i].x - io.x, pins[i].y - io.y);
+      if (d < bestD) {
+        bestD = d;
+        activeIdx = i;
+      }
+    }
+    // Check hover over MCP sidebar grounding rows
+    if (io.x >= sideX - 6 && io.x <= sideX + sideW + 4) {
+      for (let i = 0; i < pins.length; i += 1) {
+        const ry = rowsTopY + i * rowPitch;
+        if (io.y >= ry - 6 && io.y <= ry + rowPitch - 4) {
+          activeIdx = i;
+          break;
+        }
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 7. Borderless Orca MCP Visual Grounding Sidebar Stream (Right ~31%)
+  // --------------------------------------------------------------------------
+  drawMicroLabel(
+    ctx,
+    compact ? 'mcp · session' : 'mcp · focus_session',
+    sideX,
+    sideTitleY,
+    KLEIN,
+    'left',
+    0.92,
+  );
+  if (!compact) {
+    const pulseGlyphs = ['·', '◦', '●', '◦', '·'];
+    const pIdx = Math.floor(t * 4) % pulseGlyphs.length;
+    drawMicroLabel(ctx, pulseGlyphs[pIdx], sideX + sideW - 2, sideTitleY, ORCHID, 'right', 0.85);
   }
 
   for (let i = 0; i < pins.length; i += 1) {
     const p = pins[i];
-    const bob = Math.sin(t * 1.2 + i * 2.1) * 3;
+    const isAct = i === activeIdx;
+    const ry = rowsTopY + i * rowPitch;
+
+    if (isAct) {
+      // Subtle translucent highlight band (zero solid border — pure Solar Dark typography)
+      ctx.fillStyle = 'rgba(255, 212, 59, 0.08)';
+      ctx.fillRect(sideX - 4, ry - 7, sideW + 6, rowPitch - 5);
+    }
+
+    const headText = `${isAct ? '▸' : '·'} #${p.num} ${compact ? p.shortSel : p.selector}`;
+    ctx.font = `${isAct ? '500' : '400'} ${compact ? 8.5 : 9.5}px ${FONT_FAMILY}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isAct ? WHITE_HOT : INK;
+    ctx.globalAlpha = isAct ? 0.98 : 0.66;
+    ctx.fillText(headText, sideX, ry + 1);
+
+    ctx.font = `400 ${compact ? 7.5 : 8.5}px ${FONT_FAMILY}`;
+    ctx.fillStyle = isAct ? p.color : MIST;
+    ctx.globalAlpha = isAct ? 0.92 : 0.62;
+    ctx.fillText(`  ${compact ? p.shortNote : p.note}`, sideX + 6, ry + (compact ? 11 : 13));
+    ctx.globalAlpha = 1;
+  }
+
+  // Sidebar live MCP inspector tool readout at bottom
+  const activePin = pins[activeIdx] || pins[0];
+  const footY = yStage + hStage - 8;
+  const cmdText = st.draggingMarquee
+    ? `> snap(Δ${Math.round(st.mqOffX)},${Math.round(st.mqOffY)})`
+    : compact
+      ? `> inspect(${activePin.shortSel})`
+      : `> inspect_node("${activePin.selector}")`;
+  drawMicroLabel(ctx, cmdText, sideX, footY, KLEIN, 'left', 0.82);
+
+  // --------------------------------------------------------------------------
+  // 8. Animated Optical Cubic-Bezier MCP Grounding Tethers + Data Packets
+  // --------------------------------------------------------------------------
+  for (let i = 0; i < pins.length; i += 1) {
+    const p = pins[i];
+    const isAct = i === activeIdx;
+    const sx = p.x;
+    const sy = p.y;
+    const ex = sideX - 6;
+    const ey = rowsTopY + i * rowPitch + 2;
+    const c1x = lerp(sx, divX, 0.72);
+    const c1y = sy;
+    const c2x = lerp(divX, ex, 0.35);
+    const c2y = ey;
+
+    // Dotted cubic-Bezier optical tether
+    const steps = isAct ? 38 : 22;
+    for (let s = 1; s < steps; s += 1) {
+      const u = s / steps;
+      const omt = 1 - u;
+      const bx = omt * omt * omt * sx + 3 * omt * omt * u * c1x + 3 * omt * u * u * c2x + u * u * u * ex;
+      const by = omt * omt * omt * sy + 3 * omt * omt * u * c1y + 3 * omt * u * u * c2y + u * u * u * ey;
+      ctx.fillStyle = isAct ? p.color : MIST;
+      ctx.globalAlpha = isAct ? 0.82 : 0.22;
+      const sz = isAct ? 1.8 : 1.1;
+      ctx.fillRect(Math.round(bx), Math.round(by), sz, sz);
+    }
+
+    // Traveling solar-gold data packet along active tether!
+    if (isAct) {
+      const pu = (t * 0.78 + i * 0.23) % 1;
+      for (let tail = 0; tail < 5; tail += 1) {
+        const u = clamp(pu - tail * 0.028, 0, 1);
+        const omt = 1 - u;
+        const px = omt * omt * omt * sx + 3 * omt * omt * u * c1x + 3 * omt * u * u * c2x + u * u * u * ex;
+        const py = omt * omt * omt * sy + 3 * omt * omt * u * c1y + 3 * omt * u * u * c2y + u * u * u * ey;
+        ctx.fillStyle = tail === 0 ? WHITE_HOT : KLEIN;
+        ctx.globalAlpha = (1 - tail * 0.2) * 0.96;
+        const sz = tail === 0 ? 3.5 : 2;
+        ctx.fillRect(Math.round(px - sz * 0.5), Math.round(py - sz * 0.5), sz, sz);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // --------------------------------------------------------------------------
+  // 9. Numbered Spatial Review Pins (● 01, ● 02, ● 03, ● 04...) + Radar Ping
+  // --------------------------------------------------------------------------
+  for (let i = 0; i < pins.length; i += 1) {
+    const p = pins[i];
+    const isAct = i === activeIdx;
     const px = Math.round(p.x);
-    const py = Math.round(p.y + bob);
+    const py = Math.round(p.y);
+
+    // Highlight pinned element node box softly when active
+    if (isAct && p.node) {
+      ctx.save();
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.65;
+      ctx.strokeRect(p.node.x - 1.5, p.node.y - 1.5, p.node.w + 3, p.node.h + 3);
+      ctx.restore();
+    }
+
+    // Expanding radar ping on newly dropped pin or gentle pulse on active pin
     const age = t - p.bornAt;
-    if (age >= 0 && age < 0.85) {
-      const pf = age / 0.85;
+    if (age >= 0 && age < 0.95) {
+      const pf = age / 0.95;
       ctx.save();
       ctx.beginPath();
-      ctx.arc(px, py, 5 + pf * 22, 0, Math.PI * 2);
-      ctx.lineWidth = 1;
+      ctx.arc(px, py, 5 + pf * 24, 0, Math.PI * 2);
+      ctx.lineWidth = 1.1;
       ctx.strokeStyle = p.color;
-      ctx.globalAlpha = (1 - pf) * 0.85;
+      ctx.globalAlpha = (1 - pf) * 0.9;
+      ctx.stroke();
+      ctx.restore();
+    } else if (isAct) {
+      const ringP = (t * 0.85) % 1;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, 5 + ringP * 11, 0, Math.PI * 2);
+      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = (1 - ringP) * 0.62;
       ctx.stroke();
       ctx.restore();
     }
+
+    // Crisp obsidian backing dot so pin reads clearly over Bayer dome or wireframes
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = VOID_BG;
+    ctx.fill();
+
     ctx.font = `500 11px ${FONT_FAMILY}`;
-    ctx.fillStyle = p.color;
+    ctx.fillStyle = isAct ? WHITE_HOT : p.color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(p.filled ? '●' : '○', px, py);
-    drawMicroLabel(ctx, p.num, px + 11, py, p.color, 'left', 0.88);
+    ctx.fillText('●', px, py);
+
+    // Compact dark backing behind pin number for effortless legibility
+    ctx.fillStyle = 'rgba(6, 7, 10, 0.82)';
+    ctx.fillRect(px + 6, py - 6, 17, 12);
+    drawMicroLabel(ctx, p.num, px + 8, py, isAct ? KLEIN : p.color, 'left', isAct ? 1 : 0.88);
   }
 
-  // Drifting live agent coordinate cursor -> smoothly locks to pointer on hover
-  const autoCurX = mx + mw * (0.48 + 0.14 * Math.cos(t * 0.65));
-  const autoCurY = my + mh * (0.52 + 0.14 * Math.sin(t * 0.85));
-  const curX = Math.round(lerp(autoCurX, clamp(io.x, x0 + 8, x0 + bw - 8), ha));
-  const curY = Math.round(lerp(autoCurY, clamp(io.y, y0 + 28, y0 + bh - 6), ha));
-  drawCrosshair(ctx, curX, curY, 6, KLEIN, 0.9);
-  const labelAlign = curX > x0 + bw - 74 ? 'right' : 'left';
-  const labelOffX = labelAlign === 'right' ? -10 : 10;
-  drawMicroLabel(ctx, `+ ${curX},${curY}`, curX + labelOffX, curY + 11, KLEIN, labelAlign, 0.78 + ha * 0.18);
+  // --------------------------------------------------------------------------
+  // 10. Autonomous mcp · agent Cursor (glides between pins at rest, locks to pointer on hover)
+  // --------------------------------------------------------------------------
+  const agentTarget = pins[activeIdx] || pins[0];
+  const autoX = agentTarget.x + Math.cos(t * 1.15) * 10 - 12;
+  const autoY = agentTarget.y + Math.sin(t * 1.35) * 7 + 12;
+  const curX = Math.round(lerp(autoX, clamp(io.x, stageX + 8, stageX + stageW - 8), ha));
+  const curY = Math.round(lerp(autoY, clamp(io.y, yStage + 12, yStage + hStage - 8), ha));
+  drawCrosshair(ctx, curX, curY, 5, KLEIN, 0.92);
+  const tagAlign = curX > stageX + stageW - 76 ? 'right' : 'left';
+  const tagDx = tagAlign === 'right' ? -8 : 8;
+  drawMicroLabel(
+    ctx,
+    ha > 0.35 ? `+ ${curX - stageX},${curY - yStage}` : 'mcp·agent',
+    curX + tagDx,
+    curY + 10,
+    KLEIN,
+    tagAlign,
+    0.84,
+  );
 }
 
 /* ============================================================================
@@ -2085,136 +2830,7 @@ function drawPatchPilot(ctx, w, h, t, io = createDefaultIo(w, h)) {
 }
 
 /* ============================================================================
-   12 · HOURUTH — Interactive Off-Center Concentric Risk Interference Rings
-   ============================================================================ */
-function drawHouruth(ctx, w, h, t, io = createDefaultIo(w, h)) {
-  const c1x = w * 0.36;
-  const c1y = h * 0.58;
-  const c2x = w * 0.64;
-  const c2y = h * 0.40;
-  const maxR = Math.min(w, h) * 0.37;
-  const cell = 3;
-  const ha = io.hoverAlpha;
-
-  for (let y = 12; y < h - 12; y += cell) {
-    const gy = Math.floor(y / cell);
-    const edgeY = smoothstep(10, 34, y) * smoothstep(h - 10, h - 34, y);
-    for (let x = 12; x < w - 12; x += cell) {
-      const gx = Math.floor(x / cell);
-      const edgeX = smoothstep(10, 34, x) * smoothstep(w - 10, w - 34, x);
-      const d1 = Math.hypot(x - c1x, y - c1y);
-      const d2 = Math.hypot(x - c2x, y - c2y);
-
-      const e1 = Math.exp(-Math.pow(d1 / maxR, 2) * 1.65);
-      const e2 = Math.exp(-Math.pow(d2 / maxR, 2) * 1.65);
-      const w1 = (0.5 + 0.5 * Math.sin(d1 * 0.25 - t * 1.35)) * e1;
-      const w2 = (0.5 + 0.5 * Math.sin(d2 * 0.25 - t * 1.05 + 1.2)) * e2;
-
-      const ring1 = smoothstep(0.66, 0.94, w1 / Math.max(0.01, e1)) * e1;
-      const ring2 = smoothstep(0.66, 0.94, w2 / Math.max(0.01, e2)) * e2;
-
-      // Live pointer signal epicenter interference
-      let ring3 = 0;
-      if (ha > 0.01) {
-        const d3 = Math.hypot(x - io.x, y - io.y);
-        const e3 = Math.exp(-Math.pow(d3 / (maxR * 0.85), 2) * 1.8) * ha;
-        const w3 = (0.5 + 0.5 * Math.sin(d3 * 0.29 - t * 2.2)) * e3;
-        ring3 = smoothstep(0.64, 0.92, w3 / Math.max(0.01, e3)) * e3;
-      }
-
-      // Click transient event epicenter shockwave rings
-      let eventRing = 0;
-      for (let p = 0; p < io.pulses.length; p += 1) {
-        const pl = io.pulses[p];
-        const prog = pl.age / pl.maxAge;
-        const dp = Math.hypot(x - pl.x, y - pl.y);
-        const front = prog * maxR * 2.1;
-        const env = Math.exp(-Math.pow((dp - front) / 22, 2)) * (1 - prog);
-        const wave = 0.5 + 0.5 * Math.sin((dp - front) * 0.32);
-        eventRing = Math.max(eventRing, env * (0.45 + 0.55 * wave));
-      }
-
-      const baseComb = Math.max(ring1, ring2, ring3 * 0.95) + ring1 * ring2 * 0.5 + ring3 * (ring1 + ring2) * 0.35 + eventRing * 0.9;
-      const comb = clamp(baseComb * edgeX * edgeY, 0, 1);
-
-      if (comb > 0.14 && comb > bayer(gx, gy)) {
-        ctx.fillStyle = eventRing > 0.34 ? ORCHID : (ring2 > ring1 || ring3 > 0.28) ? KLEIN : INK;
-        ctx.fillRect(x, y, cell - 1, cell - 1);
-      }
-    }
-  }
-
-  // Legible JetBrains Mono ASCII concentric wave glyphs woven along interference contours
-  const ringGlyphs = ['◦', '○', '·', ':', '×'];
-  ctx.font = `400 10.5px ${FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const origins = [
-    { ox: c1x, oy: c1y, color: INK, phase: 0 },
-    { ox: c2x, oy: c2y, color: KLEIN, phase: 1.2 },
-  ];
-  for (const org of origins) {
-    for (let k = 1; k <= 3; k += 1) {
-      const rad = maxR * (0.36 + k * 0.25);
-      const count = 12 + k * 6;
-      for (let i = 0; i < count; i += 1) {
-        const a = (i / count) * Math.PI * 2 + t * 0.08 * (org.color === KLEIN ? -1 : 1);
-        const gx = org.ox + Math.cos(a) * rad;
-        const gy = org.oy + Math.sin(a) * rad;
-        if (gx < 18 || gx > w - 18 || gy < 18 || gy > h - 18) continue;
-        ctx.fillStyle = org.color;
-        ctx.globalAlpha = 0.56;
-        ctx.fillText(ringGlyphs[(i + k) % ringGlyphs.length], Math.round(gx), Math.round(gy));
-      }
-    }
-  }
-
-  // Click dropped transient event epicenters '( · )'
-  for (let p = 0; p < io.pulses.length; p += 1) {
-    const pl = io.pulses[p];
-    const prog = pl.age / pl.maxAge;
-    const fade = 1 - prog;
-    ctx.fillStyle = ORCHID;
-    ctx.globalAlpha = fade * 0.92;
-    ctx.font = `400 11px ${FONT_FAMILY}`;
-    ctx.fillText('( · )', Math.round(pl.x), Math.round(pl.y));
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(pl.x, pl.y, prog * maxR * 1.9, 0, Math.PI * 2);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = prog < 0.45 ? ORCHID : KLEIN;
-    ctx.globalAlpha = fade * 0.55;
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-
-  // Sparse supply-chain exposure vertices illuminated by proximity or passing event waves
-  const vertices = [
-    [0.24, 0.44], [0.36, 0.58], [0.50, 0.49], [0.64, 0.40], [0.76, 0.56],
-  ];
-  for (let i = 0; i < vertices.length; i += 1) {
-    const vx = vertices[i][0] * w;
-    const vy = vertices[i][1] * h;
-    const ptrHit = ha > 0.02 ? Math.exp(-Math.pow(Math.hypot(vx - io.x, vy - io.y) / 68, 2)) * ha : 0;
-    let waveHit = 0;
-    for (let p = 0; p < io.pulses.length; p += 1) {
-      const pl = io.pulses[p];
-      const prog = pl.age / pl.maxAge;
-      const d = Math.hypot(vx - pl.x, vy - pl.y);
-      waveHit = Math.max(waveHit, Math.exp(-Math.pow((d - prog * maxR * 2.1) / 26, 2)) * (1 - prog));
-    }
-    const excited = Math.max(ptrHit, waveHit);
-    const col = waveHit > 0.35 ? ORCHID : excited > 0.3 || i % 2 === 0 ? KLEIN : INK;
-    drawCrosshair(ctx, vx, vy, excited > 0.3 ? 7 : 5, col, clamp(0.88 + excited * 0.12, 0, 1));
-    if (excited > 0.28) {
-      drawMicroLabel(ctx, '[+]', vx, vy - 13, col, 'center', excited * 0.9);
-    }
-  }
-}
-
-/* ============================================================================
-   13 · CONVERGECART — Steerable Bifurcating Intent Router & Query Bursts
+   11 · CONVERGECART — Steerable Bifurcating Intent Router & Query Bursts
    ============================================================================ */
 function drawConvergeCart(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const baseCy = h * 0.50;
@@ -2349,235 +2965,7 @@ function drawConvergeCart(ctx, w, h, t, io = createDefaultIo(w, h)) {
 }
 
 /* ============================================================================
-   14 · CLINICPASS — Interactive 11-Gate Deterministic Scan Ruler & Audit Cascade
-   ============================================================================ */
-function drawClinicPass(ctx, w, h, t, io = createDefaultIo(w, h)) {
-  const gates = 11;
-  const topY = h * 0.12;
-  const botY = h * 0.88;
-  const stepY = (botY - topY) / (gates - 1);
-  const xLabel = Math.round(w * 0.14);
-  const xBar = Math.round(w * 0.24);
-  const maxBarW = Math.round(w * 0.50);
-  const xCheck = Math.round(w * 0.82);
-  const ha = io.hoverAlpha;
-
-  const st = io.state;
-  consumeNewPulses(io, () => {
-    st.cascadeAge = 0.001;
-  });
-
-  if (st.cascadeAge > 0) {
-    st.cascadeAge += io.dt;
-    if (st.cascadeAge > 1.35) st.cascadeAge = 0;
-  }
-
-  let scanPos = ((t * 0.34) % 1) * (gates + 1.5);
-  let hoveringGate = -1;
-  if (st.cascadeAge > 0) {
-    scanPos = clamp(st.cascadeAge / 1.05, 0, 1.15) * gates;
-  } else if (ha > 0.05) {
-    hoveringGate = clamp((io.y - topY) / stepY, 0, gates - 1);
-    scanPos = lerp(scanPos, hoveringGate + 0.15, ha);
-  }
-
-  ctx.font = `400 11px ${FONT_FAMILY}`;
-  ctx.textBaseline = 'middle';
-
-  for (let i = 0; i < gates; i += 1) {
-    const y = Math.round(topY + i * stepY);
-    const passed = i < scanPos;
-    const active = Math.abs(i - scanPos) < 0.75 || (hoveringGate >= 0 && Math.abs(i - hoveringGate) < 0.55 && ha > 0.25);
-    const num = String(i + 1).padStart(2, '0');
-    const isFinalCascadeFlash = st.cascadeAge > 0.92 && i === gates - 1;
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = isFinalCascadeFlash ? ORCHID : active ? KLEIN : passed ? INK : MIST;
-    ctx.fillText(num, xLabel, y);
-
-    // Deterministic Bayer-dithered citation bar
-    const barW = Math.round(maxBarW * (0.36 + 0.56 * hash2(i + 1, 77)));
-    for (let x = 0; x < barW; x += 3) {
-      const f = x / Math.max(1, barW);
-      if (passed || active || f < 0.45) {
-        const thresh = active ? 1.05 - f * 0.35 : 1 - f * 0.55;
-        if (thresh > bayer(Math.floor(x / 3), i)) {
-          ctx.fillStyle = isFinalCascadeFlash ? ORCHID : active ? KLEIN : passed ? INK : MIST;
-          ctx.globalAlpha = active ? 0.96 : passed ? 0.62 : 0.28;
-          ctx.fillRect(xBar + x, y - 1, 2, active ? 3.5 : 3);
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = isFinalCascadeFlash ? ORCHID : passed || active ? KLEIN : MIST;
-    ctx.fillText(passed || active ? '[+]' : '[·]', xCheck, y);
-  }
-
-  // Quiet vertical ruler hairline + live active gate tick
-  ctx.fillStyle = HAIRLINE;
-  ctx.fillRect(xLabel + 12, Math.round(topY - 6), 1, Math.round(botY - topY + 12));
-  if (ha > 0.05 || st.cascadeAge > 0) {
-    const beamY = Math.round(topY + clamp(scanPos, 0, gates - 1) * stepY);
-    ctx.fillStyle = KLEIN;
-    ctx.globalAlpha = Math.max(ha, st.cascadeAge > 0 ? 0.95 : 0) * 0.85;
-    ctx.fillRect(xLabel + 9, beamY - 1, 7, 2);
-    ctx.globalAlpha = 1;
-  }
-}
-
-/* ============================================================================
-   15 · MH1201 LINEAR ALGEBRA II — Interactive 3D Rotating & Sheared Eigen-Lattice
-   ============================================================================ */
-function drawMh1201(ctx, w, h, t, io = createDefaultIo(w, h)) {
-  const cx = w * 0.50;
-  const cy = h * 0.52;
-  const scale = Math.min(w, h) * 0.34;
-  const ha = io.hoverAlpha;
-
-  const st = io.state;
-  if (typeof st.userYaw !== 'number') {
-    st.userYaw = 0;
-    st.userTilt = 0;
-    st.velYaw = 0;
-    st.velTilt = 0;
-    st.shear = 0;
-    st.eigenPulse = 0;
-  }
-
-  consumeNewPulses(io, () => {
-    st.eigenPulse = 1;
-  });
-
-  if (io.down && io.dragging) {
-    st.userYaw += io.dragDx * 0.011;
-    st.userTilt = clamp(st.userTilt + io.dragDy * 0.009, -0.75, 0.75);
-    st.velYaw = clamp(io.dragDx * 0.38, -5, 5);
-    st.velTilt = clamp(io.dragDy * 0.32, -4, 4);
-  } else {
-    st.userYaw += st.velYaw * io.dt;
-    st.userTilt = clamp(st.userTilt + st.velTilt * io.dt, -0.75, 0.75);
-    const decay = Math.pow(0.92, io.dt * 60);
-    st.velYaw *= decay;
-    st.velTilt *= decay;
-    if (Math.abs(st.velYaw) < 0.002) st.velYaw = 0;
-    if (Math.abs(st.velTilt) < 0.002) st.velTilt = 0;
-  }
-
-  const targetShear = ha > 0.01 ? clamp((io.nx - 0.5) * 0.65, -0.34, 0.34) * ha : 0;
-  st.shear += (targetShear - st.shear) * (1 - Math.exp(-io.dt * 8));
-  if (ha === 0 && Math.abs(st.shear) < 0.001) st.shear = 0;
-
-  if (st.eigenPulse > 0) {
-    st.eigenPulse = Math.max(0, st.eigenPulse - io.dt * 0.62);
-  }
-
-  const hoverTiltOff = ha > 0.01 && !io.down ? (io.ny - 0.5) * 0.28 * ha : 0;
-  const yaw = 0.55 + t * 0.32 + st.userYaw;
-  const tilt = clamp(0.44 + st.userTilt + hoverTiltOff, -0.55, 1.05);
-  const cosY = Math.cos(yaw);
-  const sinY = Math.sin(yaw);
-  const cosP = Math.cos(tilt);
-  const sinP = Math.sin(tilt);
-
-  const project = (x, y, z) => {
-    const sx = x + st.shear * z;
-    const sy = y + st.shear * 0.25 * x;
-    const sz = z;
-    const x1 = sx * cosY + sz * sinY;
-    const z1 = -sx * sinY + sz * cosY;
-    const y2 = sy * cosP - z1 * sinP;
-    const z2 = sy * sinP + z1 * cosP;
-    const p = 2.6 / (2.6 - z2 * 0.45);
-    return [cx + x1 * scale * p, cy - y2 * scale * p, z2];
-  };
-
-  // Bayer-dithered eigen-plane in XZ tilted gently
-  const res = 15;
-  for (let iy = 0; iy < res; iy += 1) {
-    for (let ix = 0; ix < res; ix += 1) {
-      const u = (ix / (res - 1) - 0.5) * 1.75;
-      const v = (iy / (res - 1) - 0.5) * 1.75;
-      const y = 0.22 * u - 0.16 * v;
-      const [px, py, pz] = project(u, y, v);
-      const shade = clamp(0.55 + pz * 0.25, 0.15, 0.95);
-      if (shade > bayer(ix, iy)) {
-        const isDiag = Math.abs(ix - iy) <= 1;
-        ctx.fillStyle = isDiag ? KLEIN : INK;
-        ctx.globalAlpha = isDiag ? 0.85 : 0.48;
-        if ((ix + iy) % 4 === 0) {
-          ctx.font = `400 10px ${FONT_FAMILY}`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(isDiag ? '◦' : '·', Math.round(px), Math.round(py));
-        } else {
-          ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
-        }
-      }
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  // Three basis vectors e1, e2, e3
-  const origin = project(0, 0, 0);
-  const axes = [
-    { vec: [1.15, 0, 0], label: 'e₁', color: KLEIN },
-    { vec: [0, 1.12, 0], label: 'e₂', color: INK },
-    { vec: [0, 0, 1.15], label: 'e₃', color: INK },
-  ];
-
-  for (const ax of axes) {
-    const tip = project(...ax.vec);
-    ctx.strokeStyle = ax.color;
-    ctx.lineWidth = ax.color === KLEIN ? 1.5 : 1.1;
-    ctx.globalAlpha = ax.color === KLEIN ? 0.92 : 0.65;
-    ctx.beginPath();
-    ctx.moveTo(origin[0], origin[1]);
-    ctx.lineTo(tip[0], tip[1]);
-    ctx.stroke();
-    ctx.fillStyle = ax.color;
-    ctx.fillRect(Math.round(tip[0]) - 2, Math.round(tip[1]) - 2, 4, 4);
-    drawMicroLabel(ctx, ax.label, tip[0] + 8, tip[1] - 6, ax.color, 'left', 0.9);
-  }
-
-  // Click-pulsed eigenvector projection λv onto the eigen-lattice
-  if (st.eigenPulse > 0.02) {
-    const ep = Math.sin(Math.min(1, st.eigenPulse) * Math.PI);
-    const vScale = 0.85 + 0.35 * ep;
-    const eigTip = project(0.82 * vScale, 0.72 * vScale, 0.82 * vScale);
-    const projFoot = project(0.82 * vScale, 0.06 * vScale, 0.82 * vScale);
-    ctx.strokeStyle = ORCHID;
-    ctx.lineWidth = 1.6;
-    ctx.globalAlpha = st.eigenPulse * 0.92;
-    ctx.beginPath();
-    ctx.moveTo(origin[0], origin[1]);
-    ctx.lineTo(eigTip[0], eigTip[1]);
-    ctx.stroke();
-    // Dotted orthogonal projection line to eigenplane
-    for (let s = 1; s < 14; s += 2) {
-      const u = s / 14;
-      ctx.fillStyle = KLEIN;
-      ctx.fillRect(Math.round(lerp(eigTip[0], projFoot[0], u)), Math.round(lerp(eigTip[1], projFoot[1], u)), 2, 2);
-    }
-    ctx.fillStyle = ORCHID;
-    ctx.fillRect(Math.round(eigTip[0]) - 2, Math.round(eigTip[1]) - 2, 5, 5);
-    drawMicroLabel(ctx, 'λv', eigTip[0] + 9, eigTip[1] - 4, ORCHID, 'left', st.eigenPulse * 0.95);
-  }
-
-  ctx.globalAlpha = 1;
-  drawCrosshair(ctx, origin[0], origin[1], 4, KLEIN, 0.85);
-
-  const hudAlpha = clamp(Math.max(ha, Math.abs(st.velYaw) * 0.5, st.eigenPulse), 0, 1);
-  if (hudAlpha > 0.05) {
-    const detVal = (1.0 + st.shear * 0.25 * st.shear).toFixed(2);
-    const lamVal = (1.0 + Math.abs(st.shear) * 0.62).toFixed(2);
-    drawMicroLabel(ctx, `det(A) = ${detVal} · λ = ${lamVal}`, w * 0.50, h * 0.93, KLEIN, 'center', hudAlpha * 0.82);
-  }
-}
-
-/* ============================================================================
-   16 · ORBIT CORE — Interactive Clash-Scramble & Zero-Clash Solver Matrix
+   12 · ORBIT CORE — Interactive Clash-Scramble & Zero-Clash Solver Matrix
    ============================================================================ */
 function drawOrbitCore(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const n = 7;
@@ -3061,7 +3449,6 @@ export const ARTWORK_RENDERERS = Object.freeze({
   slarp: drawSlarp,
   'fluted-glass': drawFlutedGlassArt,
   iris: drawIris,
-  canvas: drawCanvasTree,
   'design-canvas': drawDesignCanvasArt,
   mur: drawMur,
   adrouter: drawAdRouter,
@@ -3069,16 +3456,13 @@ export const ARTWORK_RENDERERS = Object.freeze({
   'audio-mixing': drawAudioMixing,
   swapmemaybe: drawSwapMeMaybe,
   patchpilot: drawPatchPilot,
-  houruth: drawHouruth,
   convergecart: drawConvergeCart,
-  clinicpass: drawClinicPass,
-  mh1201: drawMh1201,
   'orbit-core': drawOrbitCore,
   'oanda-mcp': drawOandaMcp,
   hearthside: drawHearthside,
 });
 
-const DRAGGABLE_ARTWORKS = new Set(['design-canvas', 'convergecart', 'mh1201']);
+const DRAGGABLE_ARTWORKS = new Set(['iris', 'design-canvas', 'convergecart']);
 
 export function mountProjectArtworks() {
   const canvases = Array.from(document.querySelectorAll('canvas[data-artwork]'));

@@ -1,10 +1,9 @@
 /**
- * 18 Curated Single-Page Portfolio Spreads for Imari (@HappyCool121).
+ * 14 Curated Single-Page Portfolio Spreads for Imari (@HappyCool121) — Solar Dark v8.
  *
  * Covers selected private flagships (high-level canonical public copy only)
- * and all 30 verified public GitHub repositories across HappyCool121 (28,
- * excluding HappyCool121.github.io) and adrouter (2), arranged as 18 pure
- * one-page-one-project gallery spreads.
+ * and all 26 curated public GitHub repositories across HappyCool121 (24) and
+ * adrouter (2), arranged as 14 pure one-page-one-project gallery spreads.
  */
 
 export const PROJECTS = Object.freeze([
@@ -57,28 +56,13 @@ export const PROJECTS = Object.freeze([
   },
   {
     index: '04',
-    id: 'canvas',
-    tickerLabel: 'canvas',
-    title: 'canvas',
-    essence:
-      'Local-first and multiplayer spatial conversation tree for branching AI chats sideways and downward across ~30 providers.',
-    meta: 'typescript · spatial graph · multiplayer · live',
-    layout: 'right',
-    artwork: 'canvas',
-    links: [
-      { label: 'live', url: 'https://canvas.adrouter.co', primary: true },
-      { label: 'github', url: 'https://github.com/HappyCool121/canvas' },
-    ],
-  },
-  {
-    index: '05',
     id: 'design-canvas',
     tickerLabel: 'design canvas',
     title: 'design canvas',
     essence:
       'Infinite DOM canvas and native Orca sidebar plugin uniting human design reviews with pin-annotated MCP visual grounding.',
     meta: 'typescript · mcp · focus sessions · orca plugin',
-    layout: 'left',
+    layout: 'right',
     artwork: 'design-canvas',
     links: [
       { label: 'github', url: 'https://github.com/HappyCool121/design-canvas', primary: true },
@@ -86,20 +70,20 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '06',
+    index: '05',
     id: 'mur',
     tickerLabel: 'mur',
     title: 'mur',
     essence:
       'Declarative browser-based Mobile UI Renderer projecting SwiftUI and Jetpack Compose manifests inside accurate iOS and Android viewports.',
     meta: 'typescript · swiftui & compose simulator · private preview',
-    layout: 'right',
+    layout: 'left',
     artwork: 'mur',
     statusNote: 'private preview',
     links: [],
   },
   {
-    index: '07',
+    index: '06',
     id: 'adrouter',
     tickerLabel: 'adrouter',
     title: 'adrouter',
@@ -118,7 +102,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '08',
+    index: '07',
     id: 'chat-on-steroids',
     tickerLabel: 'chat on steroids',
     title: 'chat on steroids',
@@ -132,7 +116,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '09',
+    index: '08',
     id: 'audio-mixing',
     tickerLabel: 'audio mixing',
     title: 'audio mixing',
@@ -146,7 +130,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '10',
+    index: '09',
     id: 'swapmemaybe',
     tickerLabel: 'swapmemaybe',
     title: 'swapmemaybe',
@@ -160,7 +144,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '11',
+    index: '10',
     id: 'patchpilot',
     tickerLabel: 'patchpilot',
     title: 'patchpilot',
@@ -174,21 +158,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '12',
-    id: 'houruth',
-    tickerLabel: 'houruth',
-    title: 'houruth',
-    essence:
-      'Operational supply-chain risk listener mapping bounded public events onto supplier, route, and insurance exposure graphs.',
-    meta: 'python · risk exposure graph · deterministic scoring',
-    layout: 'right',
-    artwork: 'houruth',
-    links: [
-      { label: 'github', url: 'https://github.com/HappyCool121/houruth', primary: true },
-    ],
-  },
-  {
-    index: '13',
+    index: '11',
     id: 'convergecart',
     tickerLabel: 'convergecart',
     title: 'convergecart',
@@ -203,43 +173,14 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '14',
-    id: 'clinicpass',
-    tickerLabel: 'clinicpass',
-    title: 'clinicpass',
-    essence:
-      'Deterministic 11-rule primary-care clinic eligibility engine with field-cited document extraction and audited staff review.',
-    meta: 'python · 11-rule engine · hack for health',
-    layout: 'left',
-    artwork: 'clinicpass',
-    links: [
-      { label: 'github', url: 'https://github.com/HappyCool121/hackforhealth', primary: true },
-    ],
-  },
-  {
-    index: '15',
-    id: 'mh1201',
-    tickerLabel: 'mh1201',
-    title: 'mh1201 linear algebra ii',
-    essence:
-      '220-page student-compiled LaTeX textbook and printable cheat sheet for NTU Linear Algebra II (credited to Assoc. Prof. Han Mao Kiah & SPMS).',
-    meta: 'latex · sympy · 220 pages · web reader',
-    layout: 'right',
-    artwork: 'mh1201',
-    links: [
-      { label: 'live', url: 'https://happycool121.github.io/mh1201-textbook/', primary: true },
-      { label: 'github', url: 'https://github.com/HappyCool121/mh1201-textbook' },
-    ],
-  },
-  {
-    index: '16',
+    index: '12',
     id: 'orbit-core',
     tickerLabel: 'orbit core',
     title: 'orbit core',
     essence:
       'Teaching-week-aware NTU timetable constraint optimizer and browser PDF parser alongside an automated Wooclap poll watcher.',
     meta: 'typescript · constraint solver · playwright',
-    layout: 'left',
+    layout: 'right',
     artwork: 'orbit-core',
     links: [
       { label: 'github', url: 'https://github.com/HappyCool121/ntu-planner-core', primary: true },
@@ -247,7 +188,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '17',
+    index: '13',
     id: 'oanda-mcp',
     tickerLabel: 'oanda mcp',
     title: 'oanda mcp',
@@ -263,7 +204,7 @@ export const PROJECTS = Object.freeze([
     ],
   },
   {
-    index: '18',
+    index: '14',
     id: 'hearthside',
     tickerLabel: 'hearthside',
     title: 'hearthside chat',
