@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
- * mirroring the Solar Dark Edition (v7) Hero:
+ * mirroring the Solar Dark Edition (v8) Hero:
  *  - Wide horizon clear medium-wide fluted-glass band framing a centered, restrained
  *    deep ember-to-gold micro-ASCII Sun sculpture and fine micro-dot wisps
  *  - Dominant luminous JetBrains Mono "I like to build" title + pure typographic links
@@ -140,7 +140,7 @@ const OG_HTML = `<!doctype html>
       <h1>I like to build</h1>
       <div class="actions">
         <span>github <span class="arrow">↗</span></span>
-        <span>linkedin</span>
+        <span>linkedin <span class="arrow">↗</span></span>
         <span>resume <span class="arrow">↗</span></span>
       </div>
     </div>
@@ -151,7 +151,7 @@ const OG_HTML = `<!doctype html>
   </div>
   <div class="footer-line">
     <span>imari · <span class="url">happycool121.github.io</span></span>
-    <span>X +0.00 · Y +0.40 · Z -0.26 · 01 slarp<span class="coord-plus">+</span></span>
+    <span>X +0.04 · Y +0.35 · Z -0.29 · 01 slarp<span class="coord-plus">+</span></span>
   </div>
   <script type="module">
     import { mountSingleLeaseFlutedGlass } from '/assets/js/fluted-glass.js';
@@ -242,7 +242,7 @@ try {
   });
   await page.waitForTimeout(480);
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated Solar Dark v7 OG card: ${OUT_PATH}`);
+  console.log(`Generated Solar Dark v8 OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
   server.close();

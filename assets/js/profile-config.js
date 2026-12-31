@@ -11,15 +11,13 @@ export const PROFILE_CONFIG = Object.freeze({
   liveLinks: Object.freeze({
     github: 'https://github.com/HappyCool121',
     slarp: 'https://slarp.adrouter.co',
-    canvas: 'https://canvas.adrouter.co',
     flutedGlass: 'https://happycool121.github.io/Fluted-Glass-Shader-Showcase/',
-    mh1201: 'https://happycool121.github.io/mh1201-textbook/',
   }),
 
   // Populate any non-empty string below to auto-render social links in the colophon.
   social: Object.freeze({
     xUrl: '',
-    linkedinUrl: '',
+    linkedinUrl: 'https://www.linkedin.com/in/ahmadzuh001/',
     email: '',
   }),
 });

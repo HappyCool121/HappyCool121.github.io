@@ -17,8 +17,9 @@
  *     - Outer convex-hull silhouette polygon of the rotating bounding cube (1px hairline white,
  *       brightened corner brackets, outward subdivision tick marks, JetBrains Mono X/Y/Z 1/2 labels)
  *     - ~220 dust-occluded 3D background stars + delicate Hubble diffraction stars
- *     - 18 curated clickable ✦ (star4) 3D project landmarks with depth attenuation, proximity
- *       hover callouts, corner 3D coordinate readout, keyboard navigation, and smooth scrolling.
+ *     - 14 curated clickable ✦ (star4) 3D project landmarks with depth attenuation, proximity
+ *       hover callouts, mobile auto-highlighting during orbit, corner 3D coordinate readout,
+ *       keyboard navigation, and smooth scrolling.
  *  4. Strict GPU lifecycle: pauses rAF immediately when scrolled offscreen (IntersectionObserver),
  *     when document.hidden, or under prefers-reduced-motion: reduce (rendering a crisp static frame
  *     and updating on demand if dragged or focused).
@@ -37,27 +38,24 @@ export const REST_TILT = (32.4 * Math.PI) / 180; // Iconic vertical-sided hexago
 
 const MONO_FONT = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
-// 18 curated, non-overlapping 3D (x, y, z) coordinates inside [-0.44, +0.44]^3
-// Placed near pillar ionization tips, bright cleft ridges, and open O III cyan cavities.
+// 14 curated, non-overlapping 3D (x, y, z) coordinates inside [-0.36, +0.36] radius
+// Distributed evenly in azimuth around the Y-axis with staggered heights so a rich variety
+// of projects sweep smoothly through the front-center mobile spotlight during 360° orbit.
 export const PROJECT_NEBULA_COORDS = Object.freeze({
-  slarp: [-0.004, +0.404, -0.258],             // 01 · Iconic star above Pillar II blazing anvil cap
-  'fluted-glass': [-0.051, +0.149, +0.119],    // 02 · Bright cleft star between Pillar I & Pillar II
-  iris: [-0.404, +0.221, +0.105],              // 03 · Upper-left cyan cavity near Pillar I
-  canvas: [+0.137, +0.177, -0.429],            // 04 · Upper-right luminous O III nebula wing
-  'design-canvas': [+0.363, -0.096, -0.076],   // 05 · Iconic bright star beside Pillar III flank
-  mur: [-0.272, +0.208, -0.216],               // 06 · Upper-center cyan emission plume
-  adrouter: [-0.294, +0.074, +0.328],          // 07 · Mid-left misty nebula flank
-  'chat-on-steroids': [+0.305, -0.030, -0.345], // 08 · Far-right swirling cyan cloud pocket
-  'audio-mixing': [+0.096, +0.232, -0.003],    // 09 · Pillar II sunlit mid-column shoulder
-  swapmemaybe: [-0.193, +0.279, +0.076],       // 10 · Pillar I bulbous crown ionization rim
-  patchpilot: [+0.285, +0.169, -0.068],        // 11 · Pillar III rounded cap edge
-  houruth: [-0.082, -0.064, +0.440],           // 12 · Lower-left fiery rust buttress
-  convergecart: [+0.234, +0.000, +0.135],      // 13 · Canyon pocket between Pillar II & III
-  clinicpass: [+0.378, -0.330, -0.216],        // 14 · Lower-right deep starry nebula
-  mh1201: [-0.322, +0.404, -0.308],            // 15 · Upper apex crown plume
-  'orbit-core': [+0.111, -0.188, +0.393],      // 16 · Lower-left foreground dusty ridge
-  'oanda-mcp': [-0.353, -0.156, +0.057],       // 17 · Deep rear-left starlight pocket
-  hearthside: [+0.260, -0.369, +0.105],        // 18 · Quiet lower nebula floor
+  slarp: [+0.040, +0.350, -0.287],             // 01 · Iconic crown star above Pillar II anvil cap
+  'fluted-glass': [+0.181, +0.130, +0.201],    // 02 · Bright front-central cleft star
+  iris: [-0.358, +0.200, +0.038],              // 03 · Upper-left cyan cavity near Pillar I
+  'design-canvas': [+0.359, -0.020, -0.025],   // 04 · Iconic bright star beside Pillar III flank
+  mur: [-0.116, +0.140, -0.319],               // 05 · Upper-center cyan emission plume
+  adrouter: [-0.290, -0.090, +0.196],          // 06 · Mid-left misty nebula flank
+  'chat-on-steroids': [+0.303, +0.170, -0.175], // 07 · Far-right swirling cyan cloud pocket
+  'audio-mixing': [-0.285, +0.200, -0.093],    // 08 · Sunlit mid-column shoulder
+  swapmemaybe: [-0.134, +0.140, +0.301],       // 09 · Pillar I crown ionization rim
+  patchpilot: [+0.315, +0.050, +0.127],        // 10 · Pillar III upper shoulder
+  convergecart: [+0.116, +0.040, +0.319],      // 11 · Canyon pocket between Pillar II & III
+  'orbit-core': [-0.012, -0.090, +0.350],      // 12 · Lower foreground dusty ridge
+  'oanda-mcp': [-0.252, -0.050, -0.243],       // 13 · Deep rear-left starlight pocket
+  hearthside: [+0.196, -0.070, -0.290],        // 14 · Quiet lower nebula floor
 });
 
 // Unit cube [-0.5, +0.5]^3 vertices, faces & edges for exact convex-hull silhouette rendering
@@ -201,7 +199,10 @@ export function buildNebulaLandmarks(projects = []) {
       y: coords[1],
       z: coords[2],
       // Iconic Hubble diffraction stars matching key spots in reference frame
-      prominent: idx === 0 || idx === 1 || idx === 4,
+      prominent:
+        project.id === 'slarp' ||
+        project.id === 'fluted-glass' ||
+        project.id === 'design-canvas',
     };
   });
 }
@@ -628,7 +629,7 @@ function unpackAtlasToTexture3D(gl, source) {
 }
 
 /* ============================================================================
-   2D RETINA OVERLAY RENDERER — CUBE FRAME, TICKS, AXIS LABELS, STARS & 18 ✦
+   2D RETINA OVERLAY RENDERER — CUBE FRAME, TICKS, AXIS LABELS, STARS & 14 ✦
    ============================================================================ */
 function drawRoundedRectPath(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w * 0.5, h * 0.5);
@@ -719,6 +720,7 @@ function renderOverlayFrame(ctx, size, cam, opts) {
     landmarks,
     hoveredId,
     focusedId,
+    autoHighlightedId,
     pulseTime,
     reducedMotion,
     waveState,
@@ -880,10 +882,11 @@ function renderOverlayFrame(ctx, size, cam, opts) {
   }
   ctx.restore();
 
-  // 4. All 18 Embedded 3D Clickable ✦ (star4) Project Landmarks — delicate Hubble diffraction stars
-  const activeId = hoveredId || focusedId || null;
+  // 4. All 14 Embedded 3D Clickable ✦ (star4) Project Landmarks — delicate Hubble diffraction stars
+  const activeId = hoveredId || focusedId || autoHighlightedId || null;
   const projectedLandmarks = [];
   let activeItem = null;
+  let activePillRect = null;
 
   for (let i = 0; i < landmarks.length; i += 1) {
     const lm = landmarks[i];
@@ -1001,7 +1004,8 @@ function renderOverlayFrame(ctx, size, cam, opts) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
 
-    const fontSize = Math.round(11.5 * clamp(scale, 0.86, 1.06) * 2) / 2;
+    const compactPill = size < 390;
+    const fontSize = Math.round((compactPill ? 10.5 : 11.5) * clamp(scale, 0.86, 1.06) * 2) / 2;
     const idxText = `${landmark.index} · `;
     const nameText = landmark.label;
     const arrowText = ' ↘';
@@ -1014,18 +1018,21 @@ function renderOverlayFrame(ctx, size, cam, opts) {
     ctx.font = `500 ${fontSize}px ${MONO_FONT}`;
     const wName = ctx.measureText(nameText).width;
 
-    const padX = 9;
-    const pillH = Math.round(fontSize + 10);
+    const padX = compactPill ? 7 : 9;
+    const pillH = Math.round(fontSize + (compactPill ? 9 : 10));
     const pillW = Math.ceil(wIdx + wName + wArrow + padX * 2);
-    const leaderGap = 15 * scale;
+    const leaderGap = (compactPill ? 12 : 15) * scale;
+    const edgeMargin = compactPill ? 44 : 10;
 
-    const placeLeft = px + leaderGap + pillW > size - 8;
+    const rightRoom = size - edgeMargin - (px + leaderGap + pillW);
+    const leftRoom = px - leaderGap - pillW - edgeMargin;
+    const placeLeft = rightRoom < 0 && leftRoom >= rightRoom;
     const pillX = clamp(
       placeLeft ? px - leaderGap - pillW : px + leaderGap,
-      8,
-      Math.max(8, size - pillW - 8),
+      compactPill ? 14 : 8,
+      Math.max(8, size - pillW - (compactPill ? 14 : 8)),
     );
-    const pillY = clamp(py - pillH * 0.5, 8, Math.max(8, size - pillH - 8));
+    const pillY = clamp(py - pillH * 0.5, 10, Math.max(10, size - pillH - 10));
     const textMidY = pillY + pillH * 0.5 + 0.5;
 
     const tickStartX = placeLeft ? px - retR : px + retR;
@@ -1059,6 +1066,14 @@ function renderOverlayFrame(ctx, size, cam, opts) {
     ctx.fillStyle = '#FFD43B';
     ctx.fillText(arrowText, tx, textMidY);
 
+    activePillRect = {
+      x: pillX,
+      y: pillY,
+      w: pillW,
+      h: pillH,
+      id: landmark.id,
+    };
+
     ctx.restore();
   }
 
@@ -1066,6 +1081,7 @@ function renderOverlayFrame(ctx, size, cam, opts) {
     silhouetteEdgeCount: silhouetteEdges.length,
     renderedLabels,
     projectedLandmarks,
+    activePillRect,
   };
 }
 
@@ -1116,8 +1132,12 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     pointerLocalX: null,
     pointerLocalY: null,
     hoveredLandmark: initialHoveredId ? landmarks.find((l) => l.id === initialHoveredId) || null : null,
+    autoHighlightedLandmark: null,
+    activePillRect: null,
+    tapCandidateLandmark: null,
     focusedIndex: -1,
     coordVisible: false,
+    coordAuto: false,
     coordText: '',
     lastRenderedCoordText: '',
     coordHideTimer: 0,
@@ -1125,6 +1145,11 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     lastHandledTapAt: 0,
     lastPointerDownAt: 0,
   };
+
+  const isMobileAutoMode = () =>
+    !staticMode &&
+    (window.innerWidth <= 768 ||
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches);
 
   let gl = null;
   let prog = null;
@@ -1206,6 +1231,9 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     hoveredProjectLabel: state.hoveredLandmark
       ? `${state.hoveredLandmark.index} · ${state.hoveredLandmark.label}`
       : null,
+    autoHighlightedProjectId: null,
+    mobileAutoMode: false,
+    activePillClientRect: null,
     coordText: '',
     coordAlpha: 0,
     beaconClickCount: 0,
@@ -1223,7 +1251,7 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
   let lastNow = performance.now();
   let destroyed = false;
 
-  function showCoordDom(text) {
+  function showCoordDom(text, isAuto = false) {
     if (!text) return;
     if (state.coordHideTimer) {
       window.clearTimeout(state.coordHideTimer);
@@ -1231,14 +1259,16 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     }
     state.coordText = text;
     state.coordVisible = true;
+    state.coordAuto = isAuto;
     telemetry.coordText = text;
-    telemetry.coordAlpha = 1;
+    telemetry.coordAlpha = isAuto ? 0.78 : 1;
     if (coordEl) {
       if (state.lastRenderedCoordText !== text) {
         coordEl.innerHTML = `${text}<span class="hero-pillars-coord-plus" aria-hidden="true">+</span>`;
         state.lastRenderedCoordText = text;
       }
       coordEl.classList.add('is-visible');
+      coordEl.classList.toggle('is-auto', isAuto);
     }
   }
 
@@ -1249,10 +1279,12 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     }
     const hideNow = () => {
       state.coordVisible = false;
+      state.coordAuto = false;
       telemetry.coordAlpha = 0;
       telemetry.coordText = '';
       if (coordEl) {
         coordEl.classList.remove('is-visible');
+        coordEl.classList.remove('is-auto');
       }
     };
     if (immediate) {
@@ -1260,7 +1292,12 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     } else {
       state.coordHideTimer = window.setTimeout(() => {
         state.coordHideTimer = 0;
-        if (!state.pointerInside && !state.dragging && state.focusedIndex < 0) {
+        if (
+          !state.pointerInside &&
+          !state.dragging &&
+          state.focusedIndex < 0 &&
+          !state.autoHighlightedLandmark
+        ) {
           hideNow();
         }
       }, 900);
@@ -1315,14 +1352,85 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     return { origin: state.wave.origin, radius, strength };
   }
 
+  function pickMobileAutoLandmark(cam) {
+    if (!landmarks.length) return null;
+    const cx = cssSize * 0.5;
+    const cy = cssSize * 0.5;
+    const currentId = state.autoHighlightedLandmark ? state.autoHighlightedLandmark.id : null;
+    const hysteresisPx = 12 * clamp(cssSize / 440, 0.72, 1.05);
+
+    const candidates = [];
+    for (let i = 0; i < landmarks.length; i += 1) {
+      const lm = landmarks[i];
+      const p = projectPoint3D([lm.x, lm.y, lm.z], cssSize, cam);
+      const trans = sampleDustTransmittance(occGrid, cam.camPos, [lm.x, lm.y, lm.z]);
+      const radialDist = Math.hypot(p.px - cx, (p.py - cy) * 0.44);
+      const depthPenalty = (p.cz - (CAM_DIST - 0.55)) * cssSize * 0.20;
+      const fullRadial = Math.hypot(p.px - cx, p.py - cy);
+      const edgeFrac = fullRadial / Math.max(1, cssSize * 0.36);
+      const edgePenalty = edgeFrac > 0.78 ? (edgeFrac - 0.78) * cssSize * 0.48 : 0;
+      const dustPenalty = (1 - trans) * cssSize * 0.06;
+      let score = radialDist + depthPenalty + edgePenalty + dustPenalty;
+      if (currentId && lm.id === currentId) {
+        score -= hysteresisPx;
+      }
+      candidates.push({
+        lm,
+        score,
+        isFront: p.cz <= CAM_DIST + 0.08,
+      });
+    }
+
+    const front = candidates.filter((c) => c.isFront);
+    const pool = front.length ? front : candidates;
+    pool.sort((a, b) => a.score - b.score);
+    return pool[0] ? pool[0].lm : null;
+  }
+
+  function syncMobileAutoHighlight(cam) {
+    const mobileMode = isMobileAutoMode();
+    telemetry.mobileAutoMode = mobileMode;
+
+    if (!mobileMode || state.dragging || state.hoveredLandmark || state.focusedIndex >= 0) {
+      if (state.autoHighlightedLandmark) {
+        state.autoHighlightedLandmark = null;
+        telemetry.autoHighlightedProjectId = null;
+        if (!state.hoveredLandmark && state.focusedIndex < 0) {
+          telemetry.hoveredProjectId = null;
+          telemetry.hoveredProjectLabel = null;
+          if (!state.pointerInside && !state.dragging && state.coordAuto) {
+            scheduleHideCoordDom(true);
+          }
+        }
+      }
+      return;
+    }
+
+    const nextAuto = pickMobileAutoLandmark(cam);
+    state.autoHighlightedLandmark = nextAuto;
+    telemetry.autoHighlightedProjectId = nextAuto ? nextAuto.id : null;
+    telemetry.hoveredProjectId = nextAuto ? nextAuto.id : null;
+    telemetry.hoveredProjectLabel = nextAuto ? `${nextAuto.index} · ${nextAuto.label}` : null;
+
+    if (nextAuto) {
+      showCoordDom(
+        formatSpatialCoord(nextAuto.x, nextAuto.y, nextAuto.z, `${nextAuto.index} ${nextAuto.label}`),
+        true,
+      );
+    }
+  }
+
   function render() {
     if (destroyed) return;
     resize();
 
     const cam = getActiveCamera();
+    syncMobileAutoHighlight(cam);
+
     const activeLm =
       state.hoveredLandmark ||
-      (state.focusedIndex >= 0 ? landmarks[state.focusedIndex] : null);
+      (state.focusedIndex >= 0 ? landmarks[state.focusedIndex] : null) ||
+      state.autoHighlightedLandmark;
     const waveState = getActiveWaveParams();
 
     if (gl && webglReady && volumeLoaded && tex3d) {
@@ -1371,6 +1479,7 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
       landmarks,
       hoveredId: state.hoveredLandmark ? state.hoveredLandmark.id : null,
       focusedId: state.focusedIndex >= 0 ? landmarks[state.focusedIndex]?.id : null,
+      autoHighlightedId: state.autoHighlightedLandmark ? state.autoHighlightedLandmark.id : null,
       pulseTime: state.pulseTime,
       reducedMotion: state.reducedMotion,
       waveState,
@@ -1380,6 +1489,23 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     const rect = overlayCanvas.getBoundingClientRect();
     const scaleX = rect.width ? rect.width / cssSize : 1;
     const scaleY = rect.height ? rect.height / cssSize : 1;
+
+    state.activePillRect = overlayResult.activePillRect;
+    telemetry.activePillClientRect = overlayResult.activePillRect
+      ? {
+          id: overlayResult.activePillRect.id,
+          left: Number((rect.left + overlayResult.activePillRect.x * scaleX).toFixed(1)),
+          top: Number((rect.top + overlayResult.activePillRect.y * scaleY).toFixed(1)),
+          width: Number((overlayResult.activePillRect.w * scaleX).toFixed(1)),
+          height: Number((overlayResult.activePillRect.h * scaleY).toFixed(1)),
+          cx: Number(
+            (rect.left + (overlayResult.activePillRect.x + overlayResult.activePillRect.w * 0.5) * scaleX).toFixed(1),
+          ),
+          cy: Number(
+            (rect.top + (overlayResult.activePillRect.y + overlayResult.activePillRect.h * 0.5) * scaleY).toFixed(1),
+          ),
+        }
+      : null;
 
     telemetry.yaw = Number(state.yaw.toFixed(4));
     telemetry.tilt = Number(state.tilt.toFixed(4));
@@ -1514,7 +1640,12 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
       }
     }
 
-    if (!state.dragging && state.pointerLocalX !== null && state.pointerLocalY !== null) {
+    if (
+      !state.dragging &&
+      !isMobileAutoMode() &&
+      state.pointerLocalX !== null &&
+      state.pointerLocalY !== null
+    ) {
       const nearest = findNearestLandmarkLocal(state.pointerLocalX, state.pointerLocalY, 28);
       if ((nearest ? nearest.id : null) !== (state.hoveredLandmark ? state.hoveredLandmark.id : null)) {
         state.hoveredLandmark = nearest;
@@ -1625,12 +1756,48 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     }
   }
 
+  function hitTestActivePillLocal(lx, ly, pad = 10) {
+    const pr = state.activePillRect;
+    if (!pr || lx === null || ly === null) return null;
+    if (
+      lx >= pr.x - pad &&
+      lx <= pr.x + pr.w + pad &&
+      ly >= pr.y - pad &&
+      ly <= pr.y + pr.h + pad
+    ) {
+      return landmarks.find((l) => l.id === pr.id) || null;
+    }
+    return null;
+  }
+
+  function findTapLandmarkLocal(lx, ly) {
+    if (lx === null || ly === null) return null;
+    // 1. Check floating callout pill with generous 10px touch padding first
+    const pillHit = hitTestActivePillLocal(lx, ly, 10);
+    if (pillHit) return pillHit;
+
+    // 2. Check proximity (<= 34px) to the currently auto-highlighted mobile star
+    if (state.autoHighlightedLandmark) {
+      const cam = getActiveCamera();
+      const autoLm = state.autoHighlightedLandmark;
+      const p = projectPoint3D([autoLm.x, autoLm.y, autoLm.z], cssSize, cam);
+      if (Math.hypot(p.px - lx, p.py - ly) <= 34) {
+        return autoLm;
+      }
+    }
+
+    // 3. Fallback to nearest ✦ landmark (wider 34px touch radius on mobile)
+    return findNearestLandmarkLocal(lx, ly, isMobileAutoMode() ? 34 : 28);
+  }
+
   function handleCleanTapAt(clientX, clientY) {
     state.lastHandledTapAt = performance.now();
     const local = clientToLocal(clientX, clientY);
     const hitLm =
-      state.hoveredLandmark ||
-      (local ? findNearestLandmarkLocal(local.lx, local.ly, 28) : null);
+      state.tapCandidateLandmark ||
+      (local ? findTapLandmarkLocal(local.lx, local.ly) : null) ||
+      state.hoveredLandmark;
+    state.tapCandidateLandmark = null;
     if (hitLm) {
       selectLandmark(hitLm);
       return;
@@ -1640,6 +1807,10 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
 
   function onPointerDown(e) {
     state.lastPointerDownAt = performance.now();
+    const local = clientToLocal(e.clientX, e.clientY);
+    // Capture pill or highlighted star BEFORE entering drag mode (which temporarily hides mobile auto-pill)
+    state.tapCandidateLandmark = local ? findTapLandmarkLocal(local.lx, local.ly) : null;
+
     state.dragging = true;
     state.pointerId = e.pointerId;
     state.downX = e.clientX;
@@ -1651,11 +1822,13 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     state.velTilt = 0;
     state.focusedIndex = -1;
 
-    const local = clientToLocal(e.clientX, e.clientY);
     if (local) {
       state.pointerLocalX = local.lx;
       state.pointerLocalY = local.ly;
-      const preHit = findNearestLandmarkLocal(local.lx, local.ly, 28);
+      const preHit =
+        !isMobileAutoMode() && e.pointerType === 'mouse'
+          ? findNearestLandmarkLocal(local.lx, local.ly, 28)
+          : state.tapCandidateLandmark;
       setHoveredLandmark(preHit);
       if (preHit) {
         state.pointerInside = true;
@@ -1682,8 +1855,11 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
       state.lastY = e.clientY;
       state.dragDist = Math.max(state.dragDist, Math.hypot(e.clientX - state.downX, e.clientY - state.downY));
 
-      if (state.dragDist >= 6 && state.hoveredLandmark) {
-        setHoveredLandmark(null);
+      if (state.dragDist >= 6) {
+        state.tapCandidateLandmark = null;
+        if (state.hoveredLandmark) {
+          setHoveredLandmark(null);
+        }
       }
 
       const sensitivity = 0.0085;
@@ -1698,6 +1874,10 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     }
 
     if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+      if (isMobileAutoMode()) {
+        // On narrow viewports with a pointer, let mobile auto-highlight run undisturbed unless dragging/tapping
+        return;
+      }
       updatePointerHover(e.clientX, e.clientY);
       ensureLoop();
     }
@@ -1711,14 +1891,19 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     overlayCanvas.classList.remove('is-grabbing');
     if (wasCleanTap) {
       handleCleanTapAt(e.clientX, e.clientY);
+    } else {
+      state.tapCandidateLandmark = null;
     }
-    if (e && e.pointerType !== 'mouse') {
+    if ((e && e.pointerType !== 'mouse') || isMobileAutoMode()) {
       state.pointerInside = false;
       state.pointerLocalX = null;
       state.pointerLocalY = null;
       setHoveredLandmark(null);
-      scheduleHideCoordDom(false);
+      if (!isMobileAutoMode()) {
+        scheduleHideCoordDom(false);
+      }
     }
+    render();
     ensureLoop();
   }
 
@@ -1729,7 +1914,9 @@ export function mountPillarsNebula(webglCanvas, overlayCanvas, options = {}) {
     state.targetParallaxYaw = 0;
     state.targetParallaxTilt = 0;
     setHoveredLandmark(null);
-    scheduleHideCoordDom(false);
+    if (!isMobileAutoMode()) {
+      scheduleHideCoordDom(false);
+    }
     ensureLoop();
   }
 

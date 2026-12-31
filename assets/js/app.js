@@ -1,11 +1,11 @@
 /**
- * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v7).
+ * Main portfolio controller for Imari (@HappyCool121) — Solar Dark Edition (v8).
  * Orchestrates:
  *  1. Clear wide-fluted optical glass refracting a restrained centered micro-ASCII Sun & fine dot wisps
  *  2. Enlarged tactile "I like to build" JetBrains Mono glyph micro-response
- *  3. Pure typographic Hero profile actions (github, linkedin/placeholder, resume PDF)
- *  4. Real-time 60 FPS WebGL2 + GLSL volumetric raymarched Pillars of Creation cube with 18 ✦ landmarks
- *  5. 18 direct-manipulation solar-starlight ASCII & 4x4 Bayer-dither gallery spreads
+ *  3. Pure typographic Hero profile actions (github, linkedin, resume PDF)
+ *  4. Real-time 60 FPS WebGL2 + GLSL volumetric raymarched Pillars of Creation cube with 14 ✦ landmarks
+ *  5. 14 direct-manipulation solar-starlight ASCII & 4x4 Bayer-dither gallery spreads
  *  6. Keyboard gallery stepping, whisper corner micro-stepper & PROFILE_CONFIG colophon
  */
 
@@ -134,7 +134,7 @@ function initHeroActions() {
 }
 
 /* ============================================================================
-   3. 18 Full-Viewport Single-Project Gallery Spreads
+   3. 14 Full-Viewport Single-Project Gallery Spreads
    ============================================================================ */
 function renderProjectPages() {
   const gallery = document.getElementById('projects');

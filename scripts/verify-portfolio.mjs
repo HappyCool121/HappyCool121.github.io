@@ -1,42 +1,46 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v7)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v8)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
  *     0 private org adrouter-opencode links while allowing public HappyCool121/adrouter-opencode,
  *     0 personal emails, 0 local home paths, 0 Slarp AI vendor disclosures + canonical
  *     Heard / Read / Saw & Ask Slarpy copy, and 0 GitHub Actions workflows.
- *  2. 30/30 Public Repository Completeness Gate: all 28 HappyCool121 public repos
- *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
- *     projects.js and rendered DOM anchors.
- *  3. Volumetric 3D Pillars of Creation Cube & Atlas Gate (v7):
+ *  2. 26/26 Curated Public Repository Completeness Gate: all 24 curated HappyCool121 public
+ *     repos + both public adrouter org repos linked across projects.js and rendered DOM anchors,
+ *     with removed projects (canvas, houruth, mh1201, clinicpass) absent from rendered pages.
+ *  3. Real Resume PDF & Active LinkedIn Gate:
+ *     - assets/docs/resume.pdf starts with %PDF- and is > 50,000 bytes (real resume, excluded
+ *       from text-file email scan).
+ *     - Hero LinkedIn action upgrades cleanly to an active external link (linkedin ↗ ->
+ *       https://www.linkedin.com/in/ahmadzuh001/) and also renders in the Colophon.
+ *  4. Volumetric 3D Pillars of Creation Cube, Atlas & Mobile Auto-Highlight Gate (v8):
  *     - Compact 128^3 opaque RGB24 (IHDR color_type=2, zero alpha) slice atlas
  *       (assets/img/pillars-volume.png) exists, is 2048x2048 RGB24, and <= 2.2 MB.
  *     - WebGL2 TEXTURE_3D Pillars volume loads cleanly in BOTH Chromium and WebKit (Safari engine)
  *       and renders both Hubble O III cyan-teal emission pixels and warm ember-gold-ivory rim
- *       pixels across multiple orbit angles (resting isometric & drag-rotated top-down/oblique
- *       angle looking down the 3 pillar caps), with zero rectangular canvas seam against #06070A.
+ *       pixels across multiple orbit angles with zero rectangular canvas seam against #06070A.
  *     - Technical 1px outer silhouette cube frame, outward tick marks, and JetBrains Mono
  *       X 1/2 / Y 1/2 / Z 1/2 coordinate labels rendered.
- *     - All 18 ✦ (star4) 3D project landmarks individually hoverable (updating floating label
- *       and outer-corner 3D spatial coordinate HUD), keyboard-accessible, and clickable to
- *       smoothly scroll to #project-<id>.
- *  4. Solar Dark Theme, Micro-ASCII Sun & Clear Wide-Fluted Glass Gate (preserved from v6):
- *     - Computed backgroundColor of body, #hero, all 18 .project-page, and #colophon is
+ *     - All 14 ✦ (star4) 3D project landmarks individually hoverable on desktop, keyboard-
+ *       accessible, and clickable to smoothly scroll to #project-<id>.
+ *     - On mobile 390x844 without mouse hover, auto-highlights the front-central ✦ landmark
+ *       while orbit continues (paused === false), advances across stars during orbit, and
+ *       tapping the floating callout pill/star smoothly scrolls to #project-<id>.
+ *  5. Solar Dark Theme, Micro-ASCII Sun & Clear Wide-Fluted Glass Gate:
+ *     - Computed backgroundColor of body, #hero, all 14 .project-page, and #colophon is
  *       exact rgb(6, 7, 10) (#06070A).
- *     - Micro-ASCII Sun + medium-wide flutes + clear flanks + enlarged "I like to build"
- *       + pure typographic github/linkedin/resume links + valid resume.pdf.
- *  5. Typography Gate: computed font-family across key elements starts with JetBrains Mono.
- *  6. One-Page-One-Project Gate: all 18 .project-page sections have height >= 0.95 * vh
- *     and render luminous dark-mode artworks with intact direct manipulation.
- *  7. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
+ *  6. Typography Gate: computed font-family across key elements starts with JetBrains Mono.
+ *  7. One-Page-One-Project Gate: all 14 .project-page sections have height >= 0.95 * vh
+ *     and render luminous dark-mode artworks (including upgraded 03 Iris & 04 Design Canvas).
+ *  8. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
  *     box-shadow: none, and background-image: none on UI controls, links, and HUD chrome.
- *  8. Strict GPU Lifecycle & Responsive Gate: <= 2 active WebGL2 contexts total (Sun + Pillars),
+ *  9. Strict GPU Lifecycle & Responsive Gate: <= 2 active WebGL2 contexts total (Sun + Pillars),
  *     both pause via IntersectionObserver when scrolled offscreen and under
  *     prefers-reduced-motion: reduce, 0 console/page/HTTP errors, and 0px horizontal overflow
  *     across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
- *  9. Captures visual QA screenshots into /tmp/happycool121-pillars-v7-qa/.
+ * 10. Captures visual QA screenshots into /tmp/happycool121-v8-qa/.
  */
 
 import crypto from 'node:crypto';
@@ -54,8 +58,8 @@ const args = process.argv.slice(2);
 const ssArgIdx = args.indexOf('--screenshots-dir');
 const DEFAULT_SCREENSHOTS_DIR =
   process.platform === 'win32'
-    ? path.join(os.tmpdir(), 'happycool121-pillars-v7-qa')
-    : '/tmp/happycool121-pillars-v7-qa';
+    ? path.join(os.tmpdir(), 'happycool121-v8-qa')
+    : '/tmp/happycool121-v8-qa';
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
@@ -108,7 +112,7 @@ const BLOCKLIST_HASHES = new Set([
   '463609a5609bd97eaf671497f22e8039221a8789e150e3d3ed4f5082dbef72d1',
 ]);
 
-// All 30 verified public repositories (28 under HappyCool121 + 2 under adrouter)
+// All 26 curated public repositories (24 under HappyCool121 + 2 under adrouter)
 const EXPECTED_PUBLIC_REPOS = [
   'https://github.com/HappyCool121/AdRouter_OPC',
   'https://github.com/HappyCool121/BacktestingPythonv1',
@@ -119,14 +123,10 @@ const EXPECTED_PUBLIC_REPOS = [
   'https://github.com/HappyCool121/audio-mixing',
   'https://github.com/HappyCool121/blackholeRendererv1',
   'https://github.com/HappyCool121/blackholev4',
-  'https://github.com/HappyCool121/canvas',
   'https://github.com/HappyCool121/chat-on-steroids',
   'https://github.com/HappyCool121/design-canvas',
-  'https://github.com/HappyCool121/hackforhealth',
   'https://github.com/HappyCool121/hearthside-chat',
-  'https://github.com/HappyCool121/houruth',
   'https://github.com/HappyCool121/launchpad-submission-',
-  'https://github.com/HappyCool121/mh1201-textbook',
   'https://github.com/HappyCool121/ntu-planner-core',
   'https://github.com/HappyCool121/ntulearn-wooclap-monitor',
   'https://github.com/HappyCool121/oanda-mcp',
@@ -141,6 +141,9 @@ const EXPECTED_PUBLIC_REPOS = [
   'https://github.com/adrouter/agent-collector',
   'https://github.com/adrouter/browser-sdk',
 ];
+
+const REMOVED_PROJECT_IDS = ['canvas', 'houruth', 'mh1201', 'clinicpass'];
+const EXPECTED_LINKEDIN_URL = 'https://www.linkedin.com/in/ahmadzuh001/';
 
 const SLARP_FORBIDDEN_VENDORS = ['openai', 'deepseek', 'ocr.space', 'twelvelabs', 'apify', 'nosana'];
 
@@ -195,8 +198,11 @@ function runStaticGates() {
   );
 
   const resumePath = path.join(ROOT, 'assets', 'docs', 'resume.pdf');
+  const resumeExists = fs.existsSync(resumePath);
+  const resumeBytes = resumeExists ? fs.statSync(resumePath).size : 0;
   const resumeOk =
-    fs.existsSync(resumePath) &&
+    resumeExists &&
+    resumeBytes > 50_000 &&
     fs.readFileSync(resumePath).subarray(0, 5).toString('ascii') === '%PDF-';
 
   const atlasPath = path.join(ROOT, 'assets', 'img', 'pillars-volume.png');
@@ -224,7 +230,7 @@ function runStaticGates() {
   }
 
   assertCheck(
-    'Static root files & 3D Pillars volume atlas exist (<= 2.2 MB)',
+    'Static root files, real resume.pdf (> 50 KB) & 3D Pillars volume atlas exist (<= 2.2 MB)',
     fs.existsSync(path.join(ROOT, 'index.html')) &&
       fs.existsSync(path.join(ROOT, '.nojekyll')) &&
       fs.existsSync(path.join(ROOT, 'assets', 'img', 'og-card.png')) &&
@@ -233,7 +239,7 @@ function runStaticGates() {
       atlasExists &&
       atlasBytes > 100_000 &&
       atlasMb <= 2.2,
-    `resumeValidPdf=${resumeOk}, atlas=${atlasMb.toFixed(2)}MB (${atlasBytes.toLocaleString()}B)`,
+    `resumeValidPdf=${resumeOk}(${resumeBytes.toLocaleString()}B), atlas=${atlasMb.toFixed(2)}MB (${atlasBytes.toLocaleString()}B)`,
   );
 
   assertCheck(
@@ -290,9 +296,9 @@ function runStaticGates() {
   const projectsSrc = fs.readFileSync(path.join(ROOT, 'assets', 'data', 'projects.js'), 'utf8');
   const missingPublic = EXPECTED_PUBLIC_REPOS.filter((url) => !projectsSrc.includes(url));
   assertCheck(
-    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} public repos in projects.js`,
+    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} curated public repos in projects.js`,
     missingPublic.length === 0,
-    missingPublic.length ? `Missing: ${missingPublic.join(', ')}` : 'All 28 HappyCool121 + 2 adrouter public repos linked',
+    missingPublic.length ? `Missing: ${missingPublic.join(', ')}` : 'All 24 curated HappyCool121 + 2 adrouter public repos linked',
   );
 }
 
@@ -529,7 +535,86 @@ async function runBrowserChecks(baseUrl) {
           `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, glyphs=${mobileFluted.activeGlyphCells}`,
         );
 
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero-rest.png') });
+        // Mobile 390x844 Pillars Auto-Highlight Gate (zero mouse hover, orbit continues!)
+        await page.evaluate(() => {
+          window.__pillarsNebulaCtrl?.setOrbit(Math.PI / 4, (32.4 * Math.PI) / 180);
+        });
+        await page.waitForTimeout(160);
+        const mobileAuto0 = await page.evaluate(() => ({
+          mobileAutoMode: window.__pillarsNebulaState?.mobileAutoMode,
+          autoId: window.__pillarsNebulaState?.autoHighlightedProjectId,
+          hoveredId: window.__pillarsNebulaState?.hoveredProjectId,
+          paused: window.__pillarsNebulaState?.paused,
+          yaw: window.__pillarsNebulaState?.yaw,
+          pill: window.__pillarsNebulaState?.activePillClientRect,
+          coordVisible: document.getElementById('hero-pillars-coord')?.classList.contains('is-visible'),
+        }));
+
+        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-hero-autohighlight.png') });
+
+        // Confirm orbit keeps advancing automatically on mobile while auto-highlighted (paused === false)
+        await page.waitForTimeout(620);
+        const mobileAutoOrbiting = await page.evaluate(() => ({
+          yaw: window.__pillarsNebulaState?.yaw,
+          paused: window.__pillarsNebulaState?.paused,
+          autoId: window.__pillarsNebulaState?.autoHighlightedProjectId,
+        }));
+
+        // Advance orbit angle and verify auto-highlight transitions naturally to another front-central star
+        await page.evaluate(() => {
+          window.__pillarsNebulaCtrl?.setOrbit(Math.PI / 4 + 0.72, (32.4 * Math.PI) / 180);
+        });
+        await page.waitForTimeout(120);
+        const mobileAuto1 = await page.evaluate(() => ({
+          autoId: window.__pillarsNebulaState?.autoHighlightedProjectId,
+          hoveredId: window.__pillarsNebulaState?.hoveredProjectId,
+          paused: window.__pillarsNebulaState?.paused,
+          pill: window.__pillarsNebulaState?.activePillClientRect,
+        }));
+
+        // Tap the auto-highlighted floating callout pill and confirm smooth scroll to #project-<id>
+        if (mobileAuto1.pill) {
+          await page.mouse.click(mobileAuto1.pill.cx, mobileAuto1.pill.cy);
+          await page
+            .waitForFunction(
+              (id) => {
+                const sec = document.getElementById(`project-${id}`);
+                return Boolean(sec && Math.abs(sec.getBoundingClientRect().top) <= 120);
+              },
+              mobileAuto1.autoId,
+              { timeout: 4500 },
+            )
+            .catch(() => {});
+        }
+        const mobileTapAfter = await page.evaluate((expectedId) => {
+          const sec = expectedId ? document.getElementById(`project-${expectedId}`) : null;
+          const rect = sec ? sec.getBoundingClientRect() : null;
+          return {
+            beaconClickCount: window.__pillarsNebulaState?.beaconClickCount ?? 0,
+            lastSelectedProjectId: window.__pillarsNebulaState?.lastSelectedProjectId ?? null,
+            scrollY: Math.round(window.scrollY),
+            targetTopOffset: rect ? Math.round(Math.abs(rect.top)) : 9999,
+          };
+        }, mobileAuto1.autoId);
+
+        assertCheck(
+          'Mobile 390x844 Pillars Auto-Highlight Gate (front-central highlight, live orbit continues, tap callout scrolls)',
+          mobileAuto0.mobileAutoMode === true &&
+            Boolean(mobileAuto0.autoId) &&
+            mobileAuto0.hoveredId === mobileAuto0.autoId &&
+            mobileAuto0.paused === false &&
+            mobileAuto0.coordVisible === true &&
+            Boolean(mobileAuto0.pill) &&
+            mobileAutoOrbiting.paused === false &&
+            (mobileAutoOrbiting.yaw ?? 0) > (mobileAuto0.yaw ?? 0) + 0.03 &&
+            Boolean(mobileAuto1.autoId) &&
+            mobileAuto1.autoId !== mobileAuto0.autoId &&
+            mobileTapAfter.beaconClickCount >= 1 &&
+            mobileTapAfter.lastSelectedProjectId === mobileAuto1.autoId &&
+            mobileTapAfter.scrollY > 400 &&
+            mobileTapAfter.targetTopOffset <= 120,
+          `initial=${mobileAuto0.autoId}(yaw=${mobileAuto0.yaw}->${mobileAutoOrbiting.yaw},paused=${mobileAutoOrbiting.paused}), next=${mobileAuto1.autoId}, tapped=${mobileTapAfter.lastSelectedProjectId}(scrollY=${mobileTapAfter.scrollY},delta=${mobileTapAfter.targetTopOffset}px)`,
+        );
       }
 
       await context.close();
@@ -588,6 +673,8 @@ async function runBrowserChecks(baseUrl) {
           tag: el.tagName.toLowerCase(),
           text: el.textContent.trim(),
           href: el.getAttribute('href'),
+          target: el.getAttribute('target'),
+          rel: el.getAttribute('rel'),
           bg: cs.backgroundColor,
           bgImg: cs.backgroundImage,
           border:
@@ -637,7 +724,7 @@ async function runBrowserChecks(baseUrl) {
         bodyBg,
         heroBg,
         colophonBg,
-        projectPageBgsAllDark: projectPageBgs.length === 18 && projectPageBgs.every((bg) => bg === 'rgb(6, 7, 10)'),
+        projectPageBgsAllDark: projectPageBgs.length === 14 && projectPageBgs.every((bg) => bg === 'rgb(6, 7, 10)'),
         actionsBelowTitle: Boolean(h1Rect && actionsRect && actionsRect.top >= h1Rect.bottom - 2),
         stageBelowActions: Boolean(actionsRect && stageRect && stageRect.top >= actionsRect.bottom - 2),
         actionItems,
@@ -650,7 +737,7 @@ async function runBrowserChecks(baseUrl) {
     });
 
     assertCheck(
-      'Solar Dark v7 Gate 0: Global obsidian #06070A theme & high-luminance starlight heading',
+      'Solar Dark v8 Gate 0: Global obsidian #06070A theme & high-luminance starlight heading',
       heroAudit.bodyBg === 'rgb(6, 7, 10)' &&
         heroAudit.heroBg === 'rgb(6, 7, 10)' &&
         heroAudit.colophonBg === 'rgb(6, 7, 10)' &&
@@ -658,7 +745,7 @@ async function runBrowserChecks(baseUrl) {
         heroAudit.h1Rgb[0] > 230 &&
         heroAudit.h1Rgb[1] > 230 &&
         heroAudit.h1Rgb[2] > 235,
-      `body=${heroAudit.bodyBg}, hero=${heroAudit.heroBg}, colophon=${heroAudit.colophonBg}, 18PagesDark=${heroAudit.projectPageBgsAllDark}`,
+      `body=${heroAudit.bodyBg}, hero=${heroAudit.heroBg}, colophon=${heroAudit.colophonBg}, 14PagesDark=${heroAudit.projectPageBgsAllDark}`,
     );
 
     const pState = heroAudit.pillarsState || {};
@@ -670,7 +757,7 @@ async function runBrowserChecks(baseUrl) {
       (heroAudit.flutedState?.activeContexts ?? 0) + (pState.activeContexts ?? 0);
 
     assertCheck(
-      'Hero v7 Gate 1: Minimalism, WebGL2 TEXTURE_3D Pillars loaded, <= 2 WebGL2 contexts, cube frame & X/Y/Z 1/2 labels',
+      'Hero v8 Gate 1: Minimalism, WebGL2 TEXTURE_3D Pillars loaded, <= 2 WebGL2 contexts, cube frame & X/Y/Z 1/2 labels',
       heroAudit.navCount === 0 &&
         heroAudit.railCount === 0 &&
         heroAudit.tickerCount === 0 &&
@@ -690,7 +777,7 @@ async function runBrowserChecks(baseUrl) {
         hasXLabel &&
         hasYLabel &&
         hasZLabel &&
-        pState.beaconCount === 18 &&
+        pState.beaconCount === 14 &&
         pState.landmarkShape === 'star4',
       `stage=${heroAudit.stageWidth}px(bot=${heroAudit.stageBottom}px), contexts=${totalActiveContexts}, tex3D=${pState.texture3DActive}, edges=${pState.silhouetteEdgeCount}, labels=[${axisLabels.join(', ')}], landmarks=${pState.beaconCount}(${pState.landmarkShape})`,
     );
@@ -748,13 +835,13 @@ async function runBrowserChecks(baseUrl) {
       `tilt=${beforeOrbit.tilt}->${tiltedOrbit.tilt}, yaw=${beforeOrbit.yaw}->${tiltedOrbit.yaw}, tiltedCyan=${tiltedPixels.cyanPixels}, tiltedEmber=${tiltedPixels.emberGoldPixels}, cornerDelta=${tiltedPixels.maxCornerDelta}`,
     );
 
-    // Restore resting isometric view for 18/18 landmark hover & click test
+    // Restore resting isometric view for 14/14 landmark hover & click test
     await page.evaluate(() => {
       window.__pillarsNebulaCtrl?.setOrbit(Math.PI / 4, (32.4 * Math.PI) / 180);
     });
     await page.waitForTimeout(160);
 
-    // Verify ALL 18 ✦ project landmarks are individually hoverable!
+    // Verify ALL 14 ✦ project landmarks are individually hoverable!
     const allIds = await page.evaluate(() =>
       (window.__pillarsNebulaState?.visibleLandmarks || []).map((l) => l.id),
     );
@@ -808,15 +895,15 @@ async function runBrowserChecks(baseUrl) {
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-hero-star-hover.png') });
 
     assertCheck(
-      'Hero v7 Gate 4: All 18 ✦ landmarks individually hoverable & outer-corner 3D spatial coord HUD updates',
-      hoveredSuccess.length === 18 &&
+      'Hero v8 Gate 4: All 14 ✦ landmarks individually hoverable & outer-corner 3D spatial coord HUD updates',
+      hoveredSuccess.length === 14 &&
         hoveredFailed.length === 0 &&
         starHoverState.cursorHoverClass === true &&
         starHoverState.coordVisible === true &&
         starHoverState.coordOutsideStage === true &&
         starHoverState.coordDistFromRight <= 64 &&
         /^X [+-]\d\.\d{2} · Y [+-]\d\.\d{2} · Z [+-]\d\.\d{2} · \d{2} /.test(starHoverState.coordText || ''),
-      `hoverable=${hoveredSuccess.length}/18, failed=[${hoveredFailed.join(',')}], coord="${starHoverState.coordText}", rightGap=${starHoverState.coordDistFromRight}px`,
+      `hoverable=${hoveredSuccess.length}/14, failed=[${hoveredFailed.join(',')}], coord="${starHoverState.coordText}", rightGap=${starHoverState.coordDistFromRight}px`,
     );
 
     // Keyboard accessibility check on #hero-pillars-overlay
@@ -872,11 +959,13 @@ async function runBrowserChecks(baseUrl) {
       };
     }, clickTarget?.id);
 
-    // Capture Desktop Project Sample Screenshot verifying intact spreads + offscreen pause
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-project-sample.png') });
+    // Capture Desktop 03 Iris QA Screenshot right after clicking 'iris' landmark (resting composition)
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(320);
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-p03-iris.png') });
 
     assertCheck(
-      'Hero v7 Gate 6: Clicking ✦ landmark scrolls to #project-<id> & pauses both offscreen Hero WebGL2 canvases',
+      'Hero v8 Gate 6: Clicking ✦ landmark scrolls to #project-<id> & pauses both offscreen Hero WebGL2 canvases',
       Boolean(clickTarget) &&
         afterStarClick.beaconClickCount >= 1 &&
         afterStarClick.lastSelectedProjectId === clickTarget.id &&
@@ -886,6 +975,11 @@ async function runBrowserChecks(baseUrl) {
         afterStarClick.pillarsPaused === true,
       `clicked=${afterStarClick.lastSelectedProjectId}, scrollY=${afterStarClick.scrollY}, delta=${afterStarClick.targetTopOffset}px, flutedPaused=${afterStarClick.flutedPaused}, pillarsPaused=${afterStarClick.pillarsPaused}`,
     );
+
+    // Capture Desktop 04 Design Canvas QA Screenshot (resting composition)
+    await page.locator('#project-design-canvas').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(360);
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-p04-design-canvas.png') });
 
     // Scroll back to top for Sun, Links & Typography checks
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -907,7 +1001,7 @@ async function runBrowserChecks(baseUrl) {
       `grid=${flState.asciiCols}x${flState.asciiRows}, ratio=${desktopCellRatio.toFixed(3)}, flutes=${flState.fluteCount}, glyphs=${flState.activeGlyphCells}`,
     );
 
-    // Pure typographic github/linkedin/resume + valid resume.pdf
+    // Pure typographic github ↗ / linkedin ↗ / resume ↗ + real resume.pdf (> 50 KB) + Colophon LinkedIn
     const resumeFetch = await page.evaluate(async () => {
       const res = await fetch('assets/docs/resume.pdf');
       const buf = new Uint8Array(await res.arrayBuffer());
@@ -918,27 +1012,42 @@ async function runBrowserChecks(baseUrl) {
       heroAudit.actionItems.length === 3 &&
       heroAudit.actionItems.every(
         (a) =>
+          a.tag === 'a' &&
           a.bg === 'rgba(0, 0, 0, 0)' &&
           a.bgImg === 'none' &&
           a.border === 0 &&
           a.outline === 'none' &&
           a.shadow === 'none',
       );
-    await page.locator('#hero-action-linkedin').click();
-    await page.waitForTimeout(100);
-    const linkedinState = await page.evaluate(() => ({
-      text: document.getElementById('hero-action-linkedin')?.textContent?.trim(),
-      active: document.getElementById('hero-action-linkedin')?.classList.contains('is-placeholder-active'),
-    }));
+    const linkedinHero = heroAudit.actionItems.find((a) => a.id === 'hero-action-linkedin');
+    const colophonLinkedin = await page.evaluate((expectedUrl) => {
+      const slot = document.getElementById('footer-social-slot');
+      const link = slot ? slot.querySelector(`a[href="${expectedUrl}"]`) : null;
+      return {
+        slotVisible: Boolean(slot && !slot.hidden),
+        found: Boolean(link),
+        text: link?.textContent?.trim() || '',
+        target: link?.getAttribute('target') || '',
+        rel: link?.getAttribute('rel') || '',
+      };
+    }, EXPECTED_LINKEDIN_URL);
     assertCheck(
-      'Hero Pure Typographic Links & Resume PDF Gate',
+      'Hero Pure Typographic Links, Active LinkedIn (Hero + Colophon) & Real Resume PDF (> 50 KB) Gate',
       actionsAllPure &&
         resumeFetch.status === 200 &&
         resumeFetch.head === '%PDF-' &&
-        resumeFetch.bytes > 1000 &&
-        linkedinState.text === 'linkedin · soon' &&
-        linkedinState.active === true,
-      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, resume=${resumeFetch.status}(${resumeFetch.bytes}B)`,
+        resumeFetch.bytes > 50_000 &&
+        Boolean(linkedinHero) &&
+        linkedinHero.tag === 'a' &&
+        linkedinHero.href === EXPECTED_LINKEDIN_URL &&
+        linkedinHero.target === '_blank' &&
+        (linkedinHero.rel || '').includes('noopener') &&
+        linkedinHero.text.includes('linkedin') &&
+        linkedinHero.text.includes('↗') &&
+        colophonLinkedin.slotVisible &&
+        colophonLinkedin.found &&
+        colophonLinkedin.text.includes('linkedin'),
+      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, linkedinHero=${linkedinHero?.href}, colophonLinkedin=${colophonLinkedin.found}, resume=${resumeFetch.status}(${resumeFetch.bytes}B)`,
     );
 
     // Typography Gate (100% JetBrains Mono)
@@ -970,53 +1079,70 @@ async function runBrowserChecks(baseUrl) {
       `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.checks.length}`,
     );
 
-    // One-Page-One-Project Gate + 30/30 Live Rendered Public Repo Links
-    const projectGate = await page.evaluate((expectedRepos) => {
-      const vh = window.innerHeight;
-      const pages = Array.from(document.querySelectorAll('.project-page'));
-      const shortPages = [];
-      const blankCanvases = [];
+    // One-Page-One-Project Gate + 26/26 Live Rendered Public Repo Links + Removed Projects Absent
+    const projectGate = await page.evaluate(
+      ({ expectedRepos, removedIds }) => {
+        const vh = window.innerHeight;
+        const pages = Array.from(document.querySelectorAll('.project-page'));
+        const shortPages = [];
+        const blankCanvases = [];
+        const renderedIds = pages.map((p) => p.dataset.projectId);
+        const lingeringRemoved = removedIds.filter((id) => renderedIds.includes(id));
 
-      for (const sec of pages) {
-        const rect = sec.getBoundingClientRect();
-        if (rect.height < vh * 0.95) shortPages.push(`${sec.id}:${Math.round(rect.height)}px`);
-        const canvas = sec.querySelector('canvas[data-artwork]');
-        let inkPixels = 0;
-        let brightPixels = 0;
-        if (canvas && canvas.width > 0 && canvas.height > 0) {
-          const ctx = canvas.getContext('2d');
-          const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-          for (let i = 0; i < data.length; i += 24) {
-            if (data[i + 3] > 16) {
-              inkPixels += 1;
-              if (Math.max(data[i], data[i + 1], data[i + 2]) > 120) brightPixels += 1;
+        for (const sec of pages) {
+          const rect = sec.getBoundingClientRect();
+          if (rect.height < vh * 0.95) shortPages.push(`${sec.id}:${Math.round(rect.height)}px`);
+          const canvas = sec.querySelector('canvas[data-artwork]');
+          let inkPixels = 0;
+          let brightPixels = 0;
+          if (canvas && canvas.width > 0 && canvas.height > 0) {
+            const ctx = canvas.getContext('2d');
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 0; i < data.length; i += 24) {
+              if (data[i + 3] > 16) {
+                inkPixels += 1;
+                if (Math.max(data[i], data[i + 1], data[i + 2]) > 120) brightPixels += 1;
+              }
             }
           }
+          if (inkPixels < 25 || brightPixels < 20) {
+            blankCanvases.push(`${sec.id}(ink=${inkPixels},bright=${brightPixels})`);
+          }
         }
-        if (inkPixels < 25 || brightPixels < 20) {
-          blankCanvases.push(`${sec.id}(ink=${inkPixels},bright=${brightPixels})`);
-        }
-      }
 
-      const renderedHrefs = new Set(Array.from(document.querySelectorAll('a[href]')).map((a) => a.href));
-      const missingRendered = expectedRepos.filter((url) => !renderedHrefs.has(url));
-      return { pageCount: pages.length, shortPages, blankCanvases, missingRendered };
-    }, EXPECTED_PUBLIC_REPOS);
-
-    assertCheck(
-      'One-Page-One-Project Gate (18 full-viewport spreads + 18 non-blank artworks)',
-      projectGate.pageCount === 18 &&
-        projectGate.shortPages.length === 0 &&
-        projectGate.blankCanvases.length === 0,
-      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.length}`,
+        const renderedHrefs = new Set(Array.from(document.querySelectorAll('a[href]')).map((a) => a.href));
+        const missingRendered = expectedRepos.filter((url) => !renderedHrefs.has(url));
+        const cornerText = document.getElementById('corner-index')?.textContent?.trim() || '';
+        return {
+          pageCount: pages.length,
+          shortPages,
+          blankCanvases,
+          missingRendered,
+          lingeringRemoved,
+          hasDesignCanvas: renderedIds.includes('design-canvas'),
+          cornerText,
+        };
+      },
+      { expectedRepos: EXPECTED_PUBLIC_REPOS, removedIds: REMOVED_PROJECT_IDS },
     );
 
     assertCheck(
-      'Rendered DOM 30/30 Public GitHub Repo Links Gate',
+      'One-Page-One-Project Gate (14 curated spreads + 14 non-blank artworks + 4 removed projects absent)',
+      projectGate.pageCount === 14 &&
+        projectGate.shortPages.length === 0 &&
+        projectGate.blankCanvases.length === 0 &&
+        projectGate.lingeringRemoved.length === 0 &&
+        projectGate.hasDesignCanvas === true &&
+        projectGate.cornerText.endsWith('/ 14'),
+      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.length}, lingeringRemoved=[${projectGate.lingeringRemoved.join(',')}], corner="${projectGate.cornerText}"`,
+    );
+
+    assertCheck(
+      'Rendered DOM 26/26 Curated Public GitHub Repo Links Gate',
       projectGate.missingRendered.length === 0,
       projectGate.missingRendered.length
         ? `Missing: ${projectGate.missingRendered.join(', ')}`
-        : '30/30 public repos clickable in rendered pages',
+        : '26/26 curated public repos clickable in rendered pages',
     );
 
     // Flat-Solid Versine UI Gate

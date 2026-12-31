@@ -1,7 +1,7 @@
 /* ============================================================================
-   HappyCool121.github.io — Solar Dark Edition (v7)
+   HappyCool121.github.io — Solar Dark Edition (v8)
    Deep obsidian space ground (#06070A), semicircular solar fluted-glass crown,
-   real-time WebGL2 volumetric Pillars of Creation cube with 18 clickable ✦
+   real-time WebGL2 volumetric Pillars of Creation cube with 14 clickable ✦
    landmarks, JetBrains Mono throughout, zero navbar, zero frame rails,
    Flat-Solid Versine UI invariant (0px borders, 0px outlines, 0 box-shadows,
    background-image: none on all UI elements and links).
@@ -307,6 +307,10 @@ button:focus-visible {
   opacity: 1;
 }
 
+.hero-pillars-coord.is-visible.is-auto {
+  opacity: 0.78;
+}
+
 .hero-pillars-coord-plus {
   color: var(--solar-orange);
   opacity: 0.9;
@@ -314,7 +318,7 @@ button:focus-visible {
 }
 
 /* ============================================================================
-   ONE-PAGE, ONE-PROJECT GALLERY SPREADS (18 x 100svh)
+   ONE-PAGE, ONE-PROJECT GALLERY SPREADS (14 x 100svh)
    ============================================================================ */
 .projects-gallery {
   width: 100%;
@@ -531,7 +535,7 @@ button:focus-visible {
   align-self: start;
 }
 
-/* 4. Centered sculptural finale (18 · hearthside) */
+/* 4. Centered sculptural finale (14 · hearthside) */
 .project-page.layout-center .project-inner {
   grid-template-columns: 1fr;
   justify-items: center;
