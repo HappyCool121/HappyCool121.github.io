@@ -4,10 +4,11 @@
  * sculpture and Hubble M16 Eagle Nebula radiative transfer.
  *
  * Architecture:
- *  1. Unpacks a compact 2048x1024 (16x8) lossless RGBA8 slice atlas (assets/img/pillars-volume.png)
- *     into a hardware WebGL2 TEXTURE_3D (128x128x128, trilinear LINEAR, CLAMP_TO_EDGE) via an
- *     un-premultiplied FBO readback so R (dust), G (pre-baked UV rim), B (O III cyan gas), and
- *     A (warm rust/copper scatter) stay 100% bit-exact even where A = 0.
+ *  1. Unpacks a compact 2048x2048 (16x8 per half) opaque lossless RGB24 (IHDR color_type=2,
+ *     zero alpha channel) slice atlas (assets/img/pillars-volume.png) into a hardware WebGL2
+ *     TEXTURE_3D (128x128x128, trilinear LINEAR, CLAMP_TO_EDGE): top half RGB -> (dust, uv_rim,
+ *     O III cyan gas) and bottom half R -> warm rust/copper scatter. Eliminating the PNG alpha
+ *     channel guarantees Safari/WebKit CoreGraphics can never premultiply-zero the O III B channel.
  *  2. Front-to-back Beer-Lambert volumetric raymarching inside [-0.5, +0.5]^3 with spatial
  *     interleaved gradient noise ray-start jitter (zero wood-grain slice banding), sub-voxel
  *     micro-filament modulation, 3D click shockwave light ripples, and smooth alpha compositing
@@ -299,7 +300,13 @@ float ign(vec2 p) {
 }
 
 vec2 intersectBox(vec3 ro, vec3 rd) {
-  vec3 invRd = 1.0 / rd;
+  vec3 safeSign = vec3(
+    rd.x >= 0.0 ? 1.0 : -1.0,
+    rd.y >= 0.0 ? 1.0 : -1.0,
+    rd.z >= 0.0 ? 1.0 : -1.0
+  );
+  vec3 safeRd = safeSign * max(abs(rd), vec3(1e-6));
+  vec3 invRd = 1.0 / safeRd;
   vec3 t0 = (-0.5 - ro) * invRd;
   vec3 t1 = ( 0.5 - ro) * invRd;
   vec3 tmin = min(t0, t1);
@@ -501,7 +508,11 @@ async function loadAtlasSource(url) {
         colorSpaceConversion: 'none',
       });
     } catch {
-      // Fallback below
+      try {
+        return await createImageBitmap(blob);
+      } catch {
+        // Fallback to HTMLImageElement below
+      }
     }
   }
   return new Promise((resolve, reject) => {
@@ -522,7 +533,8 @@ async function loadAtlasSource(url) {
 
 function unpackAtlasToTexture3D(gl, source) {
   const atlasW = TILES_X * VOL_N;
-  const atlasH = TILES_Y * VOL_N;
+  const halfH = TILES_Y * VOL_N;
+  const atlasH = halfH * 2;
 
   const tempTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tempTex);
@@ -554,6 +566,7 @@ function unpackAtlasToTexture3D(gl, source) {
   const occGrid = new Uint8Array(OCC_N * OCC_N * OCC_N);
   const rowBytes = VOL_N * 4;
   const atlasStride = atlasW * 4;
+  const halfByteOffset = halfH * atlasStride;
   const sliceBytes = VOL_N * VOL_N * 4;
   const occStep = VOL_N / OCC_N;
 
@@ -565,9 +578,16 @@ function unpackAtlasToTexture3D(gl, source) {
     const baseSrcY = ty * VOL_N;
 
     for (let j = 0; j < VOL_N; j += 1) {
-      const srcOff = (baseSrcY + j) * atlasStride + baseSrcX;
+      const srcTop = (baseSrcY + j) * atlasStride + baseSrcX;
+      const srcBot = srcTop + halfByteOffset;
       const dstOff = baseDst + j * rowBytes;
-      volBytes.set(rawAtlas.subarray(srcOff, srcOff + rowBytes), dstOff);
+      for (let i = 0; i < VOL_N; i += 1) {
+        const s4 = i * 4;
+        volBytes[dstOff + s4] = rawAtlas[srcTop + s4];
+        volBytes[dstOff + s4 + 1] = rawAtlas[srcTop + s4 + 1];
+        volBytes[dstOff + s4 + 2] = rawAtlas[srcTop + s4 + 2];
+        volBytes[dstOff + s4 + 3] = rawAtlas[srcBot + s4];
+      }
     }
 
     if (k % occStep === 1) {

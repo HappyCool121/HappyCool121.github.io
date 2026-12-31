@@ -11,11 +11,12 @@
  *     (excluding HappyCool121.github.io) + both public adrouter org repos linked across
  *     projects.js and rendered DOM anchors.
  *  3. Volumetric 3D Pillars of Creation Cube & Atlas Gate (v7):
- *     - Compact 128^3 slice atlas (assets/img/pillars-volume.png) exists and <= 2.2 MB.
- *     - WebGL2 TEXTURE_3D Pillars volume loads cleanly and renders both Hubble O III
- *       cyan-teal emission pixels and warm ember-gold-ivory rim pixels across multiple
- *       orbit angles (resting isometric & drag-rotated top-down/oblique angle looking down
- *       the 3 pillar caps), with zero rectangular canvas seam against #06070A.
+ *     - Compact 128^3 opaque RGB24 (IHDR color_type=2, zero alpha) slice atlas
+ *       (assets/img/pillars-volume.png) exists, is 2048x2048 RGB24, and <= 2.2 MB.
+ *     - WebGL2 TEXTURE_3D Pillars volume loads cleanly in BOTH Chromium and WebKit (Safari engine)
+ *       and renders both Hubble O III cyan-teal emission pixels and warm ember-gold-ivory rim
+ *       pixels across multiple orbit angles (resting isometric & drag-rotated top-down/oblique
+ *       angle looking down the 3 pillar caps), with zero rectangular canvas seam against #06070A.
  *     - Technical 1px outer silhouette cube frame, outward tick marks, and JetBrains Mono
  *       X 1/2 / Y 1/2 / Z 1/2 coordinate labels rendered.
  *     - All 18 ✦ (star4) 3D project landmarks individually hoverable (updating floating label
@@ -44,7 +45,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -203,6 +204,25 @@ function runStaticGates() {
   const atlasBytes = atlasExists ? fs.statSync(atlasPath).size : 0;
   const atlasMb = atlasBytes / (1024 * 1024);
 
+  let atlasSigOk = false;
+  let atlasWidth = 0;
+  let atlasHeight = 0;
+  let atlasBitDepth = 0;
+  let atlasColorType = -1;
+  if (atlasExists && atlasBytes >= 29) {
+    const hdr = fs.readFileSync(atlasPath).subarray(0, 29);
+    const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    atlasSigOk =
+      hdr.subarray(0, 8).equals(pngSig) &&
+      hdr.subarray(12, 16).toString('ascii') === 'IHDR';
+    if (atlasSigOk) {
+      atlasWidth = hdr.readUInt32BE(16);
+      atlasHeight = hdr.readUInt32BE(20);
+      atlasBitDepth = hdr[24];
+      atlasColorType = hdr[25];
+    }
+  }
+
   assertCheck(
     'Static root files & 3D Pillars volume atlas exist (<= 2.2 MB)',
     fs.existsSync(path.join(ROOT, 'index.html')) &&
@@ -214,6 +234,17 @@ function runStaticGates() {
       atlasBytes > 100_000 &&
       atlasMb <= 2.2,
     `resumeValidPdf=${resumeOk}, atlas=${atlasMb.toFixed(2)}MB (${atlasBytes.toLocaleString()}B)`,
+  );
+
+  assertCheck(
+    '3D Pillars volume atlas is opaque RGB24 PNG (IHDR color_type=2, 2048x2048, <= 2.2 MB)',
+    atlasSigOk &&
+      atlasWidth === 2048 &&
+      atlasHeight === 2048 &&
+      atlasBitDepth === 8 &&
+      atlasColorType === 2 &&
+      atlasMb <= 2.2,
+    `sigOk=${atlasSigOk}, dims=${atlasWidth}x${atlasHeight}, bitDepth=${atlasBitDepth}, colorType=${atlasColorType}, size=${atlasMb.toFixed(2)}MB`,
   );
 
   for (const file of files) {
@@ -1106,6 +1137,65 @@ async function runBrowserChecks(baseUrl) {
     await rmCtx.close();
   } finally {
     await browser.close();
+  }
+
+  // Cross-Engine WebKit (Safari Engine) Verification at 1440x900
+  const webkitBrowser = await webkit.launch({ headless: true });
+  try {
+    const webkitCtx = await webkitBrowser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 2,
+    });
+    const webkitPage = await webkitCtx.newPage();
+    const webkitConsoleErrors = [];
+    const webkitPageErrors = [];
+    const webkitBadResponses = [];
+
+    webkitPage.on('console', (msg) => {
+      if (msg.type() === 'error') webkitConsoleErrors.push(msg.text());
+    });
+    webkitPage.on('pageerror', (err) => webkitPageErrors.push(err.message));
+    webkitPage.on('response', (res) => {
+      if (res.status() >= 400) webkitBadResponses.push(`${res.status()} ${res.url()}`);
+    });
+
+    await webkitPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await webkitPage.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    });
+    await webkitPage.waitForFunction(() => window.__pillarsNebulaState?.volumeLoaded === true, {
+      timeout: 15000,
+    });
+    await webkitPage.waitForTimeout(340);
+
+    // Match resting isometric orbit angle for direct 1:1 Chromium vs WebKit comparison
+    await webkitPage.evaluate(() => {
+      window.__pillarsNebulaCtrl?.setOrbit(Math.PI / 4, (32.4 * Math.PI) / 180);
+    });
+    await webkitPage.waitForTimeout(180);
+
+    await webkitPage.screenshot({ path: path.join(SCREENSHOTS_DIR, 'webkit-1440-hero-rest.png') });
+    const webkitStageBuf = await webkitPage.locator('#hero-pillars-stage').screenshot({ type: 'png' });
+    const webkitPixels = await analyzePillarsPixels(webkitPage, webkitStageBuf);
+    const webkitState = await webkitPage.evaluate(() => window.__pillarsNebulaState);
+
+    assertCheck(
+      'WebKit (Safari Engine) 1440x900 Pillars O III Cyan Gas & Ember-Gold Volume Gate',
+      webkitConsoleErrors.length === 0 &&
+        webkitPageErrors.length === 0 &&
+        webkitBadResponses.length === 0 &&
+        webkitState?.webglReady === true &&
+        webkitState?.volumeLoaded === true &&
+        webkitState?.texture3DActive === true &&
+        webkitPixels.cyanPixels > 3000 &&
+        webkitPixels.emberGoldPixels > 1200 &&
+        webkitPixels.maxCornerDelta <= 4,
+      `cyan=${webkitPixels.cyanPixels}, emberGold=${webkitPixels.emberGoldPixels}, brightCore=${webkitPixels.brightCorePixels}, darkDust=${webkitPixels.darkDustPixels}, maxCornerDelta=${webkitPixels.maxCornerDelta}, consoleErr=${webkitConsoleErrors.length}, pageErr=${webkitPageErrors.length}, httpErr=${webkitBadResponses.length}`,
+    );
+
+    await webkitCtx.close();
+  } finally {
+    await webkitBrowser.close();
   }
 }
 
