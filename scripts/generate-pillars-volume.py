@@ -4,9 +4,9 @@ Deterministic Offline 3D Volumetric Pillars of Creation Generator (v7 — High-F
 
 Sculpts a high-detail 128x128x128 volumetric nebula faithful to Denys Bondartsov's
 (@ZimOby) procedural Pillars of Creation cube and Hubble M16 Eagle Nebula imagery,
-packing all 128 Z-slices into a 2048x1024 (16x8) lossless RGBA PNG slice atlas
-(assets/img/pillars-volume.png, <= 2.2 MB) for real-time 60 FPS WebGL2 TEXTURE_3D
-volumetric raymarching.
+packing all 128 Z-slices into a 2048x2048 (16x8 per half) opaque lossless 24-bit RGB
+PNG slice atlas (assets/img/pillars-volume.png, IHDR color_type=2, zero alpha channel,
+<= 2.2 MB) for real-time 60 FPS WebGL2 TEXTURE_3D volumetric raymarching.
 
 Key astrophysical upgrades:
   - Expansive 3D Hubble O III sapphire-teal-cyan cavity nebula filling ~80% of the
@@ -22,11 +22,10 @@ Key astrophysical upgrades:
     espresso-mahogany while ONLY the thin outer 2-4px photo-evaporative silhouette skin
     blazes in ember-orange, solar gold, and warm ivory-white.
 
-Channels (strictly un-premultiplied RGBA8):
-  - R: Dense molecular pillar dust extinction density
-  - G: Pre-baked razor-thin 3D backlit photo-evaporative UV rim & lacy ionized ridges
-  - B: Expansive ionized O III sapphire-teal-cyan specimen cavity gas
-  - A: Textured dark rust-mahogany / copper subsurface dust scattering along craggy ridges
+Channels (opaque 24-bit RGB PNG, IHDR color_type = 2 — ZERO alpha channel so Safari /
+WebKit CoreGraphics can never premultiply or zero out channels where warm_ch == 0):
+  - Top half    (y =    0..1023): R = dust, G = uv_rim, B = gas_emission (O III cyan-teal gas)
+  - Bottom half (y = 1024..2047): R = warm_ch (rust/copper subsurface scatter), G = 0, B = 0
 """
 
 from __future__ import annotations
@@ -355,12 +354,12 @@ def build_pillars_skeleton(px: np.ndarray, py: np.ndarray, pz: np.ndarray):
     return d_all, d1, d2, d3
 
 
-def write_rgba_png(path: str, rgba: np.ndarray) -> None:
-    height, width, channels = rgba.shape
-    assert channels == 4 and rgba.dtype == np.uint8
+def write_rgb_png(path: str, rgb: np.ndarray) -> None:
+    height, width, channels = rgb.shape
+    assert channels == 3 and rgb.dtype == np.uint8
 
-    bpp = 4
-    raw = rgba.reshape(height, width * bpp).astype(np.int16)
+    bpp = 3
+    raw = rgb.reshape(height, width * bpp).astype(np.int16)
     a = np.zeros_like(raw)
     a[:, bpp:] = raw[:, :-bpp]
     b = np.zeros_like(raw)
@@ -384,7 +383,7 @@ def write_rgba_png(path: str, rgba: np.ndarray) -> None:
     def chunk(tag: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     png_bytes = (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", ihdr)
@@ -613,8 +612,8 @@ def generate_volume() -> None:
         1.0,
     )
 
-    # 5. Pack 128x128x128 into 2048x1024 (16x8) lossless RGBA8 PNG slice atlas
-    print("[pillars] Packing 16x8 slice atlas (2048x1024)...")
+    # 5. Pack 128x128x128 into 2048x2048 (16x8 per half) opaque lossless RGB24 PNG (color_type=2)
+    print("[pillars] Packing 2048x2048 opaque RGB24 slice atlas (IHDR color_type=2, zero alpha)...")
     r_ch = np.clip(np.power(dust, 0.72) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
     g_ch = np.clip(np.power(uv_rim, 0.76) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
     b_ch = np.clip(np.power(gas_emission, 0.80) * 255.0 + 0.5, 0.0, 255.0).astype(np.uint8)
@@ -626,43 +625,51 @@ def generate_volume() -> None:
     a_ch[a_ch < 2] = 0
 
     def pack_atlas(rc: np.ndarray, gc: np.ndarray, bc: np.ndarray, ac: np.ndarray) -> np.ndarray:
-        atlas = np.zeros((TILES_Y * n, TILES_X * n, 4), dtype=np.uint8)
+        half_h = TILES_Y * n
+        atlas = np.zeros((half_h * 2, TILES_X * n, 3), dtype=np.uint8)
         for k in range(n):
             tx = k % TILES_X
             ty = k // TILES_X
             y0, y1 = ty * n, (ty + 1) * n
             x0, x1 = tx * n, (tx + 1) * n
+            # Top half (y = 0..1023): R=dust, G=uv_rim, B=gas_emission (O III cyan-teal gas)
             atlas[y0:y1, x0:x1, 0] = rc[:, :, k].T
             atlas[y0:y1, x0:x1, 1] = gc[:, :, k].T
             atlas[y0:y1, x0:x1, 2] = bc[:, :, k].T
-            atlas[y0:y1, x0:x1, 3] = ac[:, :, k].T
+            # Bottom half (y = 1024..2047): R=warm_ch, G=0, B=0
+            atlas[half_h + y0 : half_h + y1, x0:x1, 0] = ac[:, :, k].T
         return atlas
 
     atlas = pack_atlas(r_ch, g_ch, b_ch, a_ch)
-    write_rgba_png(OUT_PATH, atlas)
+    write_rgb_png(OUT_PATH, atlas)
     size_bytes = os.path.getsize(OUT_PATH)
     size_mb = size_bytes / (1024 * 1024)
-    print(f"[pillars] Initial lossless PNG size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
+    print(f"[pillars] Initial lossless RGB24 PNG size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
 
     if size_mb > 2.05:
         print("[pillars] Applying gentle 7-bit quantization (step=2) to stay <= 2.05 MB...")
         atlas = pack_atlas(r_ch & 0xFE, g_ch & 0xFE, b_ch & 0xFE, a_ch & 0xFC)
-        write_rgba_png(OUT_PATH, atlas)
+        write_rgb_png(OUT_PATH, atlas)
         size_bytes = os.path.getsize(OUT_PATH)
         size_mb = size_bytes / (1024 * 1024)
-        print(f"[pillars] Quantized lossless PNG size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
+        print(f"[pillars] Quantized lossless RGB24 PNG size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
 
     if size_mb > 2.15:
         print("[pillars] Applying gentle 6-bit quantization (step=4) to stay <= 2.15 MB...")
         atlas = pack_atlas(r_ch & 0xFC, g_ch & 0xFC, b_ch & 0xFC, a_ch & 0xF8)
-        write_rgba_png(OUT_PATH, atlas)
+        write_rgb_png(OUT_PATH, atlas)
         size_bytes = os.path.getsize(OUT_PATH)
         size_mb = size_bytes / (1024 * 1024)
-        print(f"[pillars] Final lossless PNG size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
+        print(f"[pillars] Final lossless RGB24 PNG size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
+
+    with open(OUT_PATH, "rb") as f:
+        hdr = f.read(29)
+    ihdr_w, ihdr_h, ihdr_depth, ihdr_ctype = struct.unpack(">IIBB", hdr[16:26])
+    assert ihdr_ctype == 2, f"Expected opaque RGB24 color_type=2, got {ihdr_ctype}"
 
     elapsed = time.perf_counter() - t0
     print(
-        f"[pillars] Done in {elapsed:.1f}s -> {OUT_PATH} ({size_mb:.2f} MB)\n"
+        f"[pillars] Done in {elapsed:.1f}s -> {OUT_PATH} ({size_mb:.2f} MB, {ihdr_w}x{ihdr_h} bit_depth={ihdr_depth} color_type={ihdr_ctype})\n"
         f"          Channel stats: dust(nz={np.mean(r_ch > 0)*100:.1f}%, max={r_ch.max()}), "
         f"rim(nz={np.mean(g_ch > 0)*100:.1f}%, max={g_ch.max()}), "
         f"gas(nz={np.mean(b_ch > 0)*100:.1f}%, max={b_ch.max()}), "
