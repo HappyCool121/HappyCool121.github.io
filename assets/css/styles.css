@@ -1,6 +1,6 @@
 /* ============================================================================
-   HappyCool121.github.io — Solar Dark Edition (v8)
-   Deep obsidian space ground (#06070A), semicircular solar fluted-glass crown,
+   HappyCool121.github.io — Solar Dark Edition (v10)
+   Deep obsidian space ground (#06070A), pure interactive micro-ASCII solar crown,
    real-time WebGL2 volumetric Pillars of Creation cube with 14 clickable ✦
    landmarks, JetBrains Mono throughout, zero navbar, zero frame rails,
    Flat-Solid Versine UI invariant (0px borders, 0px outlines, 0 box-shadows,
@@ -124,7 +124,7 @@ button:focus-visible {
   padding-bottom: clamp(20px, 3vh, 34px);
 }
 
-/* A. Wide horizon semicircular orange fluted-glass Sun descending from top */
+/* A. Pure interactive micro-ASCII Sun descending seamlessly into #06070A space */
 .fluted-band {
   width: 100%;
   height: clamp(176px, 23.5vh, 232px);
@@ -188,11 +188,12 @@ button:focus-visible {
 /* Pure typographic JetBrains Mono primary links (zero pill background, 0px border) */
 .hero-actions {
   margin-top: clamp(10px, 1.5vh, 18px);
+  max-width: 100%;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px clamp(24px, 3.4vw, 44px);
+  gap: 8px clamp(20px, 3.0vw, 40px);
 }
 
 .hero-action-link {
@@ -753,7 +754,11 @@ button:focus-visible {
   }
 
   .hero-actions {
-    gap: 8px 26px;
+    gap: 6px 14px;
+  }
+
+  .hero-action-link {
+    font-size: 0.73rem;
   }
 
   .pillars-stage {

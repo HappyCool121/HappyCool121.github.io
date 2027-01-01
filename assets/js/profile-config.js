@@ -10,6 +10,7 @@ export const PROFILE_CONFIG = Object.freeze({
 
   liveLinks: Object.freeze({
     github: 'https://github.com/HappyCool121',
+    huggingface: 'https://huggingface.co/HappyCool121',
     slarp: 'https://slarp.adrouter.co',
     flutedGlass: 'https://happycool121.github.io/Fluted-Glass-Shader-Showcase/',
   }),
@@ -17,6 +18,7 @@ export const PROFILE_CONFIG = Object.freeze({
   // Populate any non-empty string below to auto-render social links in the colophon.
   social: Object.freeze({
     xUrl: '',
+    huggingfaceUrl: 'https://huggingface.co/HappyCool121',
     linkedinUrl: 'https://www.linkedin.com/in/ahmadzuh001/',
     email: '',
   }),
@@ -34,6 +36,14 @@ export function getActiveSocialLinks(config = PROFILE_CONFIG) {
       id: 'x',
       label: 'x',
       href: social.xUrl.trim(),
+      external: true,
+    });
+  }
+  if (social?.huggingfaceUrl && social.huggingfaceUrl.trim()) {
+    links.push({
+      id: 'huggingface',
+      label: 'huggingface',
+      href: social.huggingfaceUrl.trim(),
       external: true,
     });
   }

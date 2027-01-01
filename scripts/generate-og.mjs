@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Generates an ultra-minimalist 1200x630 Open Graph preview card (assets/img/og-card.png)
- * mirroring the Solar Dark Edition (v8) Hero:
- *  - Wide horizon clear medium-wide fluted-glass band framing a centered, restrained
- *    deep ember-to-gold micro-ASCII Sun sculpture and fine micro-dot wisps
+ * mirroring the Solar Dark Edition (v10) Hero:
+ *  - Pure unadorned 2x DPR deep ember-to-gold micro-ASCII Sun sculpture and fine
+ *    pinpoint corona dot wisps fading seamlessly into #06070A obsidian space
  *  - Dominant luminous JetBrains Mono "I like to build" title + pure typographic links
  *  - Real-time WebGL2 volumetric raymarched Pillars of Creation cube framed in a 1px
  *    technical silhouette hexagon with tick marks, X/Y/Z 1/2 labels & slarp ✦ highlight
@@ -88,9 +88,10 @@ const OG_HTML = `<!doctype html>
   }
   .actions {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 32px;
-    font-size: 14.5px;
+    gap: 10px 26px;
+    font-size: 14px;
     letter-spacing: 0.03em;
     color: #a0a8ba;
   }
@@ -140,6 +141,7 @@ const OG_HTML = `<!doctype html>
       <h1>I like to build</h1>
       <div class="actions">
         <span>github <span class="arrow">↗</span></span>
+        <span>huggingface <span class="arrow">↗</span></span>
         <span>linkedin <span class="arrow">↗</span></span>
         <span>resume <span class="arrow">↗</span></span>
       </div>
@@ -242,7 +244,7 @@ try {
   });
   await page.waitForTimeout(480);
   await page.screenshot({ path: OUT_PATH, type: 'png' });
-  console.log(`Generated Solar Dark v8 OG card: ${OUT_PATH}`);
+  console.log(`Generated Solar Dark v10 OG card: ${OUT_PATH}`);
 } finally {
   await browser.close();
   server.close();

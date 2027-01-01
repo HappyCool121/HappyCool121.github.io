@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v9)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v10)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
@@ -17,7 +17,7 @@
  *       from text-file email scan).
  *     - Hero LinkedIn action upgrades cleanly to an active external link (linkedin ↗ ->
  *       https://www.linkedin.com/in/ahmadzuh001/) and also renders in the Colophon.
- *  4. Volumetric 3D Pillars of Creation Cube, Atlas & Mobile Auto-Highlight Gate (v9):
+ *  4. Volumetric 3D Pillars of Creation Cube, Atlas & Mobile Auto-Highlight Gate:
  *     - Compact 128^3 opaque RGB24 (IHDR color_type=2, zero alpha) slice atlas
  *       (assets/img/pillars-volume.png) exists, is 2048x2048 RGB24, and <= 2.2 MB.
  *     - WebGL2 TEXTURE_3D Pillars volume loads cleanly in BOTH Chromium and WebKit (Safari engine)
@@ -30,20 +30,23 @@
  *     - On mobile 390x844 without mouse hover, auto-highlights the front-central ✦ landmark
  *       while orbit continues (paused === false), advances across stars during orbit, and
  *       tapping the floating callout pill/star smoothly scrolls to #project-<id>.
- *  5. Solar Dark Theme, Micro-ASCII Sun & Clear Wide-Fluted Glass Gate:
+ *  5. Solar Dark Theme & Pure Unrefracted Micro-ASCII Hero Sun Gate (v10):
  *     - Computed backgroundColor of body, #hero, all 14 .project-page, and #colophon is
  *       exact rgb(6, 7, 10) (#06070A).
+ *     - Hero top Sun renders directly onto 2x DPR 2D canvas with zero fluted-glass ribs,
+ *       zero meniscus arc line, seamless rgb(6, 7, 10) flanks, centered ember-to-gold
+ *       micro-ASCII dome, and responsive pointer/click solar ripple disturbances.
  *  6. Typography Gate: computed font-family across key elements starts with JetBrains Mono.
  *  7. One-Page-One-Project Gate: all 14 .project-page sections have height >= 0.95 * vh,
  *     0 consecutive duplicate layout archetypes, and render luminous dark-mode artworks
- *     (including simplified visual-first 04 Design Canvas & 3D interactive 05 CranioCalib).
+ *     (including visual-first 04 Design Canvas & 3D anatomical landmarked skull 05 CranioCalib).
  *  8. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
  *     box-shadow: none, and background-image: none on UI controls, links, and HUD chrome.
- *  9. Strict GPU Lifecycle & Responsive Gate: <= 2 active WebGL2 contexts total (Sun + Pillars),
- *     both pause via IntersectionObserver when scrolled offscreen and under
+ *  9. Strict GPU Lifecycle & Responsive Gate: <= 1 active WebGL2 context globally (Pillars),
+ *     both Hero Sun and Pillars pause via IntersectionObserver when scrolled offscreen and under
  *     prefers-reduced-motion: reduce, 0 console/page/HTTP errors, and 0px horizontal overflow
  *     across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
- * 10. Captures visual QA screenshots into /tmp/happycool121-v9-qa/.
+ * 10. Captures visual QA screenshots into /tmp/happycool121-v10-qa/.
  */
 
 import crypto from 'node:crypto';
@@ -61,8 +64,8 @@ const args = process.argv.slice(2);
 const ssArgIdx = args.indexOf('--screenshots-dir');
 const DEFAULT_SCREENSHOTS_DIR =
   process.platform === 'win32'
-    ? path.join(os.tmpdir(), 'happycool121-v9-qa')
-    : '/tmp/happycool121-v9-qa';
+    ? path.join(os.tmpdir(), 'happycool121-v10-qa')
+    : '/tmp/happycool121-v10-qa';
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
@@ -147,6 +150,7 @@ const EXPECTED_PUBLIC_REPOS = [
 
 const REMOVED_PROJECT_IDS = ['canvas', 'houruth', 'mh1201', 'clinicpass', 'chat-on-steroids'];
 const EXPECTED_LINKEDIN_URL = 'https://www.linkedin.com/in/ahmadzuh001/';
+const EXPECTED_HUGGINGFACE_URL = 'https://huggingface.co/HappyCool121';
 
 const SLARP_FORBIDDEN_VENDORS = ['openai', 'deepseek', 'ocr.space', 'twelvelabs', 'apify', 'nosana'];
 
@@ -474,6 +478,95 @@ async function analyzePillarsPixels(page, pngBuffer) {
 }
 
 /* ==========================================================================
+   PIXEL ANALYSIS HELPER FOR PURE UNREFRACTED MICRO-ASCII HERO SUN (v10)
+   Verifies:
+     - Left & right dark flanks + lower margin are seamless #06070A (rgb(6,7,10))
+       with ZERO fluted-glass ribs, ZERO glass tint, ZERO curved meniscus arc
+     - Centered dome contains rich ember-to-gold micro-ASCII glyphs
+   ========================================================================== */
+async function analyzeHeroSunPixels(page, pngBuffer) {
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+
+    let maxFlankDelta = 0;
+    let maxBottomDelta = 0;
+    let emberGoldPixels = 0;
+
+    // 1. Scan outer left (2%..11%) & right (89%..98%) flanks top-to-bottom: must be pure #06070A!
+    const yStart = Math.floor(c.height * 0.04);
+    const yEnd = Math.floor(c.height * 0.96);
+    const flankRanges = [
+      [Math.floor(c.width * 0.02), Math.floor(c.width * 0.11)],
+      [Math.floor(c.width * 0.89), Math.floor(c.width * 0.98)],
+    ];
+    for (const [x0, x1] of flankRanges) {
+      for (let y = yStart; y < yEnd; y += 2) {
+        for (let x = x0; x < x1; x += 2) {
+          const idx = (y * c.width + x) * 4;
+          const d = Math.max(
+            Math.abs(data[idx] - 6),
+            Math.abs(data[idx + 1] - 7),
+            Math.abs(data[idx + 2] - 10),
+          );
+          if (d > maxFlankDelta) maxFlankDelta = d;
+        }
+      }
+    }
+
+    // 2. Scan lower band (86%..98% height across full width): zero curved meniscus arc!
+    const botY0 = Math.floor(c.height * 0.86);
+    const botY1 = Math.floor(c.height * 0.98);
+    for (let y = botY0; y < botY1; y += 2) {
+      for (let x = 4; x < c.width - 4; x += 4) {
+        const idx = (y * c.width + x) * 4;
+        const d = Math.max(
+          Math.abs(data[idx] - 6),
+          Math.abs(data[idx + 1] - 7),
+          Math.abs(data[idx + 2] - 10),
+        );
+        if (d > maxBottomDelta) maxBottomDelta = d;
+      }
+    }
+
+    // 3. Scan centered solar dome (34%..66% width, 4%..52% height) for ember-to-gold micro-ASCII glyphs
+    const domX0 = Math.floor(c.width * 0.34);
+    const domX1 = Math.floor(c.width * 0.66);
+    const domY0 = Math.floor(c.height * 0.04);
+    const domY1 = Math.floor(c.height * 0.52);
+    for (let y = domY0; y < domY1; y += 2) {
+      for (let x = domX0; x < domX1; x += 2) {
+        const idx = (y * c.width + x) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        if (r > 58 && r > g + 12 && r > b + 20) {
+          emberGoldPixels += 1;
+        }
+      }
+    }
+
+    return {
+      width: c.width,
+      height: c.height,
+      maxFlankDelta,
+      maxBottomDelta,
+      emberGoldPixels,
+    };
+  }, pngBuffer.toString('base64'));
+}
+
+/* ==========================================================================
    BROWSER VERIFICATION & VISUAL QA
    ========================================================================== */
 async function runBrowserChecks(baseUrl) {
@@ -556,14 +649,15 @@ async function runBrowserChecks(baseUrl) {
         const mobileNonOverlapOk =
           (mobileFluted.cellWidthCss ?? 0) >= (mobileFluted.fontSizeCss ?? 99) * 0.63;
         assertCheck(
-          'Mobile 390x844 Flute & Non-Overlapping Micro-ASCII Gate (7..12 flutes)',
-          (mobileFluted.fluteCount ?? 0) >= 7 &&
-            (mobileFluted.fluteCount ?? 0) <= 12 &&
+          'Mobile 390x844 Pure Micro-ASCII Sun Gate (0 fluted overlay, crisp non-overlapping grid)',
+          mobileFluted.flutedOverlay === false &&
+            (mobileFluted.fluteCount ?? -1) === 0 &&
+            (mobileFluted.activeContexts ?? -1) === 0 &&
             (mobileFluted.asciiCols ?? 0) >= 80 &&
             (mobileFluted.fontSizeCss ?? 99) <= 7.0 &&
             mobileNonOverlapOk &&
             (mobileFluted.activeGlyphCells ?? 0) > 0,
-          `fluteCount=${mobileFluted.fluteCount}(${mobileFluted.fluteWidthPx}px/rib), grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, glyphs=${mobileFluted.activeGlyphCells}`,
+          `mode=${mobileFluted.renderMode}, flutes=${mobileFluted.fluteCount}, grid=${mobileFluted.asciiCols}x${mobileFluted.asciiRows}, glyphs=${mobileFluted.activeGlyphCells}`,
         );
 
         // Mobile 390x844 Pillars Auto-Highlight Gate (zero mouse hover, orbit continues!)
@@ -1012,7 +1106,7 @@ async function runBrowserChecks(baseUrl) {
       `clicked=${afterStarClick.lastSelectedProjectId}, scrollY=${afterStarClick.scrollY}, delta=${afterStarClick.targetTopOffset}px, flutedPaused=${afterStarClick.flutedPaused}, pillarsPaused=${afterStarClick.pillarsPaused}`,
     );
 
-    // Capture Desktop 05 CranioCalib Sculptural 3/4 Resting QA Screenshot (~21 deg yaw, -4 deg tilt)
+    // Capture Desktop 05 CranioCalib Sculptural 3/4 Resting Skull QA Screenshot (~23 deg yaw, -4 deg tilt)
     await page.mouse.move(10, 10);
     await page.waitForTimeout(320);
     const cranioRest = await page.evaluate(() => ({
@@ -1020,9 +1114,9 @@ async function runBrowserChecks(baseUrl) {
     }));
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-rest.png') });
 
-    // Move pointer over CranioCalib canvas to pure 0 deg frontal pose & capture frontal QA screenshot
+    // Move pointer over CranioCalib canvas to pure 0 deg frontal skull pose & capture frontal QA screenshot
     const cranioBox = await page.locator('#project-cranio-calib canvas[data-artwork]').boundingBox();
-    const frontalX = cranioBox.x + cranioBox.width * 0.275;
+    const frontalX = cranioBox.x + cranioBox.width * 0.256;
     const frontalY = cranioBox.y + cranioBox.height * 0.64;
     await page.mouse.move(frontalX, frontalY, { steps: 10 });
     await page.waitForTimeout(480);
@@ -1031,21 +1125,21 @@ async function runBrowserChecks(baseUrl) {
     }));
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-frontal.png') });
 
-    // Drag CranioCalib horizontally to rotate to ~85-90 deg lateral cephalometric profile & capture!
-    const ccStartX = cranioBox.x + cranioBox.width * 0.22;
+    // Drag CranioCalib horizontally to rotate to ~88-90 deg lateral cephalometric skull profile & capture!
+    const ccStartX = cranioBox.x + cranioBox.width * 0.20;
     const ccStartY = cranioBox.y + cranioBox.height * 0.50;
     await page.mouse.move(ccStartX, ccStartY);
     await page.mouse.down();
-    await page.mouse.move(ccStartX + 145, ccStartY + 14, { steps: 14 });
+    await page.mouse.move(ccStartX + 136, ccStartY + 10, { steps: 16 });
     await page.mouse.up();
     await page.mouse.move(10, 10);
-    await page.waitForTimeout(340);
-    const cranioRotated = await page.evaluate(() => ({
+    await page.waitForTimeout(360);
+    const cranioProfile = await page.evaluate(() => ({
       ...(window.__projectArtworksState?.['cranio-calib'] || {}),
     }));
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-rotated.png') });
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-profile.png') });
 
-    // Click CranioCalib to trigger golden Trichion->Menton cephalometric scan plane
+    // Click CranioCalib to trigger golden Vertex->Menton cephalometric CT scan plane
     await page.mouse.click(cranioBox.x + cranioBox.width * 0.5, cranioBox.y + cranioBox.height * 0.5);
     await page.waitForTimeout(180);
     const cranioClicked = await page.evaluate(() => ({
@@ -1053,13 +1147,15 @@ async function runBrowserChecks(baseUrl) {
     }));
 
     assertCheck(
-      'CranioCalib 3D Direct Manipulation Gate (3/4 resting pose + frontal 0 deg hover + lateral profile drag + click scan)',
-      (cranioRest.currentYaw ?? 0) >= 0.25 &&
-        (cranioRest.currentYaw ?? 0) <= 0.50 &&
+      'CranioCalib 3D ASCII Landmarked Skull Gate (landmarks >= 8, asciiCells >= 400, 3/4 + frontal + profile + CT scan)',
+      (cranioRest.landmarksCount ?? 0) >= 8 &&
+        (cranioRest.asciiCellsRendered ?? 0) >= 400 &&
+        (cranioRest.currentYaw ?? 0) >= 0.25 &&
+        (cranioRest.currentYaw ?? 0) <= 0.55 &&
         Math.abs(cranioFrontal.currentYaw ?? 9) <= 0.14 &&
-        Math.abs((cranioRotated.currentYaw ?? 0) - (cranioRest.currentYaw ?? 0)) > 0.7 &&
+        Math.abs((cranioProfile.currentYaw ?? 0) - (cranioRest.currentYaw ?? 0)) > 0.75 &&
         (cranioClicked.clickCount ?? 0) >= 1,
-      `restYaw=${cranioRest.currentYaw}, frontalYaw=${cranioFrontal.currentYaw}, rotatedYaw=${cranioRotated.currentYaw}, tilt=${cranioRotated.currentTilt}, clicks=${cranioClicked.clickCount}`,
+      `landmarks=${cranioRest.landmarksCount}, asciiCells=${cranioRest.asciiCellsRendered}, restYaw=${cranioRest.currentYaw}, frontalYaw=${cranioFrontal.currentYaw}, profileYaw=${cranioProfile.currentYaw}, tilt=${cranioProfile.currentTilt}, clicks=${cranioClicked.clickCount}`,
     );
 
     // Capture Desktop 04 Design Canvas QA Screenshot (resting visual-first composition) + test click-to-drop pin
@@ -1091,23 +1187,44 @@ async function runBrowserChecks(baseUrl) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(300);
 
-    // Check top Micro-ASCII Sun & Wide-Fluted Glass preservation
+    // Check Pure Unrefracted Micro-ASCII Hero Sun Gate (zero fluted ribs, zero meniscus arc, seamless #06070A flanks, pointer responsive)
+    const sunBandBuf = await page.locator('#hero-fluted-stage').screenshot({ type: 'png' });
+    const sunPixels = await analyzeHeroSunPixels(page, sunBandBuf);
+
+    // Exercise pointer solar wake & click ripple directly over Hero Sun
+    const sunBox = await page.locator('#hero-fluted-stage').boundingBox();
+    const sunBefore = await page.evaluate(() => ({
+      disturbanceCount: window.__flutedGlassState?.disturbanceCount ?? 0,
+      pulseCount: window.__flutedGlassState?.pulseCount ?? 0,
+    }));
+    await page.mouse.move(sunBox.x + sunBox.width * 0.42, sunBox.y + sunBox.height * 0.35);
+    await page.mouse.move(sunBox.x + sunBox.width * 0.58, sunBox.y + sunBox.height * 0.40, { steps: 8 });
+    await page.mouse.click(sunBox.x + sunBox.width * 0.50, sunBox.y + sunBox.height * 0.32);
+    await page.waitForTimeout(160);
+    const sunAfter = await page.evaluate(() => ({ ...window.__flutedGlassState }));
+
     const flState = heroAudit.flutedState || {};
     const desktopCellRatio = (flState.cellWidthCss ?? 0) / Math.max(0.1, flState.fontSizeCss ?? 1);
     assertCheck(
-      'Solar v6 Top Micro-ASCII Sun & Wide-Flute Preservation Gate',
+      'Solar v10 Pure Micro-ASCII Hero Sun Gate (0 fluted ribs, 0 meniscus line, seamless #06070A flanks, pointer/click responsive)',
       flState.presetId === 'solar_sun' &&
+        flState.flutedOverlay === false &&
+        (flState.fluteCount ?? -1) === 0 &&
+        (flState.activeContexts ?? -1) === 0 &&
         (flState.asciiCols ?? 0) >= 320 &&
         (flState.cellWidthCss ?? 99) <= 4.5 &&
         (flState.fontSizeCss ?? 99) <= 7.0 &&
         (flState.cellWidthCss ?? 0) >= (flState.fontSizeCss ?? 99) * 0.63 &&
-        (flState.fluteCount ?? 0) >= 18 &&
-        (flState.fluteCount ?? 0) <= 22 &&
-        (flState.activeGlyphCells ?? 0) > 0,
-      `grid=${flState.asciiCols}x${flState.asciiRows}, ratio=${desktopCellRatio.toFixed(3)}, flutes=${flState.fluteCount}, glyphs=${flState.activeGlyphCells}`,
+        (flState.activeGlyphCells ?? 0) > 0 &&
+        sunPixels.maxFlankDelta <= 2 &&
+        sunPixels.maxBottomDelta <= 2 &&
+        sunPixels.emberGoldPixels >= 200 &&
+        (sunAfter.disturbanceCount ?? 0) > sunBefore.disturbanceCount &&
+        (sunAfter.pulseCount ?? 0) > sunBefore.pulseCount,
+      `grid=${flState.asciiCols}x${flState.asciiRows}, ratio=${desktopCellRatio.toFixed(3)}, flutes=${flState.fluteCount}, flankDelta=${sunPixels.maxFlankDelta}, botDelta=${sunPixels.maxBottomDelta}, sunEmberPx=${sunPixels.emberGoldPixels}, disturbances=${sunBefore.disturbanceCount}->${sunAfter.disturbanceCount}, pulses=${sunAfter.pulseCount}`,
     );
 
-    // Pure typographic github ↗ / linkedin ↗ / resume ↗ + real resume.pdf (> 50 KB) + Colophon LinkedIn
+    // Pure typographic github ↗ / huggingface ↗ / linkedin ↗ / resume ↗ + real resume.pdf (> 50 KB) + Colophon socials
     const resumeFetch = await page.evaluate(async () => {
       const res = await fetch('assets/docs/resume.pdf');
       const buf = new Uint8Array(await res.arrayBuffer());
@@ -1115,7 +1232,7 @@ async function runBrowserChecks(baseUrl) {
     });
     const actionsAllPure =
       heroAudit.actionsBelowTitle &&
-      heroAudit.actionItems.length === 3 &&
+      heroAudit.actionItems.length === 4 &&
       heroAudit.actionItems.every(
         (a) =>
           a.tag === 'a' &&
@@ -1126,23 +1243,37 @@ async function runBrowserChecks(baseUrl) {
           a.shadow === 'none',
       );
     const linkedinHero = heroAudit.actionItems.find((a) => a.id === 'hero-action-linkedin');
-    const colophonLinkedin = await page.evaluate((expectedUrl) => {
-      const slot = document.getElementById('footer-social-slot');
-      const link = slot ? slot.querySelector(`a[href="${expectedUrl}"]`) : null;
-      return {
-        slotVisible: Boolean(slot && !slot.hidden),
-        found: Boolean(link),
-        text: link?.textContent?.trim() || '',
-        target: link?.getAttribute('target') || '',
-        rel: link?.getAttribute('rel') || '',
-      };
-    }, EXPECTED_LINKEDIN_URL);
+    const hfHero = heroAudit.actionItems.find((a) => a.id === 'hero-action-huggingface');
+    const colophonSocials = await page.evaluate(
+      ({ expectedLinkedin, expectedHf }) => {
+        const slot = document.getElementById('footer-social-slot');
+        const liLink = slot ? slot.querySelector(`a[href="${expectedLinkedin}"]`) : null;
+        const hfLink = slot ? slot.querySelector(`a[href="${expectedHf}"]`) : null;
+        return {
+          slotVisible: Boolean(slot && !slot.hidden),
+          linkedinFound: Boolean(liLink),
+          linkedinText: liLink?.textContent?.trim() || '',
+          hfFound: Boolean(hfLink),
+          hfText: hfLink?.textContent?.trim() || '',
+          hfTarget: hfLink?.getAttribute('target') || '',
+          hfRel: hfLink?.getAttribute('rel') || '',
+        };
+      },
+      { expectedLinkedin: EXPECTED_LINKEDIN_URL, expectedHf: EXPECTED_HUGGINGFACE_URL },
+    );
     assertCheck(
-      'Hero Pure Typographic Links, Active LinkedIn (Hero + Colophon) & Real Resume PDF (> 50 KB) Gate',
+      'Hero Pure Typographic Links (github, huggingface, linkedin, resume), Colophon Socials & Real Resume PDF (> 50 KB) Gate',
       actionsAllPure &&
         resumeFetch.status === 200 &&
         resumeFetch.head === '%PDF-' &&
         resumeFetch.bytes > 50_000 &&
+        Boolean(hfHero) &&
+        hfHero.tag === 'a' &&
+        hfHero.href === EXPECTED_HUGGINGFACE_URL &&
+        hfHero.target === '_blank' &&
+        (hfHero.rel || '').includes('noopener') &&
+        hfHero.text.includes('huggingface') &&
+        hfHero.text.includes('↗') &&
         Boolean(linkedinHero) &&
         linkedinHero.tag === 'a' &&
         linkedinHero.href === EXPECTED_LINKEDIN_URL &&
@@ -1150,10 +1281,14 @@ async function runBrowserChecks(baseUrl) {
         (linkedinHero.rel || '').includes('noopener') &&
         linkedinHero.text.includes('linkedin') &&
         linkedinHero.text.includes('↗') &&
-        colophonLinkedin.slotVisible &&
-        colophonLinkedin.found &&
-        colophonLinkedin.text.includes('linkedin'),
-      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, linkedinHero=${linkedinHero?.href}, colophonLinkedin=${colophonLinkedin.found}, resume=${resumeFetch.status}(${resumeFetch.bytes}B)`,
+        colophonSocials.slotVisible &&
+        colophonSocials.linkedinFound &&
+        colophonSocials.linkedinText.includes('linkedin') &&
+        colophonSocials.hfFound &&
+        colophonSocials.hfText.includes('huggingface') &&
+        colophonSocials.hfTarget === '_blank' &&
+        colophonSocials.hfRel.includes('noopener'),
+      `actions=${heroAudit.actionItems.map((a) => a.text).join('|')}, hfHero=${hfHero?.href}, colophonHf=${colophonSocials.hfFound}, linkedinHero=${linkedinHero?.href}, colophonLi=${colophonSocials.linkedinFound}, resume=${resumeFetch.status}(${resumeFetch.bytes}B)`,
     );
 
     // Typography Gate (100% JetBrains Mono)
@@ -1432,20 +1567,29 @@ async function runBrowserChecks(baseUrl) {
     await webkitPage.screenshot({ path: path.join(SCREENSHOTS_DIR, 'webkit-1440-hero-rest.png') });
     const webkitStageBuf = await webkitPage.locator('#hero-pillars-stage').screenshot({ type: 'png' });
     const webkitPixels = await analyzePillarsPixels(webkitPage, webkitStageBuf);
-    const webkitState = await webkitPage.evaluate(() => window.__pillarsNebulaState);
+    const webkitSunBuf = await webkitPage.locator('#hero-fluted-stage').screenshot({ type: 'png' });
+    const webkitSunPixels = await analyzeHeroSunPixels(webkitPage, webkitSunBuf);
+    const webkitState = await webkitPage.evaluate(() => ({
+      pillars: window.__pillarsNebulaState,
+      sun: window.__flutedGlassState,
+    }));
 
     assertCheck(
-      'WebKit (Safari Engine) 1440x900 Pillars O III Cyan Gas & Ember-Gold Volume Gate',
+      'WebKit (Safari Engine) 1440x900 Pure Micro-ASCII Sun & Pillars O III Volume Gate',
       webkitConsoleErrors.length === 0 &&
         webkitPageErrors.length === 0 &&
         webkitBadResponses.length === 0 &&
-        webkitState?.webglReady === true &&
-        webkitState?.volumeLoaded === true &&
-        webkitState?.texture3DActive === true &&
+        webkitState.sun?.flutedOverlay === false &&
+        webkitSunPixels.maxFlankDelta <= 2 &&
+        webkitSunPixels.maxBottomDelta <= 2 &&
+        webkitSunPixels.emberGoldPixels >= 200 &&
+        webkitState.pillars?.webglReady === true &&
+        webkitState.pillars?.volumeLoaded === true &&
+        webkitState.pillars?.texture3DActive === true &&
         webkitPixels.cyanPixels > 3000 &&
         webkitPixels.emberGoldPixels > 1200 &&
         webkitPixels.maxCornerDelta <= 4,
-      `cyan=${webkitPixels.cyanPixels}, emberGold=${webkitPixels.emberGoldPixels}, brightCore=${webkitPixels.brightCorePixels}, darkDust=${webkitPixels.darkDustPixels}, maxCornerDelta=${webkitPixels.maxCornerDelta}, consoleErr=${webkitConsoleErrors.length}, pageErr=${webkitPageErrors.length}, httpErr=${webkitBadResponses.length}`,
+      `sunFlankDelta=${webkitSunPixels.maxFlankDelta}, sunBotDelta=${webkitSunPixels.maxBottomDelta}, sunEmberPx=${webkitSunPixels.emberGoldPixels}, cyan=${webkitPixels.cyanPixels}, emberGold=${webkitPixels.emberGoldPixels}, cornerDelta=${webkitPixels.maxCornerDelta}, errs=${webkitConsoleErrors.length + webkitPageErrors.length + webkitBadResponses.length}`,
     );
 
     await webkitCtx.close();
