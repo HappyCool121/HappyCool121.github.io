@@ -1012,24 +1012,34 @@ async function runBrowserChecks(baseUrl) {
       `clicked=${afterStarClick.lastSelectedProjectId}, scrollY=${afterStarClick.scrollY}, delta=${afterStarClick.targetTopOffset}px, flutedPaused=${afterStarClick.flutedPaused}, pillarsPaused=${afterStarClick.pillarsPaused}`,
     );
 
-    // Capture Desktop 05 CranioCalib Frontal QA Screenshot (resting pose)
+    // Capture Desktop 05 CranioCalib Sculptural 3/4 Resting QA Screenshot (~21 deg yaw, -4 deg tilt)
     await page.mouse.move(10, 10);
     await page.waitForTimeout(320);
-    const cranioBefore = await page.evaluate(() => ({
+    const cranioRest = await page.evaluate(() => ({
+      ...(window.__projectArtworksState?.['cranio-calib'] || {}),
+    }));
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-rest.png') });
+
+    // Move pointer over CranioCalib canvas to pure 0 deg frontal pose & capture frontal QA screenshot
+    const cranioBox = await page.locator('#project-cranio-calib canvas[data-artwork]').boundingBox();
+    const frontalX = cranioBox.x + cranioBox.width * 0.275;
+    const frontalY = cranioBox.y + cranioBox.height * 0.64;
+    await page.mouse.move(frontalX, frontalY, { steps: 10 });
+    await page.waitForTimeout(480);
+    const cranioFrontal = await page.evaluate(() => ({
       ...(window.__projectArtworksState?.['cranio-calib'] || {}),
     }));
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-frontal.png') });
 
-    // Drag CranioCalib horizontally to rotate to ~85 deg lateral cephalometric profile & capture!
-    const cranioBox = await page.locator('#project-cranio-calib canvas[data-artwork]').boundingBox();
-    const ccStartX = cranioBox.x + cranioBox.width * 0.25;
+    // Drag CranioCalib horizontally to rotate to ~85-90 deg lateral cephalometric profile & capture!
+    const ccStartX = cranioBox.x + cranioBox.width * 0.22;
     const ccStartY = cranioBox.y + cranioBox.height * 0.50;
     await page.mouse.move(ccStartX, ccStartY);
     await page.mouse.down();
-    await page.mouse.move(ccStartX + 185, ccStartY + 12, { steps: 14 });
+    await page.mouse.move(ccStartX + 145, ccStartY + 14, { steps: 14 });
     await page.mouse.up();
     await page.mouse.move(10, 10);
-    await page.waitForTimeout(260);
+    await page.waitForTimeout(340);
     const cranioRotated = await page.evaluate(() => ({
       ...(window.__projectArtworksState?.['cranio-calib'] || {}),
     }));
@@ -1043,10 +1053,13 @@ async function runBrowserChecks(baseUrl) {
     }));
 
     assertCheck(
-      'CranioCalib 3D Direct Manipulation Gate (drag yaw/tilt lateral profile orbit + click cephalometric scan)',
-      Math.abs((cranioRotated.currentYaw ?? 0) - (cranioBefore.currentYaw ?? 0)) > 0.7 &&
+      'CranioCalib 3D Direct Manipulation Gate (3/4 resting pose + frontal 0 deg hover + lateral profile drag + click scan)',
+      (cranioRest.currentYaw ?? 0) >= 0.25 &&
+        (cranioRest.currentYaw ?? 0) <= 0.50 &&
+        Math.abs(cranioFrontal.currentYaw ?? 9) <= 0.14 &&
+        Math.abs((cranioRotated.currentYaw ?? 0) - (cranioRest.currentYaw ?? 0)) > 0.7 &&
         (cranioClicked.clickCount ?? 0) >= 1,
-      `yaw=${cranioBefore.currentYaw}->${cranioRotated.currentYaw}, tilt=${cranioRotated.currentTilt}, clicks=${cranioClicked.clickCount}`,
+      `restYaw=${cranioRest.currentYaw}, frontalYaw=${cranioFrontal.currentYaw}, rotatedYaw=${cranioRotated.currentYaw}, tilt=${cranioRotated.currentTilt}, clicks=${cranioClicked.clickCount}`,
     );
 
     // Capture Desktop 04 Design Canvas QA Screenshot (resting visual-first composition) + test click-to-drop pin

@@ -2514,24 +2514,186 @@ function getCranioModel() {
     return pts;
   });
 
-  // Paired anatomical almond palpebral eye-aperture contour arcs (upper & lower eyelids)
+  // Paired anatomical almond palpebral eye-aperture contour arcs (upper, lower & supratarsal crease)
   const eyeContours = [-1, 1].map((side) => {
     const upper = [];
     const lower = [];
-    const thInner = side * 0.24;
-    const thOuter = side * 0.61;
-    for (let i = 0; i <= 12; i += 1) {
-      const f = i / 12;
+    const crease = [];
+    const thInner = side * 0.215;
+    const thOuter = side * 0.595;
+    for (let i = 0; i <= 14; i += 1) {
+      const f = i / 14;
       const th = lerp(thInner, thOuter, f);
-      const arch = Math.sin(f * Math.PI);
-      const yUp = 0.165 + arch * 0.048;
-      const yLo = 0.165 - arch * 0.036;
+      const baseLineY = lerp(0.158, 0.172, f); // natural subtle positive canthal tilt
+      const archUp = Math.pow(Math.sin(f * Math.PI), 0.85) * (1.0 + 0.14 * Math.sin((1.0 - f) * Math.PI));
+      const archLo = Math.sin(f * Math.PI);
+      const yUp = baseLineY + archUp * 0.044;
+      const yLo = baseLineY - archLo * 0.035;
       const pUp = surfPt(findUForY(yUp, th), th);
       const pLo = surfPt(findUForY(yLo, th), th);
-      upper.push({ x: pUp.x, y: pUp.y, z: pUp.z + 0.018 });
-      lower.push({ x: pLo.x, y: pLo.y, z: pLo.z + 0.018 });
+      upper.push({ x: pUp.x, y: pUp.y, z: pUp.z + 0.022 });
+      lower.push({ x: pLo.x, y: pLo.y, z: pLo.z + 0.022 });
+      if (i >= 1 && i <= 13) {
+        const yCr = yUp + 0.024 * Math.pow(Math.sin(f * Math.PI), 0.65);
+        const pCr = surfPt(findUForY(yCr, th), th);
+        crease.push({ x: pCr.x, y: pCr.y, z: pCr.z + 0.018 });
+      }
     }
-    return { side, upper, lower };
+    return { side, upper, lower, crease };
+  });
+
+  // Paired sculpted supraorbital brow ridge arches
+  const browContours = [-1, 1].map((side) => {
+    const main = [];
+    const sub = [];
+    const thMed = side * 0.11;
+    const thLat = side * 0.68;
+    for (let i = 0; i <= 12; i += 1) {
+      const f = i / 12;
+      const th = lerp(thMed, thLat, f);
+      // Classical lateral-third brow peak
+      const peak = Math.sin(Math.pow(f, 0.82) * Math.PI);
+      const yB = lerp(0.285, 0.302, f) + peak * 0.052;
+      const pB = surfPt(findUForY(yB, th), th);
+      main.push({ x: pB.x, y: pB.y, z: pB.z + 0.014 });
+      const pSub = surfPt(findUForY(yB - 0.026, th), th);
+      sub.push({ x: pSub.x, y: pSub.y, z: pSub.z + 0.010 });
+    }
+    return { side, main, sub };
+  });
+
+  // Explicit 3D nasal architecture: paired dorsal bridge lines, tip diamond, flared alar wings & nostrils
+  const buildNoseContours = () => {
+    const bridges = [-1, 1].map((side) => {
+      const pts = [];
+      const specs = [
+        [0.285, 0.115],
+        [0.225, 0.072],
+        [0.145, 0.070],
+        [0.065, 0.076],
+        [-0.005, 0.078],
+        [-0.058, 0.066],
+        [-0.105, 0.045],
+      ];
+      for (const [yT, thA] of specs) {
+        const p = surfPt(findUForY(yT, side * thA), side * thA);
+        pts.push({ x: p.x, y: p.y, z: p.z + 0.010 });
+      }
+      return { side, pts };
+    });
+
+    const rhinion = surfPt(findUForY(0.085, 0), 0);
+    const tipL = surfPt(findUForY(-0.060, 0.068), 0.068);
+    const tipR = surfPt(findUForY(-0.060, -0.068), -0.068);
+    const subN = surfPt(findUForY(-0.174, 0), 0);
+    const tipDiamond = [
+      { x: rhinion.x, y: rhinion.y, z: rhinion.z + 0.012 },
+      { x: tipL.x, y: tipL.y, z: tipL.z + 0.012 },
+      { x: subN.x, y: subN.y, z: subN.z + 0.012 },
+      { x: tipR.x, y: tipR.y, z: tipR.z + 0.012 },
+      { x: rhinion.x, y: rhinion.y, z: rhinion.z + 0.012 },
+    ];
+
+    const alarWings = [-1, 1].map((side) => {
+      const wing = [];
+      const wingSpecs = [
+        [-0.042, 0.095],
+        [-0.072, 0.150],
+        [-0.108, 0.184],
+        [-0.140, 0.174],
+        [-0.156, 0.118],
+        [-0.174, 0.025],
+      ];
+      for (const [yT, thA] of wingSpecs) {
+        const p = surfPt(findUForY(yT, side * thA), side * thA);
+        wing.push({ x: p.x, y: p.y, z: p.z + 0.011 });
+      }
+      const nostril = [];
+      const nosSpecs = [
+        [-0.150, 0.048],
+        [-0.136, 0.098],
+        [-0.146, 0.142],
+      ];
+      for (const [yT, thA] of nosSpecs) {
+        const p = surfPt(findUForY(yT, side * thA), side * thA);
+        nostril.push({ x: p.x, y: p.y, z: p.z + 0.010 });
+      }
+      return { side, wing, nostril };
+    });
+
+    return { bridges, tipDiamond, alarWings };
+  };
+  const noseContours = buildNoseContours();
+
+  // Explicit 3D vermilion lip borders (Cupid's bow, Stomion parting, lower lip, philtrum & mentolabial cleft)
+  const buildLipContours = () => {
+    const upper = [];
+    const parting = [];
+    const lower = [];
+    const nLip = 18;
+    for (let i = 0; i <= nLip; i += 1) {
+      const s = (i / nLip) * 2 - 1; // -1 .. +1 (CheilionR -> CheilionL)
+      const absS = Math.abs(s);
+      const th = s * 0.325;
+      // Cupid's bow upper vermilion border
+      const env = Math.cos(absS * Math.PI * 0.5);
+      const cupidDip = 0.017 * Math.exp(-Math.pow(absS / 0.17, 2));
+      const cupidPeak = 0.014 * Math.exp(-Math.pow((absS - 0.27) / 0.17, 2));
+      const yUp = -0.356 + env * 0.068 + cupidPeak - cupidDip;
+      const yMid = -0.356 - Math.cos(absS * Math.PI * 0.5) * 0.008 + 0.005 * Math.exp(-Math.pow(absS / 0.22, 2));
+      const yLo = -0.356 - Math.pow(Math.cos(absS * Math.PI * 0.5), 0.78) * 0.080;
+
+      const pU = surfPt(findUForY(yUp, th), th);
+      const pM = surfPt(findUForY(yMid, th), th);
+      const pL = surfPt(findUForY(yLo, th), th);
+      upper.push({ x: pU.x, y: pU.y, z: pU.z + 0.011 });
+      parting.push({ x: pM.x, y: pM.y, z: pM.z + 0.011 });
+      lower.push({ x: pL.x, y: pL.y, z: pL.z + 0.011 });
+    }
+
+    const philtrum = [-1, 1].map((side) => {
+      const p0 = surfPt(findUForY(-0.186, side * 0.044), side * 0.044);
+      const p1 = surfPt(findUForY(-0.280, side * 0.086), side * 0.086);
+      return [
+        { x: p0.x, y: p0.y, z: p0.z + 0.009 },
+        { x: p1.x, y: p1.y, z: p1.z + 0.009 },
+      ];
+    });
+
+    const sulcus = [];
+    for (let i = 0; i <= 10; i += 1) {
+      const s = (i / 10) * 2 - 1;
+      const th = s * 0.23;
+      const yS = -0.525 - (1 - s * s) * 0.010;
+      const p = surfPt(findUForY(yS, th), th);
+      sulcus.push({ x: p.x, y: p.y, z: p.z + 0.009 });
+    }
+
+    return { upper, parting, lower, philtrum, sulcus };
+  };
+  const lipContours = buildLipContours();
+
+  // Paired malar zygomatic-to-jaw structural ogee chords & infraorbital rim
+  const malarContours = [-1, 1].map((side) => {
+    const ogeeSpecs = [
+      [0.165, 0.65],
+      [0.095, 0.78],
+      [0.025, 0.88],
+      [-0.105, 0.82],
+      [-0.245, 0.76],
+      [-0.385, 0.96],
+      [-0.500, 1.24],
+    ];
+    const ogee = ogeeSpecs.map(([yT, thA]) => {
+      const p = surfPt(findUForY(yT, side * thA), side * thA);
+      return { x: p.x, y: p.y, z: p.z + 0.009 };
+    });
+    const zygChord = [
+      surfPt(findUForY(0.025, side * 0.88), side * 0.88),
+      surfPt(findUForY(-0.500, side * 1.24), side * 1.24),
+      surfPt(findUForY(-0.805, 0), 0),
+    ].map((p) => ({ x: p.x, y: p.y, z: p.z + 0.009 }));
+    return { side, ogee, zygChord };
   });
 
   // Canonical 3D anatomical keypoints (subset of 478-point + cephalometric anchor landmarks)
@@ -2539,39 +2701,40 @@ function getCranioModel() {
     trichion: landmarkAt('trichion', 0.74, 0, true),
     glabella: landmarkAt('glabella', 0.34, 0, true),
     nasion: landmarkAt('nasion', 0.225, 0, true),
+    rhinion: landmarkAt('rhinion', 0.085, 0, false),
     pronasale: landmarkAt('pronasale', -0.072, 0, true),
     subnasale: landmarkAt('subnasale', -0.178, 0, true),
     labraleSup: landmarkAt('labraleSup', -0.290, 0, false),
     stomion: landmarkAt('stomion', -0.358, 0, false),
-    labraleInf: landmarkAt('labraleInf', -0.425, 0, false),
+    labraleInf: landmarkAt('labraleInf', -0.436, 0, false),
     pogonion: landmarkAt('pogonion', -0.660, 0, true),
     menton: landmarkAt('menton', -0.805, 0, true),
     orbitaleL: landmarkAt('orbitaleL', 0.080, 0.425, true),
     orbitaleR: landmarkAt('orbitaleR', 0.080, -0.425, true),
-    endocanthionL: landmarkAt('endocanthionL', 0.165, 0.24, false),
-    endocanthionR: landmarkAt('endocanthionR', 0.165, -0.24, false),
-    exocanthionL: landmarkAt('exocanthionL', 0.170, 0.61, false),
-    exocanthionR: landmarkAt('exocanthionR', 0.170, -0.61, false),
-    browL: landmarkAt('browL', 0.325, 0.42, false),
-    browR: landmarkAt('browR', 0.325, -0.42, false),
+    endocanthionL: landmarkAt('endocanthionL', 0.158, 0.215, false),
+    endocanthionR: landmarkAt('endocanthionR', 0.158, -0.215, false),
+    exocanthionL: landmarkAt('exocanthionL', 0.172, 0.595, false),
+    exocanthionR: landmarkAt('exocanthionR', 0.172, -0.595, false),
+    browL: landmarkAt('browL', 0.340, 0.46, false),
+    browR: landmarkAt('browR', 0.340, -0.46, false),
     zygionL: landmarkAt('zygionL', 0.025, 0.88, true),
     zygionR: landmarkAt('zygionR', 0.025, -0.88, true),
-    alareL: landmarkAt('alareL', -0.112, 0.165, false),
-    alareR: landmarkAt('alareR', -0.112, -0.165, false),
-    cheilionL: landmarkAt('cheilionL', -0.358, 0.33, false),
-    cheilionR: landmarkAt('cheilionR', -0.358, -0.33, false),
+    alareL: landmarkAt('alareL', -0.108, 0.184, false),
+    alareR: landmarkAt('alareR', -0.108, -0.184, false),
+    cheilionL: landmarkAt('cheilionL', -0.356, 0.325, false),
+    cheilionR: landmarkAt('cheilionR', -0.356, -0.325, false),
     gonionL: landmarkAt('gonionL', -0.50, 1.24, true),
     gonionR: landmarkAt('gonionR', -0.50, -1.24, true),
     porionL: landmarkAt('porionL', 0.055, 1.58, true),
     porionR: landmarkAt('porionR', 0.055, -1.58, true),
   };
 
-  // Dual 3D orbital iris calibration centers & tangent planes (anatomical 11.85 mm scale ratio)
+  // Dual 3D orbital iris calibration centers & tangent planes (11.85 mm scale, upper ~18% tucked under lid)
   const irises = [-1, 1].map((side) => {
-    const theta = side * 0.425;
-    const u = findUForY(0.165, theta);
+    const theta = side * 0.405;
+    const u = findUForY(0.174, theta);
     const p = evalCranioHeadSurface(u, theta);
-    const ang = side * 0.19;
+    const ang = side * 0.18;
     const normal = [Math.sin(ang), 0.02, Math.cos(ang)];
     const right = [Math.cos(ang), 0, -Math.sin(ang)];
     const up = [0, 1, 0];
@@ -2579,11 +2742,11 @@ function getCranioModel() {
       side,
       cx: p[0],
       cy: p[1],
-      cz: p[2] + 0.024,
+      cz: p[2] + 0.020,
       normal,
       right,
       up,
-      radius: 0.058,
+      radius: 0.055,
     };
   });
 
@@ -2599,6 +2762,10 @@ function getCranioModel() {
     sagittalProfile,
     jawContours,
     eyeContours,
+    browContours,
+    noseContours,
+    lipContours,
+    malarContours,
     landmarks,
     landmarkList: Object.values(landmarks),
     irises,
@@ -2659,12 +2826,12 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     );
   }
 
-  // Resting poise: slight 3/4-frontal studio angle with subtle harmonic drift; hover smoothly steers pose
-  const restSway = Math.sin(t * 0.55) * 0.08;
-  const hoverYaw = ha > 0.01 && !io.down ? (io.nx - 0.5) * 1.48 * ha : 0;
+  // Sculptural 3/4 resting poise (~21 deg default yaw oscillation, -4 deg tilt); hover/drag sweeps frontal <-> 90 deg profile
+  const restSway = Math.sin(t * 0.45 - 1.05) * 0.055;
+  const hoverYaw = ha > 0.01 && !io.down ? (io.nx - 0.5) * 1.62 * ha : 0;
   const hoverTilt = ha > 0.01 && !io.down ? (io.ny - 0.5) * 0.50 * ha : 0;
-  const yaw = clamp(-0.18 + restSway * (1 - ha * 0.7) + st.dragYaw + hoverYaw, -1.62, 1.62);
-  const tilt = clamp(0.03 + st.dragTilt + hoverTilt, -0.52, 0.52);
+  const yaw = clamp(0.36 + restSway * (1 - ha * 0.7) + st.dragYaw + hoverYaw, -1.62, 1.62);
+  const tilt = clamp(-0.07 + st.dragTilt + hoverTilt, -0.52, 0.52);
 
   st.currentYaw = Number(yaw.toFixed(3));
   st.currentTilt = Number(tilt.toFixed(3));
@@ -2908,31 +3075,42 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
       1.05,
     );
 
-    // 3. Triangulated cephalometric wireframe facets (clean 478-landmark geometric mesh look)
-    const isMajorEdge = !isNeck && (q.r % 2 === 0 || q.c % 2 === 0);
+    // 3. Triangulated MediaPipe-478 anterior facial mesh + restrained posterior cranial grid
+    const isAnteriorFace = !isNeck && q.absTheta < 1.38 && q.avgY > -0.78 && q.avgY < 0.72;
+    const isBackCranium = !isNeck && !isAnteriorFace;
+    const baseWire = isNeck ? 0.06 : isAnteriorFace ? 0.12 : 0.075;
     const wireAlpha = clamp(
-      (isNeck ? 0.08 : isMajorEdge ? 0.19 : 0.10) * fade + lum * 0.22 + scanHit * 0.55,
-      0.04,
+      baseWire * fade + lum * (isAnteriorFace ? 0.20 : 0.13) + scanHit * 0.55,
+      0.03,
       0.86,
     );
     ctx.strokeStyle =
       scanHit > 0.32
         ? WHITE_HOT
-        : fresnel > 0.52 || lum > 0.66
+        : fresnel > 0.55 || lum > 0.68
           ? `rgba(255, 212, 59, ${wireAlpha.toFixed(3)})`
-          : `rgba(234, 239, 248, ${(wireAlpha * 0.72).toFixed(3)})`;
-    ctx.lineWidth = scanHit > 0.35 ? 0.95 : 0.62;
+          : `rgba(234, 239, 248, ${(wireAlpha * (isBackCranium ? 0.55 : 0.72)).toFixed(3)})`;
+    ctx.lineWidth = scanHit > 0.35 ? 0.92 : isAnteriorFace ? 0.56 : 0.48;
     ctx.stroke();
 
-    // Subtle diagonal triangulation edge on anterior facial mesh
-    if (!isNeck && q.absTheta < 1.05 && (q.r + q.c) % 2 === 0 && nz > 0.14) {
+    // Mirror-symmetric MediaPipe-478 triangulation across the entire anterior facial mask
+    if (isAnteriorFace && nz > 0.06) {
+      const useMainDiag = q.c < nCols * 0.5 ? (q.r % 2 === 0) : (q.r % 2 !== 0);
       ctx.beginPath();
-      ctx.moveTo(p0.px, p0.py);
-      ctx.lineTo(p2.px, p2.py);
+      if (useMainDiag) {
+        ctx.moveTo(p0.px, p0.py);
+        ctx.lineTo(p2.px, p2.py);
+      } else {
+        ctx.moveTo(p1.px, p1.py);
+        ctx.lineTo(p3.px, p3.py);
+      }
+      const triAlpha = clamp(0.10 + lum * 0.17 + scanHit * 0.52, 0.06, 0.80);
       ctx.strokeStyle = scanHit > 0.25
-        ? `rgba(255, 212, 59, ${(0.25 + scanHit * 0.55).toFixed(3)})`
-        : `rgba(234, 239, 248, ${(0.07 + lum * 0.10).toFixed(3)})`;
-      ctx.lineWidth = 0.48;
+        ? `rgba(255, 212, 59, ${triAlpha.toFixed(3)})`
+        : lum > 0.64
+          ? `rgba(255, 212, 59, ${(triAlpha * 0.88).toFixed(3)})`
+          : `rgba(234, 239, 248, ${(triAlpha * 0.72).toFixed(3)})`;
+      ctx.lineWidth = 0.52;
       ctx.stroke();
     }
 
@@ -2980,11 +3158,33 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   }
 
   // --------------------------------------------------------------------------
-  // LAYER 4: Mid-Sagittal Cephalometric Profile Curve & Mandibular Jawline
+  // LAYER 4: Explicit 3D Craniofacial Feature Contours (Nose, Lips, Brows, Malar, Jaw)
+  //          Readable across Frontal 0 deg, Sculptural 3/4, and 90 deg Lateral Profile
   // --------------------------------------------------------------------------
-  const profileWeight = smoothstep(0.15, 1.05, Math.abs(yaw));
+  const profileWeight = smoothstep(0.18, 0.98, Math.abs(yaw));
+  const frontalWeight = smoothstep(1.12, 0.22, Math.abs(yaw));
+
+  const drawCurve3D = (pts, strokeStyle, lineWidth, alpha, closed = false) => {
+    if (!pts || pts.length < 2 || alpha <= 0.02) return;
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 1) {
+      const pr = project3D(pts[i].x, pts[i].y, pts[i].z);
+      if (i === 0) ctx.moveTo(pr.px, pr.py);
+      else ctx.lineTo(pr.px, pr.py);
+    }
+    if (closed) ctx.closePath();
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // 4a. Mid-sagittal cephalometric profile (Trichion -> Glabella -> Nasion -> Pronasale -> Menton)
   ctx.save();
-  // Mid-sagittal profile (Trichion -> Glabella -> Nasion -> Pronasale -> Menton)
   ctx.beginPath();
   for (let i = 0; i < model.sagittalProfile.length; i += 1) {
     const p = model.sagittalProfile[i];
@@ -2993,59 +3193,73 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     else ctx.lineTo(pr.px, pr.py);
   }
   ctx.strokeStyle = KLEIN;
-  ctx.lineWidth = 1.15 + profileWeight * 0.75;
-  ctx.globalAlpha = 0.48 + profileWeight * 0.48;
+  ctx.lineWidth = 0.85 + profileWeight * 0.95;
+  ctx.globalAlpha = 0.28 + profileWeight * 0.66;
   ctx.stroke();
-
-  // Visible-side Mandibular Jawline contour (Menton -> Gonion -> Porion)
-  for (let si = 0; si < 2; si += 1) {
-    const side = si === 0 ? -1 : 1;
-    const vis = -side * Math.sin(yaw) > -0.55;
-    if (!vis) continue;
-    const pts = model.jawContours[si];
-    ctx.beginPath();
-    for (let i = 0; i < pts.length; i += 1) {
-      const pr = project3D(pts[i].x, pts[i].y, pts[i].z);
-      if (i === 0) ctx.moveTo(pr.px, pr.py);
-      else ctx.lineTo(pr.px, pr.py);
-    }
-    ctx.strokeStyle = ORCHID;
-    ctx.lineWidth = 1.05 + profileWeight * 0.45;
-    ctx.globalAlpha = 0.34 + profileWeight * 0.44;
-    ctx.stroke();
-  }
   ctx.restore();
 
+  // 4b. Sculpted Supraorbital Brow Ridge Arches (both sides, visibility-culled cleanly)
+  for (let bi = 0; bi < model.browContours.length; bi += 1) {
+    const bc = model.browContours[bi];
+    const sideVis = smoothstep(-0.68, -0.10, -bc.side * Math.sin(yaw));
+    if (sideVis <= 0.03) continue;
+    drawCurve3D(bc.main, KLEIN, 1.35, sideVis * (0.64 + frontalWeight * 0.24));
+    drawCurve3D(bc.sub, 'rgba(234, 239, 248, 0.55)', 0.72, sideVis * 0.55);
+  }
+
+  // 4c. Nose Architecture: Paired Dorsal Aesthetic Ridges, Tip Diamond, Flared Alar Wings & Nostrils
+  for (let ni = 0; ni < model.noseContours.bridges.length; ni += 1) {
+    const br = model.noseContours.bridges[ni];
+    const vis = smoothstep(-0.78, -0.15, -br.side * Math.sin(yaw));
+    if (vis <= 0.03) continue;
+    drawCurve3D(br.pts, INK, 1.05, vis * (0.48 + frontalWeight * 0.34));
+  }
+  drawCurve3D(model.noseContours.tipDiamond, KLEIN, 0.95, 0.38 + frontalWeight * 0.42);
+  for (let ai = 0; ai < model.noseContours.alarWings.length; ai += 1) {
+    const aw = model.noseContours.alarWings[ai];
+    const vis = smoothstep(-0.72, -0.10, -aw.side * Math.sin(yaw));
+    if (vis <= 0.03) continue;
+    drawCurve3D(aw.wing, KLEIN, 1.15, vis * (0.58 + frontalWeight * 0.30));
+    drawCurve3D(aw.nostril, ORCHID, 0.90, vis * (0.52 + frontalWeight * 0.25));
+  }
+
+  // 4d. Upper & Lower Vermilion Lip Contours, Cupid's Bow, Stomion Parting, Philtrum & Chin Cleft
+  const mouthVis = smoothstep(1.48, 0.65, Math.abs(yaw));
+  if (mouthVis > 0.03) {
+    drawCurve3D(model.lipContours.upper, KLEIN, 1.15, mouthVis * (0.54 + frontalWeight * 0.34));
+    drawCurve3D(model.lipContours.parting, ORCHID, 1.25, mouthVis * (0.62 + frontalWeight * 0.30));
+    drawCurve3D(model.lipContours.lower, INK, 1.05, mouthVis * (0.48 + frontalWeight * 0.32));
+    for (let pi = 0; pi < model.lipContours.philtrum.length; pi += 1) {
+      drawCurve3D(model.lipContours.philtrum[pi], 'rgba(234, 239, 248, 0.42)', 0.72, mouthVis * frontalWeight * 0.72);
+    }
+    drawCurve3D(model.lipContours.sulcus, 'rgba(255, 122, 20, 0.50)', 0.80, mouthVis * (0.35 + frontalWeight * 0.30));
+  }
+
+  // 4e. Malar Zygomatic-to-Jaw Structural Ogee Chords & Mandibular Jawline
+  for (let si = 0; si < 2; si += 1) {
+    const side = si === 0 ? -1 : 1;
+    const vis = smoothstep(-0.62, -0.05, -side * Math.sin(yaw));
+    if (vis <= 0.03) continue;
+    drawCurve3D(model.malarContours[si].ogee, 'rgba(255, 212, 59, 0.52)', 0.90, vis * (0.40 + frontalWeight * 0.34));
+    drawCurve3D(model.jawContours[si], ORCHID, 1.05 + profileWeight * 0.45, vis * (0.42 + profileWeight * 0.44));
+  }
+
   // --------------------------------------------------------------------------
-  // LAYER 5: Dual Precision 3D Iris Calibration Reticles (11.85 mm Physical Scale)
+  // LAYER 5: Anatomical Almond Palpebral Apertures + Upper-Lid-Clipped 11.85 mm Iris Reticles
   // --------------------------------------------------------------------------
   const visibleIrisCenters = [];
   for (let ii = 0; ii < model.irises.length; ii += 1) {
     const ir = model.irises[ii];
-    const [rnx, rny, rnz] = rotVec(ir.normal[0], ir.normal[1], ir.normal[2]);
-    // Occlude far iris behind nasal bridge when rotating toward lateral 90 deg profile
-    const noseClear = -ir.side * Math.sin(yaw) > -0.62;
-    const irisVis = smoothstep(0.10, 0.38, rnz) * (noseClear ? 1 : 0);
+    const [, , rnz] = rotVec(ir.normal[0], ir.normal[1], ir.normal[2]);
+    // Occlude far eye cleanly behind nasal bridge when rotating toward lateral 90 deg profile
+    const noseClear = -ir.side * Math.sin(yaw) > -0.66;
+    const irisVis = smoothstep(0.12, 0.40, rnz) * (noseClear ? 1 : 0);
     if (irisVis <= 0.02) continue;
 
-    // Render subtle anatomical almond palpebral eyelid contour framing each iris
     const ec = model.eyeContours[ii];
-    if (ec) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(234, 239, 248, 0.44)';
-      ctx.lineWidth = 0.85;
-      ctx.globalAlpha = irisVis * 0.85;
-      for (const arcPts of [ec.upper, ec.lower]) {
-        ctx.beginPath();
-        for (let k = 0; k < arcPts.length; k += 1) {
-          const pr = project3D(arcPts[k].x, arcPts[k].y, arcPts[k].z);
-          if (k === 0) ctx.moveTo(pr.px, pr.py);
-          else ctx.lineTo(pr.px, pr.py);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
+    const upProj = ec.upper.map((p) => project3D(p.x, p.y, p.z));
+    const loProj = ec.lower.map((p) => project3D(p.x, p.y, p.z));
+    const crProj = ec.crease.map((p) => project3D(p.x, p.y, p.z));
 
     const cProj = project3D(ir.cx, ir.cy, ir.cz);
     visibleIrisCenters.push({ proj: cProj, vis: irisVis, ir });
@@ -3055,8 +3269,27 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
         ? Math.exp(-Math.pow((ir.cy - activeScanY) / 0.12, 2)) * activeScanStrength
         : 0;
 
+    // 5a. Build exact 3D almond palpebral fissure path -> obsidian recess + clip upper ~18% of iris!
+    const buildAlmondPath = () => {
+      ctx.beginPath();
+      for (let k = 0; k < upProj.length; k += 1) {
+        if (k === 0) ctx.moveTo(upProj[k].px, upProj[k].py);
+        else ctx.lineTo(upProj[k].px, upProj[k].py);
+      }
+      for (let k = loProj.length - 1; k >= 0; k -= 1) {
+        ctx.lineTo(loProj[k].px, loProj[k].py);
+      }
+      ctx.closePath();
+    };
+
     ctx.save();
-    // Outer 11.85 mm limbus calibration ring projected as true 3D circle (foreshortens naturally!)
+    buildAlmondPath();
+    ctx.fillStyle = VOID_BG;
+    ctx.globalAlpha = irisVis * 0.94;
+    ctx.fill();
+    ctx.clip();
+
+    // 5b. 11.85 mm limbus calibration ring clipped naturally beneath upper eyelid arch!
     ctx.beginPath();
     const ringSegs = 28;
     for (let s = 0; s <= ringSegs; s += 1) {
@@ -3071,8 +3304,8 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
       else ctx.lineTo(pr.px, pr.py);
     }
     ctx.strokeStyle = irisScan > 0.3 ? WHITE_HOT : KLEIN;
-    ctx.lineWidth = 1.35 + irisScan * 0.6;
-    ctx.globalAlpha = irisVis * (0.86 + irisScan * 0.14);
+    ctx.lineWidth = 1.35 + irisScan * 0.55;
+    ctx.globalAlpha = irisVis * (0.90 + irisScan * 0.10);
     ctx.stroke();
 
     // Inner pupil calibration circle
@@ -3090,28 +3323,26 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
       else ctx.lineTo(pr.px, pr.py);
     }
     ctx.strokeStyle = WHITE_HOT;
-    ctx.lineWidth = 0.9;
-    ctx.globalAlpha = irisVis * 0.85;
+    ctx.lineWidth = 0.85;
+    ctx.globalAlpha = irisVis * 0.86;
     ctx.stroke();
 
-    // 4 precision cardinal reticle notches around iris limbus
+    // Horizontal left/right 11.85 mm limbus caliper ticks strictly along exposed sclera inside aperture
     ctx.strokeStyle = ORCHID;
-    ctx.lineWidth = 1.0;
-    ctx.globalAlpha = irisVis * 0.82;
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    for (let d = 0; d < dirs.length; d += 1) {
-      const [dx, dy] = dirs[d];
-      const r0 = ir.radius * 0.86;
-      const r1 = ir.radius * 1.42;
+    ctx.lineWidth = 1.05;
+    ctx.globalAlpha = irisVis * 0.88;
+    for (const dx of [-1, 1]) {
+      const r0 = ir.radius * 0.96;
+      const r1 = ir.radius * 1.44;
       const p0 = project3D(
-        ir.cx + r0 * (dx * ir.right[0] + dy * ir.up[0]),
-        ir.cy + r0 * (dx * ir.right[1] + dy * ir.up[1]),
-        ir.cz + r0 * (dx * ir.right[2] + dy * ir.up[2]),
+        ir.cx + r0 * dx * ir.right[0],
+        ir.cy + r0 * dx * ir.right[1],
+        ir.cz + r0 * dx * ir.right[2],
       );
       const p1 = project3D(
-        ir.cx + r1 * (dx * ir.right[0] + dy * ir.up[0]),
-        ir.cy + r1 * (dx * ir.right[1] + dy * ir.up[1]),
-        ir.cz + r1 * (dx * ir.right[2] + dy * ir.up[2]),
+        ir.cx + r1 * dx * ir.right[0],
+        ir.cy + r1 * dx * ir.right[1],
+        ir.cz + r1 * dx * ir.right[2],
       );
       ctx.beginPath();
       ctx.moveTo(p0.px, p0.py);
@@ -3119,43 +3350,83 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
       ctx.stroke();
     }
 
-    // Center glint
+    // Center corneal glint
     ctx.beginPath();
-    ctx.arc(cProj.px, cProj.py, 1.5, 0, Math.PI * 2);
+    ctx.arc(cProj.px, cProj.py, 1.4, 0, Math.PI * 2);
     ctx.fillStyle = WHITE_HOT;
     ctx.globalAlpha = irisVis;
     ctx.fill();
     ctx.restore();
+
+    // 5c. Stroke crisp almond upper eyelid (dominant lash arch), lower margin & supratarsal crease
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Upper eyelid arch (crisp bright anchor clipping the top of the iris)
+    ctx.beginPath();
+    for (let k = 0; k < upProj.length; k += 1) {
+      if (k === 0) ctx.moveTo(upProj[k].px, upProj[k].py);
+      else ctx.lineTo(upProj[k].px, upProj[k].py);
+    }
+    ctx.strokeStyle = WHITE_HOT;
+    ctx.lineWidth = 1.45;
+    ctx.globalAlpha = irisVis * 0.92;
+    ctx.stroke();
+
+    // Lower eyelid margin tangent to inferior iris limbus
+    ctx.beginPath();
+    for (let k = 0; k < loProj.length; k += 1) {
+      if (k === 0) ctx.moveTo(loProj[k].px, loProj[k].py);
+      else ctx.lineTo(loProj[k].px, loProj[k].py);
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 0.95;
+    ctx.globalAlpha = irisVis * 0.68;
+    ctx.stroke();
+
+    // Delicate supratarsal upper lid crease
+    ctx.beginPath();
+    for (let k = 0; k < crProj.length; k += 1) {
+      if (k === 0) ctx.moveTo(crProj[k].px, crProj[k].py);
+      else ctx.lineTo(crProj[k].px, crProj[k].py);
+    }
+    ctx.strokeStyle = 'rgba(234, 239, 248, 0.42)';
+    ctx.lineWidth = 0.65;
+    ctx.globalAlpha = irisVis * 0.62;
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Inter-iris physical calibration baseline chord (when both irises are visible)
+  // Inter-iris physical calibration baseline chord (with subtle midpoint diamond, fading near profile)
   if (visibleIrisCenters.length === 2) {
     const a = visibleIrisCenters[0];
     const b = visibleIrisCenters[1];
-    const chordVis = Math.min(a.vis, b.vis);
-    const irisScan =
-      activeScanY !== null
-        ? Math.exp(-Math.pow((0.165 - activeScanY) / 0.14, 2)) * activeScanStrength
-        : 0;
-    ctx.save();
-    ctx.strokeStyle = irisScan > 0.25 ? WHITE_HOT : KLEIN;
-    ctx.lineWidth = 0.9 + irisScan * 0.6;
-    ctx.globalAlpha = chordVis * (0.42 + irisScan * 0.55);
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(a.proj.px, a.proj.py);
-    ctx.lineTo(b.proj.px, b.proj.py);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
+    const chordVis = Math.min(a.vis, b.vis) * smoothstep(1.15, 0.30, Math.abs(yaw));
+    if (chordVis > 0.04) {
+      const irisScan =
+        activeScanY !== null
+          ? Math.exp(-Math.pow((0.174 - activeScanY) / 0.14, 2)) * activeScanStrength
+          : 0;
+      ctx.save();
+      ctx.strokeStyle = irisScan > 0.25 ? WHITE_HOT : KLEIN;
+      ctx.lineWidth = 0.85 + irisScan * 0.55;
+      ctx.globalAlpha = chordVis * (0.36 + irisScan * 0.55);
+      ctx.setLineDash([2.5, 3.5]);
+      ctx.beginPath();
+      ctx.moveTo(a.proj.px, a.proj.py);
+      ctx.lineTo(b.proj.px, b.proj.py);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
   }
 
   // --------------------------------------------------------------------------
   // LAYER 6: Cephalometric Planes & Geometric Proportion Arcs (Wordless!)
-  //          Frankfort Horizontal, Gonial Angle Arc, Facial Thirds & Pose Normal
+  //          Frontal Width/FWHR Calipers <-> Lateral Frankfort & Gonial Arc
   // --------------------------------------------------------------------------
   const lm = model.landmarks;
-  const nearSideIsLeft = yaw <= 0; // yaw < 0 turns head right -> shows anatomical left (+X) side
+  const nearSideIsLeft = yaw <= 0; // yaw < 0 turns head right -> anatomical left (+X) is near
   const nearPorion = nearSideIsLeft ? lm.porionL : lm.porionR;
   const nearOrbitale = nearSideIsLeft ? lm.orbitaleL : lm.orbitaleR;
   const nearGonion = nearSideIsLeft ? lm.gonionL : lm.gonionR;
@@ -3168,26 +3439,78 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const pGla = project3D(lm.glabella.x, lm.glabella.y, lm.glabella.z);
   const pSub = project3D(lm.subnasale.x, lm.subnasale.y, lm.subnasale.z);
   const pNas = project3D(lm.nasion.x, lm.nasion.y, lm.nasion.z);
+  const pZygL = project3D(lm.zygionL.x, lm.zygionL.y, lm.zygionL.z);
+  const pZygR = project3D(lm.zygionR.x, lm.zygionR.y, lm.zygionR.z);
+  const pGonL = project3D(lm.gonionL.x, lm.gonionL.y, lm.gonionL.z);
+  const pGonR = project3D(lm.gonionR.x, lm.gonionR.y, lm.gonionR.z);
+  const pLabS = project3D(lm.labraleSup.x, lm.labraleSup.y, lm.labraleSup.z);
 
   ctx.save();
-  // 6a. Frankfort Horizontal Plane (extended cleanly through Porion -> Orbitale)
+  // 6a. Frontal Anthropometric Width / FWHR Caliper Ticks (fades smoothly toward 90 deg profile)
+  if (frontalWeight > 0.04) {
+    const fAlpha = frontalWeight * 0.56;
+    ctx.strokeStyle = KLEIN;
+    ctx.lineWidth = 0.9;
+    ctx.globalAlpha = fAlpha;
+    // Bizygomatic width outer caliper brackets outside ZygionL & ZygionR
+    const zMinX = Math.min(pZygL.px, pZygR.px) - 10;
+    const zMaxX = Math.max(pZygL.px, pZygR.px) + 10;
+    const zMidY = (pZygL.py + pZygR.py) * 0.5;
+    const fwhrTopY = pGla.py;
+    const fwhrBotY = pLabS.py;
+    const bLen = 7;
+    ctx.beginPath();
+    // Subtle FWHR upper-face ratio corner ticks around bizygomatic box
+    ctx.moveTo(zMinX, fwhrTopY + bLen);
+    ctx.lineTo(zMinX, fwhrTopY);
+    ctx.lineTo(zMinX + bLen, fwhrTopY);
+    ctx.moveTo(zMaxX - bLen, fwhrTopY);
+    ctx.lineTo(zMaxX, fwhrTopY);
+    ctx.lineTo(zMaxX, fwhrTopY + bLen);
+    ctx.moveTo(zMinX, fwhrBotY - bLen);
+    ctx.lineTo(zMinX, fwhrBotY);
+    ctx.lineTo(zMinX + bLen, fwhrBotY);
+    ctx.moveTo(zMaxX - bLen, fwhrBotY);
+    ctx.lineTo(zMaxX, fwhrBotY);
+    ctx.lineTo(zMaxX, fwhrBotY - bLen);
+    // Bizygomatic horizontal tick marks
+    ctx.moveTo(zMinX - 5, zMidY);
+    ctx.lineTo(zMinX + 4, zMidY);
+    ctx.moveTo(zMaxX - 4, zMidY);
+    ctx.lineTo(zMaxX + 5, zMidY);
+    ctx.stroke();
+
+    // Subtle bigonial jaw-width ticks outside GonionL & GonionR
+    ctx.strokeStyle = ORCHID;
+    ctx.globalAlpha = fAlpha * 0.78;
+    const gMinX = Math.min(pGonL.px, pGonR.px) - 8;
+    const gMaxX = Math.max(pGonL.px, pGonR.px) + 8;
+    const gMidY = (pGonL.py + pGonR.py) * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(gMinX - 4, gMidY);
+    ctx.lineTo(gMinX + 4, gMidY);
+    ctx.moveTo(gMaxX - 4, gMidY);
+    ctx.lineTo(gMaxX + 4, gMidY);
+    ctx.stroke();
+  }
+
+  // 6b. Frankfort Horizontal Plane (extended cleanly through Porion -> Orbitale; strengthens with yaw)
   const fdx = pOrb.px - pPor.px;
   const fdy = pOrb.py - pPor.py;
   const fLen = Math.hypot(fdx, fdy);
   if (fLen > 14) {
     const ux = fdx / fLen;
     const uy = fdy / fLen;
-    const ext = 26;
+    const ext = 24;
     ctx.strokeStyle = KLEIN;
     ctx.lineWidth = 0.95;
-    ctx.globalAlpha = 0.42 + profileWeight * 0.36;
+    ctx.globalAlpha = 0.30 + profileWeight * 0.52;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(pPor.px - ux * ext, pPor.py - uy * ext);
     ctx.lineTo(pOrb.px + ux * ext, pOrb.py + uy * ext);
     ctx.stroke();
     ctx.setLineDash([]);
-    // Crisp perpendicular end ticks
     const pxN = -uy * 4;
     const pyN = ux * 4;
     ctx.beginPath();
@@ -3198,10 +3521,10 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.stroke();
   }
 
-  // 6b. Gonial Angle Geometric Arc (at Gonion between ramus Porion->Gonion & body Gonion->Menton)
+  // 6c. Gonial Angle Geometric Arc (at Gonion between ramus Porion->Gonion & body Gonion->Menton)
   const aRamus = Math.atan2(pPor.py - pGon.py, pPor.px - pGon.px);
   const aBody = Math.atan2(pMen.py - pGon.py, pMen.px - pGon.px);
-  const gonialAlpha = 0.24 + profileWeight * 0.64;
+  const gonialAlpha = 0.22 + profileWeight * 0.68;
   let dAng = aBody - aRamus;
   while (dAng > Math.PI) dAng -= Math.PI * 2;
   while (dAng < -Math.PI) dAng += Math.PI * 2;
@@ -3214,7 +3537,6 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.arc(pGon.px, pGon.py, arcR, aRamus, aRamus + dAng, dAng < 0);
     ctx.stroke();
 
-    // Fine tangent chord rays from Gonion toward Porion & Menton
     ctx.strokeStyle = 'rgba(255, 122, 20, 0.42)';
     ctx.lineWidth = 0.85;
     ctx.setLineDash([2, 3]);
@@ -3226,9 +3548,9 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.setLineDash([]);
   }
 
-  // 6c. Facial Thirds Proportion Margin Rail (Trichion / Glabella / Subnasale / Menton)
-  const railSide = yaw > 0.15 ? -1 : 1;
-  const railX = cx + railSide * Math.min(w * 0.35, h * 0.41);
+  // 6d. Facial Thirds Proportion Margin Rail (Trichion / Glabella / Subnasale / Menton)
+  const railSide = yaw > 0.12 ? -1 : 1;
+  const railX = cx + railSide * Math.min(w * 0.36, h * 0.42);
   const thirdPts = [pTri, pGla, pSub, pMen];
   ctx.strokeStyle = 'rgba(234, 239, 248, 0.22)';
   ctx.lineWidth = 0.85;
@@ -3253,7 +3575,6 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.lineTo(railX + railSide * 4, tp.py);
     ctx.stroke();
 
-    // Whisper horizontal sighting dot-leader from rail toward facial landmark
     ctx.strokeStyle = 'rgba(255, 212, 59, 0.16)';
     ctx.setLineDash([1.5, 4]);
     ctx.beginPath();
@@ -3263,16 +3584,19 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.setLineDash([]);
   }
 
-  // 6d. 3D Camera Foreshortening / Pose Normal Vector emerging from Nasion
-  const pNasTip = project3D(lm.nasion.x, lm.nasion.y, lm.nasion.z + 0.36);
-  ctx.strokeStyle = KLEIN;
-  ctx.lineWidth = 1.05;
-  ctx.globalAlpha = 0.55 + ha * 0.35;
-  ctx.beginPath();
-  ctx.moveTo(pNas.px, pNas.py);
-  ctx.lineTo(pNasTip.px, pNasTip.py);
-  ctx.stroke();
-  drawCrosshair(ctx, pNasTip.px, pNasTip.py, 3, WHITE_HOT, 0.72 + ha * 0.25);
+  // 6e. 3D Camera Foreshortening / Pose Normal Vector emerging from Nasion (cleanly revealed off-frontal)
+  const poseVecVis = smoothstep(0.10, 0.36, Math.abs(yaw)) * 0.65 + ha * 0.30;
+  if (poseVecVis > 0.05) {
+    const pNasTip = project3D(lm.nasion.x, lm.nasion.y, lm.nasion.z + 0.28);
+    ctx.strokeStyle = KLEIN;
+    ctx.lineWidth = 1.0;
+    ctx.globalAlpha = clamp(poseVecVis, 0, 0.85);
+    ctx.beginPath();
+    ctx.moveTo(pNas.px, pNas.py);
+    ctx.lineTo(pNasTip.px, pNasTip.py);
+    ctx.stroke();
+    drawCrosshair(ctx, pNasTip.px, pNasTip.py, 3, WHITE_HOT, clamp(poseVecVis + 0.12, 0, 0.92));
+  }
   ctx.restore();
 
   // --------------------------------------------------------------------------
