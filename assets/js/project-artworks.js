@@ -19,7 +19,7 @@
  */
 
 import { CANOPY_DATA, getDecodedCanopyCells } from './botanical-ascii.js';
-import { getCranioSkullModel, evalCraniumSurface } from './cranio-skull.js';
+import { getCranioSkullModel } from './cranio-skull.js';
 
 const VOID_BG = '#06070A';
 const INK = '#EAEFF8';
@@ -2282,24 +2282,34 @@ function drawAdRouter(ctx, w, h, t, io = createDefaultIo(w, h)) {
 }
 
 /* ============================================================================
-   05 · CRANIOCALIB — 3D Z-Buffered ASCII Osteological Skull & Cephalometric Landmarks
+   05 · CRANIOCALIB — 3D Z-Buffered Micro-ASCII Osteological Skull & Cephalometrics
    ============================================================================ */
-const SKULL_ASCII_RAMP = ['.', ':', '-', '=', '+', '*', '%', '#', '8', 'W', 'M'];
+const SKULL_ASCII_RAMP = [
+  '.', '·', ':', '-', '~', '=', '+', '*',
+  'c', 'v', 'x', 'z', 'o', 'a', 'k', 'h',
+  'd', 'w', '%', '&', '$', '#', '8', 'W',
+];
+
+// 14 bone chiaroscuro stops (0..13) + 2 bone-ivory dental enamel stops (14..15) + 2 CT scan peaks (16..17)
 const SKULL_COLOR_STOPS = [
-  'rgba(84, 32, 13, 0.72)',     // 0: deep umber bone shadow
-  'rgba(116, 46, 18, 0.80)',    // 1: dark bronze shadow
-  'rgba(150, 62, 22, 0.86)',    // 2: warm rust-amber
-  'rgba(182, 82, 28, 0.90)',    // 3: burnt sienna osteology
-  'rgba(210, 108, 35, 0.92)',   // 4: rich solar bronze
-  'rgba(232, 138, 44, 0.94)',   // 5: warm amber midtone
-  'rgba(246, 168, 56, 0.95)',   // 6: golden ochre bone
-  'rgba(255, 196, 76, 0.96)',   // 7: solar gold ridge
-  'rgba(255, 218, 114, 0.97)',  // 8: luminous gold-ivory
-  'rgba(245, 228, 178, 0.98)',  // 9: warm bone parchment
-  'rgba(246, 238, 214, 0.98)',  // 10: sculpted ivory ridge
-  'rgba(252, 248, 236, 0.99)',  // 11: sunlit bone highlight
-  'rgba(255, 245, 212, 1.00)',  // 12: CT scan gold-white
-  'rgba(255, 255, 255, 1.00)',  // 13: incandescent scan peak
+  'rgba(64, 24, 10, 0.62)',      // 0: deep oral / infratemporal umber shadow
+  'rgba(84, 31, 12, 0.70)',      // 1: dark cranial cavity shadow
+  'rgba(104, 38, 14, 0.76)',     // 2: temporal / nuchal umber
+  'rgba(128, 48, 17, 0.81)',     // 3: deep bronze osteology
+  'rgba(156, 62, 21, 0.86)',     // 4: burnt sienna shadow
+  'rgba(184, 80, 26, 0.89)',     // 5: warm rust-bronze
+  'rgba(210, 104, 33, 0.92)',    // 6: amber mid-shadow
+  'rgba(232, 132, 42, 0.94)',    // 7: golden bronze midtone
+  'rgba(246, 162, 56, 0.95)',    // 8: warm golden ochre
+  'rgba(255, 192, 82, 0.96)',    // 9: solar amber bone
+  'rgba(255, 214, 120, 0.97)',   // 10: luminous solar gold ridge
+  'rgba(252, 228, 162, 0.98)',   // 11: warm champagne-gold roll-off bridge
+  'rgba(250, 240, 206, 0.99)',   // 12: sunlit ivory bone peak
+  'rgba(254, 249, 236, 0.99)',   // 13: peak osteological specular (<8%)
+  'rgba(214, 196, 162, 0.88)',   // 14: muted bone-ivory dental enamel (shaded)
+  'rgba(242, 232, 208, 0.95)',   // 15: restrained bone-ivory dental enamel (lit)
+  'rgba(255, 245, 212, 1.00)',   // 16: CT scan gold-white
+  'rgba(255, 255, 255, 1.00)',   // 17: CT scan incandescent peak
 ];
 
 let SKULL_GLYPH_ATLAS = null;
@@ -2310,8 +2320,8 @@ function getSkullGlyphAtlas(fontSizeCss, dpr) {
     return SKULL_GLYPH_ATLAS;
   }
   const scale = clamp(Math.max(dpr, 2.0), 2.0, 2.5);
-  const cw = Math.ceil(fontSizeCss * 0.78 * scale);
-  const ch = Math.ceil(fontSizeCss * 1.15 * scale);
+  const cw = Math.ceil(fontSizeCss * 0.66 * scale);
+  const ch = Math.ceil(fontSizeCss * 1.12 * scale);
   const canvas = document.createElement('canvas');
   canvas.width = cw * SKULL_ASCII_RAMP.length;
   canvas.height = ch * SKULL_COLOR_STOPS.length;
@@ -2341,7 +2351,7 @@ function getSkullGlyphAtlas(fontSizeCss, dpr) {
   return SKULL_GLYPH_ATLAS;
 }
 
-// Reusable 2x2-supersampled Z-buffer storage (zero per-frame GC churn)
+// Zero-allocation pooled 2x2 Z-buffer, vertex scratch, and per-row silhouette bounds
 const SKULL_ZBUF_POOL = {
   size: 0,
   z: null,
@@ -2349,9 +2359,19 @@ const SKULL_ZBUF_POOL = {
   cav: null,
   part: null,
   scan: null,
+  vSize: 0,
+  cPx: null,
+  cPy: null,
+  cRz: null,
+  cNz: null,
+  cLum: null,
+  cScan: null,
+  rowSize: 0,
+  rowMinX: null,
+  rowMaxX: null,
 };
 
-function ensureSkullZBuf(count) {
+function ensureSkullZBuf(count, vCount, gRows) {
   if (SKULL_ZBUF_POOL.size < count) {
     SKULL_ZBUF_POOL.size = count;
     SKULL_ZBUF_POOL.z = new Float32Array(count);
@@ -2360,8 +2380,24 @@ function ensureSkullZBuf(count) {
     SKULL_ZBUF_POOL.part = new Uint8Array(count);
     SKULL_ZBUF_POOL.scan = new Float32Array(count);
   }
+  if (SKULL_ZBUF_POOL.vSize < vCount) {
+    SKULL_ZBUF_POOL.vSize = vCount;
+    SKULL_ZBUF_POOL.cPx = new Float32Array(vCount);
+    SKULL_ZBUF_POOL.cPy = new Float32Array(vCount);
+    SKULL_ZBUF_POOL.cRz = new Float32Array(vCount);
+    SKULL_ZBUF_POOL.cNz = new Float32Array(vCount);
+    SKULL_ZBUF_POOL.cLum = new Float32Array(vCount);
+    SKULL_ZBUF_POOL.cScan = new Float32Array(vCount);
+  }
+  if (SKULL_ZBUF_POOL.rowSize < gRows) {
+    SKULL_ZBUF_POOL.rowSize = gRows;
+    SKULL_ZBUF_POOL.rowMinX = new Float32Array(gRows);
+    SKULL_ZBUF_POOL.rowMaxX = new Float32Array(gRows);
+  }
   SKULL_ZBUF_POOL.z.fill(-1e9, 0, count);
   SKULL_ZBUF_POOL.part.fill(0, 0, count);
+  SKULL_ZBUF_POOL.rowMinX.fill(1e9, 0, gRows);
+  SKULL_ZBUF_POOL.rowMaxX.fill(-1e9, 0, gRows);
   return SKULL_ZBUF_POOL;
 }
 
@@ -2376,9 +2412,10 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     st.velYaw = 0;
     st.velTilt = 0;
     st.scans = [];
+    st.calloutBoxes = [];
   }
 
-  // Dragging smoothly orbits 3D ASCII skull across frontal 0 deg <-> 3/4 <-> 90 deg lateral profile
+  // Dragging smoothly orbits 3D micro-ASCII skull across frontal 0 deg <-> 3/4 <-> 90 deg lateral profile
   if (io.down && io.dragging) {
     st.dragYaw = clamp(st.dragYaw + io.dragDx * 0.0085, -1.62, 1.62);
     st.dragTilt = clamp(st.dragTilt + io.dragDy * 0.0055, -0.50, 0.50);
@@ -2434,9 +2471,9 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const stilt = Math.sin(tilt);
 
   const cx = w * 0.50;
-  const cy = h * 0.51;
-  const camDist = 4.55;
-  const focal = Math.min(w * 0.90, h * 0.88) * 2.16;
+  const cy = h * 0.505;
+  const camDist = 4.35;
+  const focal = Math.min(w * 0.92, h * 0.90) * 2.24;
 
   const rotVec = (vx, vy, vz) => {
     const x1 = vx * cyaw + vz * syaw;
@@ -2458,29 +2495,34 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     };
   };
 
-  // Balanced studio osteology lighting (sculpted front-left key + opposite gentle shadow fill + warm solar rim)
-  const L1 = [-0.36, 0.34, 0.87];
-  const L2 = [0.78, 0.24, -0.57];
-  const L3 = [0.58, -0.06, 0.81];
+  // High-contrast directional osteology lighting (sculpted key + rim roll-off, <8% peak crests)
+  const L1 = [-0.4212, 0.3811, 0.8224]; // normalize([-0.42, 0.38, 0.82])
+  const L2 = [0.8000, 0.2200, -0.5600]; // normalize([0.80, 0.22, -0.56])
 
   const evalBoneLum = (nx, ny, nz, cavity, ao, partCode) => {
-    const keyDot = Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]);
-    const rimDot = Math.max(0, nx * L2[0] + ny * L2[1] + nz * L2[2]);
-    const oppFill = Math.max(0, nx * L3[0] + ny * L3[1] + nz * L3[2]) * 0.22;
-    const frontFill = Math.max(0, nz) * 0.16;
-    const fresnel = Math.pow(clamp(1.0 - Math.max(0, nz), 0, 1), 2.35);
+    const key = Math.pow(Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]), 1.16);
+    const rim = Math.pow(Math.max(0, nx * L2[0] + ny * L2[1] + nz * L2[2]), 1.65) * 0.26;
+    const ambient = 0.065 + Math.max(0, nz) * 0.065;
+    const fresnel = Math.pow(clamp(1.0 - Math.max(0, nz), 0, 1), 2.8) * 0.15;
 
     const cavitySuppress = 1.0 - smoothstep(0.16, 0.50, cavity) * 0.97;
-    // Crisp subtle rim highlight catch along the beveled outer lip of bony orbits & piriform margin
-    const rimBevelCatch = cavity > 0.04 && cavity < 0.30 ? 0.14 * Math.sin(((cavity - 0.04) / 0.26) * Math.PI) : 0;
+    const rimBevelCatch =
+      cavity > 0.04 && cavity < 0.30 ? 0.11 * Math.sin(((cavity - 0.04) / 0.26) * Math.PI) : 0;
     const partScale =
-      partCode === 4 ? 0.82 : partCode === 5 ? 0.50 : partCode === 3 ? 1.08 : partCode === 2 ? 1.02 : 1.0;
+      partCode === 6
+        ? 0.36
+        : partCode === 4
+          ? 0.88
+          : partCode === 5
+            ? 0.48
+            : partCode === 3
+              ? 1.06
+              : partCode === 2
+                ? 0.98
+                : 1.0;
 
     return clamp(
-      ((keyDot * 0.62 + rimDot * 0.32 + oppFill + frontFill + fresnel * 0.28 + rimBevelCatch) *
-        (1.0 - ao) *
-        partScale) *
-        cavitySuppress,
+      (key * 0.78 + rim + ambient + fresnel + rimBevelCatch) * (1.0 - ao) * partScale * cavitySuppress,
       0,
       1.0,
     );
@@ -2492,8 +2534,8 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   ctx.save();
   const ringR = 1.18;
   const ringSpecs = [
-    { axis: 'equator', alpha: 0.11, color: MIST },
-    { axis: 'sagittal', alpha: 0.08, color: KLEIN },
+    { axis: 'equator', alpha: 0.10, color: MIST },
+    { axis: 'sagittal', alpha: 0.075, color: KLEIN },
   ];
   for (let ri = 0; ri < ringSpecs.length; ri += 1) {
     const rs = ringSpecs[ri];
@@ -2503,13 +2545,13 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
       const a = (i / segs) * Math.PI * 2;
       const pt =
         rs.axis === 'equator'
-          ? project3D(Math.cos(a) * ringR, 0.02, Math.sin(a) * ringR)
+          ? project3D(Math.cos(a) * ringR, 0.03, Math.sin(a) * ringR)
           : project3D(0, Math.sin(a) * ringR, Math.cos(a) * ringR);
       if (i === 0) ctx.moveTo(pt.px, pt.py);
       else ctx.lineTo(pt.px, pt.py);
     }
     ctx.strokeStyle = rs.color;
-    ctx.lineWidth = 0.75;
+    ctx.lineWidth = 0.72;
     ctx.globalAlpha = rs.alpha;
     ctx.setLineDash([2, 5]);
     ctx.stroke();
@@ -2519,37 +2561,52 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
 
   ctx.save();
   const glow = ctx.createRadialGradient(cx, cy - h * 0.03, 12, cx, cy, Math.min(w, h) * 0.44);
-  glow.addColorStop(0, 'rgba(255, 176, 54, 0.055)');
-  glow.addColorStop(0.55, 'rgba(255, 122, 20, 0.018)');
+  glow.addColorStop(0, 'rgba(255, 172, 48, 0.048)');
+  glow.addColorStop(0.55, 'rgba(255, 122, 20, 0.015)');
   glow.addColorStop(1, 'rgba(6, 7, 10, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
 
   // --------------------------------------------------------------------------
-  // LAYER 2: 2x2-Supersampled Software Z-Buffer Rasterization -> True 3D ASCII Skull
-  //          Every bone facet writes exact depth into zBuf so recessed dark orbits,
-  //          piriform nasal cavity, and sub-zygomatic hollows NEVER suffer bleed!
+  // LAYER 2: 2x2-Supersampled Pooled Z-Buffer Rasterization -> Micro-ASCII Skull
   // --------------------------------------------------------------------------
-  const compact = w < 430 || h < 270;
-  const cellW = compact ? 4.5 : 5.2;
-  const cellH = compact ? 6.4 : 7.4;
-  const fontSizeCss = compact ? 7.4 : 8.4;
+  const compact = w < 460 || h < 300;
+  const cellW = compact ? 2.8 : 3.2;
+  const cellH = compact ? 4.1 : 4.6;
+  const fontSizeCss = compact ? 4.8 : 5.4;
 
-  const spanX = Math.min(w * 0.48, (focal / (camDist - 0.9)) * 0.96);
-  const spanY = Math.min(h * 0.49, (focal / (camDist - 0.9)) * 1.12);
+  const spanX = Math.min(w * 0.47, (focal / (camDist - 0.9)) * 0.96);
+  const spanY = Math.min(h * 0.48, (focal / (camDist - 0.9)) * 1.12);
   const gridX0 = Math.max(0, Math.floor(cx - spanX));
   const gridY0 = Math.max(0, Math.floor(cy - spanY));
   const gCols = Math.max(8, Math.min(Math.ceil((spanX * 2) / cellW) + 2, Math.floor((w - gridX0) / cellW)));
   const gRows = Math.max(8, Math.min(Math.ceil((spanY * 2) / cellH) + 2, Math.floor((h - gridY0) / cellH)));
 
-  const ss = 2; // 2x2 sub-cell supersampling captures narrow arches, septum & teeth cleanly
+  const ss = 2;
   const sCols = gCols * ss;
   const sRows = gRows * ss;
   const subW = cellW / ss;
   const subH = cellH / ss;
-  const zb = ensureSkullZBuf(sCols * sRows);
-  const { z: zBuf, lum: lumBuf, cav: cavBuf, part: partBuf, scan: scanBuf } = zb;
+
+  const { nRows, nCols, craniumVerts, craniumNormals, subQuads } = model;
+  const vCount = craniumVerts.length;
+  const zb = ensureSkullZBuf(sCols * sRows, vCount, gRows);
+  const {
+    z: zBuf,
+    lum: lumBuf,
+    cav: cavBuf,
+    part: partBuf,
+    scan: scanBuf,
+    cPx,
+    cPy,
+    cRz,
+    cNz,
+    cLum,
+    cScan,
+    rowMinX,
+    rowMaxX,
+  } = zb;
 
   const rasterTri = (
     ax, ay, az, al, ac, ascan,
@@ -2558,7 +2615,7 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     partCode,
   ) => {
     const area = (bx - ax) * (cyp - ay) - (by - ay) * (cxp - ax);
-    if (Math.abs(area) < 0.08) return;
+    if (Math.abs(area) < 0.06) return;
     const invArea = 1.0 / area;
 
     const minX = Math.max(0, Math.floor((Math.min(ax, bx, cxp) - gridX0) / subW));
@@ -2599,16 +2656,8 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     }
   };
 
-  // 2a. Transform & Gouraud-shade all cranium vertices, then rasterize smooth triangles
-  const { nRows, nCols, craniumVerts, craniumNormals, subQuads } = model;
-  const vCount = craniumVerts.length;
-  const cPx = new Float32Array(vCount);
-  const cPy = new Float32Array(vCount);
-  const cRz = new Float32Array(vCount);
-  const cNz = new Float32Array(vCount);
-  const cLum = new Float32Array(vCount);
-  const cScan = new Float32Array(vCount);
-
+  // 2a. Transform & Gouraud-shade all cranium vertices into pooled scratch buffers
+  const scanHalfW = 0.052;
   for (let i = 0; i < vCount; i += 1) {
     const v = craniumVerts[i];
     const pr = project3D(v.x, v.y, v.z);
@@ -2621,7 +2670,7 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     cLum[i] = evalBoneLum(rnx, rny, rnz, v.cavity, v.ao, 1);
     cScan[i] =
       activeScanY !== null
-        ? Math.exp(-Math.pow((v.y - activeScanY) / 0.095, 2)) * activeScanStrength
+        ? Math.exp(-Math.pow((v.y - activeScanY) / scanHalfW, 2)) * activeScanStrength
         : 0;
   }
 
@@ -2657,57 +2706,79 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     }
   }
 
-  // 2b. Rasterize detached Zygomatic Arches, Nasal Septum, Articulated Mandible & Dental Arcade
-  const PART_CODE = { cranium: 1, mandible: 2, zygoma: 3, tooth: 4, septum: 5 };
+  // 2b. Rasterize Oral Vault Core (non-culled!), Zygomatic Arches, Septum, Mandible & Dental Arcade
+  const PART_CODE = { cranium: 1, mandible: 2, zygoma: 3, tooth: 4, septum: 5, oralCore: 6 };
   for (let qi = 0; qi < subQuads.length; qi += 1) {
     const sq = subQuads[qi];
-    const [rnx, rny, rnz] = rotVec(sq.n[0], sq.n[1], sq.n[2]);
-    if (rnz < -0.12) continue;
-
     const pCode = PART_CODE[sq.part] || 2;
-    const cav = sq.cavity || 0;
-    const lum = evalBoneLum(rnx, rny, rnz, cav, sq.ao || 0, pCode);
-    const sc =
-      activeScanY !== null
-        ? Math.exp(-Math.pow((sq.avgY - activeScanY) / 0.095, 2)) * activeScanStrength
-        : 0;
+    const [rnx, rny, rnz] = rotVec(sq.n[0], sq.n[1], sq.n[2]);
+    // Do NOT backface-cull oralCore so both inner buccal & retromolar rays seal 100% cleanly!
+    if (pCode !== 6 && rnz < -0.12) continue;
 
-    const p0 = project3D(sq.verts[0].x, sq.verts[0].y, sq.verts[0].z);
-    const p1 = project3D(sq.verts[1].x, sq.verts[1].y, sq.verts[1].z);
-    const p2 = project3D(sq.verts[2].x, sq.verts[2].y, sq.verts[2].z);
-    const p3 = project3D(sq.verts[3].x, sq.verts[3].y, sq.verts[3].z);
+    const cav = sq.cavity || 0;
+    const lum =
+      pCode === 6
+        ? evalBoneLum(rnx, rny, Math.abs(rnz), cav, sq.ao || 0.76, 6)
+        : evalBoneLum(rnx, rny, rnz, cav, sq.ao || 0, pCode);
+
+    const v0 = sq.verts[0];
+    const v1 = sq.verts[1];
+    const v2 = sq.verts[2];
+    const v3 = sq.verts[3];
+
+    // Per-vertex CT laser scan intensity for smooth sweeping laser across mandible & teeth
+    const sc0 = activeScanY !== null ? Math.exp(-Math.pow((v0.y - activeScanY) / scanHalfW, 2)) * activeScanStrength : 0;
+    const sc1 = activeScanY !== null ? Math.exp(-Math.pow((v1.y - activeScanY) / scanHalfW, 2)) * activeScanStrength : 0;
+    const sc2 = activeScanY !== null ? Math.exp(-Math.pow((v2.y - activeScanY) / scanHalfW, 2)) * activeScanStrength : 0;
+    const sc3 = activeScanY !== null ? Math.exp(-Math.pow((v3.y - activeScanY) / scanHalfW, 2)) * activeScanStrength : 0;
+
+    const p0 = project3D(v0.x, v0.y, v0.z);
+    const p1 = project3D(v1.x, v1.y, v1.z);
+    const p2 = project3D(v2.x, v2.y, v2.z);
+    const p3 = project3D(v3.x, v3.y, v3.z);
 
     rasterTri(
-      p0.px, p0.py, p0.rz, lum, cav, sc,
-      p1.px, p1.py, p1.rz, lum, cav, sc,
-      p2.px, p2.py, p2.rz, lum, cav, sc,
+      p0.px, p0.py, p0.rz, lum, cav, sc0,
+      p1.px, p1.py, p1.rz, lum, cav, sc1,
+      p2.px, p2.py, p2.rz, lum, cav, sc2,
       pCode,
     );
     rasterTri(
-      p0.px, p0.py, p0.rz, lum, cav, sc,
-      p2.px, p2.py, p2.rz, lum, cav, sc,
-      p3.px, p3.py, p3.rz, lum, cav, sc,
+      p0.px, p0.py, p0.rz, lum, cav, sc0,
+      p2.px, p2.py, p2.rz, lum, cav, sc2,
+      p3.px, p3.py, p3.rz, lum, cav, sc3,
       pCode,
     );
   }
 
   // --------------------------------------------------------------------------
-  // LAYER 3: Resolve 2x2 Z-Buffer into Crisp 2x DPR JetBrains Mono 3D ASCII Glyphs
+  // LAYER 3: Resolve 2x2 Z-Buffer into Crisp 2x DPR Micro-ASCII Osteology Glyphs
+  //          + Track Exact Per-Row Silhouette Bounds (rowMinX / rowMaxX) & Scan Ridge
   // --------------------------------------------------------------------------
   const atlas = getSkullGlyphAtlas(fontSizeCss, window.devicePixelRatio || 2);
   const rampMax = SKULL_ASCII_RAMP.length - 1;
   const drawW = atlas.drawW;
   const drawH = atlas.drawH;
   let asciiCellsRendered = 0;
+  let skullTopY = h;
+  let skullBotY = 0;
+  let scanRowBest = -1;
+  let scanRowBestStrength = 0;
+  const scanRowPoints = activeScanY !== null && activeScanStrength > 0.02 ? [] : null;
 
   ctx.save();
   for (let gr = 0; gr < gRows; gr += 1) {
     const sy0 = gr * ss;
-    const drawY = gridY0 + (gr + 0.5) * cellH - drawH * 0.5;
+    const cellCenterY = gridY0 + (gr + 0.5) * cellH;
+    const drawY = cellCenterY - drawH * 0.5;
+    let rMin = 1e9;
+    let rMax = -1e9;
+    let rowScanSum = 0;
+    let rowScanCnt = 0;
+
     for (let gc = 0; gc < gCols; gc += 1) {
       const sx0 = gc * ss;
 
-      // Combine 2x2 foreground depth samples cleanly (ignoring occluded sub-samples)
       let bestZ = -1e8;
       let hitCount = 0;
       for (let dy = 0; dy < ss; dy += 1) {
@@ -2727,6 +2798,7 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
       let scanSum = 0;
       let toothHits = 0;
       let septumHits = 0;
+      let oralHits = 0;
       let fgCount = 0;
 
       for (let dy = 0; dy < ss; dy += 1) {
@@ -2739,43 +2811,67 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
           cavSum += cavBuf[idx];
           scanSum += scanBuf[idx];
           if (p === 4) toothHits += 1;
-          if (p === 5) septumHits += 1;
+          else if (p === 5) septumHits += 1;
+          else if (p === 6) oralHits += 1;
           fgCount += 1;
         }
       }
       if (fgCount === 0) continue;
 
       const avgCav = cavSum / fgCount;
-      // Recessed dark bony eye sockets, piriform cavity & acoustic meatus carve cleanly to #06070A void!
-      if (avgCav > 0.40 && septumHits === 0) continue;
+      // Recessed dark bony eye sockets, piriform cavity & acoustic meatus carve to pure #06070A void!
+      if (avgCav > 0.40 && septumHits === 0 && oralHits === 0) continue;
 
       const avgScan = scanSum / fgCount;
       const isTooth = toothHits >= fgCount * 0.5;
       const isSeptum = septumHits >= fgCount * 0.5;
+      const isOralCore = oralHits >= fgCount * 0.5 && !isTooth && !isSeptum;
       const coverage = hitCount / (ss * ss);
 
-      let effLum = (lumSum / fgCount) * (0.45 + 0.55 * coverage);
-      if (isSeptum) effLum = clamp(effLum * 0.75 + 0.14, 0, 0.42);
-      if (isTooth) effLum = clamp(effLum * 0.92, 0, 0.68);
-      effLum = clamp(effLum + avgScan * (isTooth ? 0.40 : 0.58), 0, 1.0);
-
-      if (effLum < 0.075) continue;
-
-      // Directional 3D chiaroscuro ASCII ramp: . : - = + * % # 8 W M
-      const shaped = Math.pow(effLum, 0.94);
-      const glyphIdx = clamp(Math.round(shaped * rampMax), 0, rampMax);
-      let colorIdx;
-      if (avgScan > 0.46) {
-        colorIdx = 13;
-      } else if (avgScan > 0.24) {
-        colorIdx = 12;
+      let effLum = (lumSum / fgCount) * (0.48 + 0.52 * coverage);
+      if (isOralCore) {
+        // Dark umber inner bone shadow (. · :) sealing cheek/retromolar/occlusal rays cleanly
+        effLum = clamp(effLum, 0.065, 0.130);
+      } else if (isSeptum) {
+        effLum = clamp(effLum * 0.72 + 0.12, 0, 0.36);
       } else if (isTooth) {
-        colorIdx = clamp(Math.round(shaped * 8.5), 1, 9);
+        effLum = clamp(effLum * 0.96, 0, 0.78);
+      }
+      effLum = clamp(effLum + avgScan * (isOralCore ? 0.18 : isTooth ? 0.42 : 0.62), 0, 1.0);
+
+      if (effLum < 0.058) continue;
+
+      const shaped = Math.pow(effLum, 1.06);
+      let glyphIdx;
+      if (isOralCore && avgScan < 0.25) {
+        // Strictly subtle deep-shadow stipple characters (. · :)
+        glyphIdx = clamp(Math.round(((effLum - 0.065) / 0.065) * 2.0), 0, 2);
+      } else if (hitCount <= 2 && effLum < 0.42 && avgScan < 0.25) {
+        // Partial-coverage silhouette contour bias (- ~ : +)
+        const contourChoices = [2, 3, 4, 6];
+        glyphIdx = contourChoices[clamp(Math.floor((effLum / 0.42) * contourChoices.length), 0, 3)];
       } else {
-        colorIdx = clamp(Math.round(shaped * 11), 0, 11);
+        glyphIdx = clamp(Math.round(shaped * rampMax), 0, rampMax);
       }
 
-      const drawX = gridX0 + (gc + 0.5) * cellW - drawW * 0.5;
+      let colorIdx;
+      if (avgScan > 0.48) {
+        colorIdx = 17;
+      } else if (avgScan > 0.24) {
+        colorIdx = 16;
+      } else if (isOralCore) {
+        colorIdx = effLum > 0.105 ? 1 : 0;
+      } else if (isTooth) {
+        // Distinct restrained bone-ivory dental enamel contrast against warm amber alveolar bone
+        if (shaped > 0.56) colorIdx = 15;
+        else if (shaped > 0.34) colorIdx = 14;
+        else colorIdx = clamp(Math.round(shaped * 14), 2, 6);
+      } else {
+        colorIdx = clamp(Math.round(shaped * 13), 0, 13);
+      }
+
+      const cellCenterX = gridX0 + (gc + 0.5) * cellW;
+      const drawX = cellCenterX - drawW * 0.5;
       ctx.drawImage(
         atlas.canvas,
         glyphIdx * atlas.cw,
@@ -2788,51 +2884,64 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
         drawH,
       );
       asciiCellsRendered += 1;
+
+      if (drawX < rMin) rMin = drawX;
+      if (drawX + drawW > rMax) rMax = drawX + drawW;
+
+      if (scanRowPoints && avgScan > 0.42) {
+        rowScanSum += avgScan;
+        rowScanCnt += 1;
+      }
+    }
+
+    if (rMin < rMax) {
+      rowMinX[gr] = rMin;
+      rowMaxX[gr] = rMax;
+      if (cellCenterY < skullTopY) skullTopY = cellCenterY;
+      if (cellCenterY > skullBotY) skullBotY = cellCenterY;
+      if (scanRowPoints && rowScanCnt > 0) {
+        const avgRowScan = rowScanSum / rowScanCnt;
+        if (avgRowScan > scanRowBestStrength) {
+          scanRowBestStrength = avgRowScan;
+          scanRowBest = gr;
+        }
+      }
     }
   }
   ctx.restore();
 
   st.asciiCellsRendered = asciiCellsRendered;
 
+  // Helper to sample frontmost Z-buffer depth at any projected screen coordinate
+  const sampleZBuf = (px, py) => {
+    const sx = Math.round((px - gridX0) / subW - 0.5);
+    const sy = Math.round((py - gridY0) / subH - 0.5);
+    if (sx < 0 || sx >= sCols || sy < 0 || sy >= sRows) return -1e9;
+    return zBuf[sy * sCols + sx];
+  };
+
   // --------------------------------------------------------------------------
-  // LAYER 4: Subtle Visibility-Culled Osteological Accents (Never Sticker-Like)
+  // LAYER 4: Subtle Z-Tested Osteological Accents (max alpha <= 0.22, zero float)
   // --------------------------------------------------------------------------
   const profileWeight = smoothstep(0.22, 1.02, Math.abs(yaw));
   const frontalWeight = smoothstep(1.08, 0.22, Math.abs(yaw));
 
-  const drawCurve3D = (pts, strokeStyle, lineWidth, alpha, closed = false) => {
-    if (!pts || pts.length < 2 || alpha <= 0.02) return;
+  const drawZTestedCurve3D = (pts, strokeStyle, lineWidth, alpha, closed = false) => {
+    if (!pts || pts.length < 2 || alpha <= 0.015) return;
+    const nPts = closed ? pts.length + 1 : pts.length;
     ctx.save();
-    ctx.beginPath();
-    for (let i = 0; i < pts.length; i += 1) {
-      const pr = project3D(pts[i].x, pts[i].y, pts[i].z);
-      if (i === 0) ctx.moveTo(pr.px, pr.py);
-      else ctx.lineTo(pr.px, pr.py);
-    }
-    if (closed) ctx.closePath();
     ctx.strokeStyle = strokeStyle;
     ctx.lineWidth = lineWidth;
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = Math.min(0.22, alpha);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.stroke();
-    ctx.restore();
-  };
-
-  const drawFrontCulledCurve = (pts, strokeStyle, lineWidth, alpha) => {
-    if (!pts || pts.length < 2 || alpha <= 0.02) return;
-    ctx.save();
-    ctx.strokeStyle = strokeStyle;
-    ctx.lineWidth = lineWidth;
-    ctx.globalAlpha = alpha;
-    ctx.lineCap = 'round';
     ctx.beginPath();
     let drawing = false;
-    for (let i = 0; i < pts.length; i += 1) {
-      const p = pts[i];
-      const [, , rnz] = rotVec(p.n[0], p.n[1], p.n[2]);
-      if (rnz > 0.16) {
-        const pr = project3D(p.x, p.y, p.z);
+    for (let i = 0; i < nPts; i += 1) {
+      const pt = pts[i % pts.length];
+      const pr = project3D(pt.x, pt.y, pt.z);
+      const zOcc = sampleZBuf(pr.px, pr.py);
+      if (pr.rz >= zOcc - 0.06) {
         if (!drawing) {
           ctx.moveTo(pr.px, pr.py);
           drawing = true;
@@ -2847,44 +2956,87 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.restore();
   };
 
-  // Whisper-subtle hairline sutures & temporal crest etching
-  drawFrontCulledCurve(model.coronalSuture, 'rgba(244, 234, 206, 0.44)', 0.60, 0.24);
-  drawFrontCulledCurve(model.sagittalSuture, 'rgba(244, 234, 206, 0.36)', 0.55, 0.20);
+  const drawFrontCulledCurve = (pts, strokeStyle, lineWidth, alpha) => {
+    if (!pts || pts.length < 2 || alpha <= 0.015) return;
+    ctx.save();
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.globalAlpha = Math.min(0.22, alpha);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    let drawing = false;
+    for (let i = 0; i < pts.length; i += 1) {
+      const p = pts[i];
+      const [, , rnz] = rotVec(p.n[0], p.n[1], p.n[2]);
+      if (rnz > 0.18) {
+        const pr = project3D(p.x, p.y, p.z);
+        const zOcc = sampleZBuf(pr.px, pr.py);
+        if (pr.rz >= zOcc - 0.06) {
+          if (!drawing) {
+            ctx.moveTo(pr.px, pr.py);
+            drawing = true;
+          } else {
+            ctx.lineTo(pr.px, pr.py);
+          }
+          continue;
+        }
+      }
+      drawing = false;
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // Whisper-subtle hairline sutures & temporal lines
+  drawFrontCulledCurve(model.coronalSuture, 'rgba(244, 234, 206, 0.55)', 0.55, 0.16);
+  drawFrontCulledCurve(model.sagittalSuture, 'rgba(244, 234, 206, 0.48)', 0.50, 0.14);
   for (let i = 0; i < model.temporalLines.length; i += 1) {
-    drawFrontCulledCurve(model.temporalLines[i].pts, 'rgba(255, 212, 59, 0.38)', 0.60, 0.26);
+    drawFrontCulledCurve(model.temporalLines[i].pts, 'rgba(255, 212, 59, 0.48)', 0.55, 0.16);
   }
 
-  // Subtle sculpted bony rim accentuation (blended organically with the 3D ASCII bone relief)
+  // Z-tested restrained bony rim & arch accents (never overpowering the micro-ASCII sculpture)
   for (let i = 0; i < model.orbitRims.length; i += 1) {
     const orb = model.orbitRims[i];
     const vis = smoothstep(-0.66, -0.06, -orb.side * Math.sin(yaw));
     if (vis <= 0.03) continue;
-    drawCurve3D(orb.pts, 'rgba(248, 236, 204, 0.72)', 0.85, vis * (0.34 + frontalWeight * 0.18), true);
+    drawZTestedCurve3D(orb.pts, 'rgba(248, 236, 204, 0.85)', 0.72, vis * (0.16 + frontalWeight * 0.06), true);
   }
 
   const pirVis = smoothstep(1.30, 0.48, Math.abs(yaw));
   if (pirVis > 0.03) {
-    drawCurve3D(model.piriformRim, 'rgba(248, 236, 204, 0.68)', 0.80, pirVis * (0.34 + frontalWeight * 0.18), false);
-    drawCurve3D(model.vomerLine, 'rgba(222, 180, 120, 0.65)', 0.75, pirVis * (0.42 + frontalWeight * 0.26), false);
+    drawZTestedCurve3D(model.piriformRim, 'rgba(248, 236, 204, 0.80)', 0.68, pirVis * (0.16 + frontalWeight * 0.06), false);
+    drawZTestedCurve3D(model.vomerLine, 'rgba(222, 180, 120, 0.72)', 0.65, pirVis * 0.22, false);
   }
 
-  // Subtle sagittal profile & mandibular jawline definition (strengthens in 90 deg lateral cephalogram)
-  drawCurve3D(model.sagittalVault, KLEIN, 0.75 + profileWeight * 0.55, 0.14 + profileWeight * 0.46, false);
+  drawZTestedCurve3D(model.sagittalVault, KLEIN, 0.70, 0.08 + profileWeight * 0.14, false);
   for (let i = 0; i < 2; i += 1) {
     const side = model.zygomaRidges[i].side;
     const vis = smoothstep(-0.52, 0.08, -side * Math.sin(yaw));
     if (vis <= 0.03) continue;
-    drawCurve3D(model.zygomaRidges[i].pts, KLEIN, 0.85, vis * (0.28 + profileWeight * 0.30), false);
-    drawCurve3D(model.mandibleRidges[i].pts, ORCHID, 0.85 + profileWeight * 0.40, vis * (0.26 + profileWeight * 0.42), false);
+    drawZTestedCurve3D(model.zygomaRidges[i].pts, KLEIN, 0.72, vis * (0.12 + profileWeight * 0.10), false);
+    drawZTestedCurve3D(model.mandibleRidges[i].pts, ORCHID, 0.72, vis * (0.11 + profileWeight * 0.11), false);
   }
 
   // --------------------------------------------------------------------------
-  // LAYER 5: Project 3D Cephalometric Landmarks, Occlusion & Hover Spotlight
+  // LAYER 5: Project 3D Cephalometric Landmarks, Visibility Occlusion & Hover
+  //          (Supports hovering EITHER a 3D pinpoint OR its exterior callout box!)
   // --------------------------------------------------------------------------
   const projLandmarks = new Map();
   const visibleLandmarks = [];
   let hoveredLm = null;
-  let bestHoverDist = 28;
+  let bestHoverDist = 26;
+
+  // Check exterior callout label hit-boxes from previous frame first
+  let hitCalloutId = null;
+  if (ha > 0.05 && !io.down && Array.isArray(st.calloutBoxes)) {
+    for (let i = 0; i < st.calloutBoxes.length; i += 1) {
+      const b = st.calloutBoxes[i];
+      if (io.x >= b.x0 - 4 && io.x <= b.x1 + 4 && io.y >= b.y0 - 3 && io.y <= b.y1 + 3) {
+        hitCalloutId = b.id;
+        break;
+      }
+    }
+  }
 
   for (let i = 0; i < model.landmarkList.length; i += 1) {
     const node = model.landmarkList[i];
@@ -2892,7 +3044,6 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     const pr = project3D(node.x, node.y, node.z);
 
     let vis = smoothstep(-0.14, 0.24, rnz);
-    // Midline sagittal landmarks remain 100% crisp along the anterior silhouette right through 90 deg lateral profile!
     if (node.side === 0) {
       vis = Math.max(vis, 0.92);
     } else if (node.code === 'Or') {
@@ -2905,7 +3056,10 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     projLandmarks.set(node.id, entry);
     if (vis > 0.16) {
       visibleLandmarks.push(entry);
-      if (ha > 0.05 && !io.down) {
+      if (hitCalloutId === node.id) {
+        hoveredLm = entry;
+        bestHoverDist = -1;
+      } else if (ha > 0.05 && !io.down && bestHoverDist > 0) {
         const d = Math.hypot(pr.px - io.x, pr.py - io.y);
         if (d < bestHoverDist) {
           bestHoverDist = d;
@@ -2919,7 +3073,7 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const activePlanes = new Set(hoveredLm ? hoveredLm.node.planes : []);
 
   // --------------------------------------------------------------------------
-  // LAYER 6: Architectural Cephalometric Reference Planes & Proportion Arcs
+  // LAYER 6: Architectural Cephalometric Planes (0.0 deg FH + True ~124 deg Ar->Go->Me)
   // --------------------------------------------------------------------------
   const nearIsLeft = yaw < 0;
   const pPor = projLandmarks.get(nearIsLeft ? 'PoL' : 'PoR').pr;
@@ -2931,10 +3085,12 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const pMen = projLandmarks.get('Me').pr;
   const pZygL = projLandmarks.get('ZyL').pr;
   const pZygR = projLandmarks.get('ZyR').pr;
+  const artAnchor = nearIsLeft ? model.gonialRamusAnchors.L : model.gonialRamusAnchors.R;
+  const pArt = project3D(artAnchor.x, artAnchor.y, artAnchor.z);
 
   ctx.save();
 
-  // 6a. Frankfort Horizontal Plane (Po <-> Or — fine dashed solar-gold horizontal plane)
+  // 6a. Frankfort Horizontal Plane (Po <-> Or at identical y = +0.030)
   const frankfortBoost = activePlanes.has('frankfort') ? 1 : 0;
   const fdx = pOrb.px - pPor.px;
   const fdy = pOrb.py - pPor.py;
@@ -2944,18 +3100,18 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     frankfortY = (pPor.py + pOrb.py) * 0.5;
     const ux = fdx / fLen;
     const uy = fdy / fLen;
-    const ext = 22;
+    const ext = 20;
     ctx.strokeStyle = frankfortBoost ? WHITE_HOT : KLEIN;
-    ctx.lineWidth = frankfortBoost ? 1.35 : 0.95;
-    ctx.globalAlpha = clamp(0.36 + profileWeight * 0.52 + frankfortBoost * 0.38, 0, 0.96);
+    ctx.lineWidth = frankfortBoost ? 1.30 : 0.90;
+    ctx.globalAlpha = clamp(0.32 + profileWeight * 0.52 + frankfortBoost * 0.40, 0, 0.96);
     ctx.setLineDash([4, 3.5]);
     ctx.beginPath();
     ctx.moveTo(pPor.px - ux * ext, pPor.py - uy * ext);
     ctx.lineTo(pOrb.px + ux * ext, pOrb.py + uy * ext);
     ctx.stroke();
     ctx.setLineDash([]);
-    const pxN = -uy * 4;
-    const pyN = ux * 4;
+    const pxN = -uy * 3.8;
+    const pyN = ux * 3.8;
     ctx.beginPath();
     ctx.moveTo(pPor.px - ux * ext - pxN, pPor.py - uy * ext - pyN);
     ctx.lineTo(pPor.px - ux * ext + pxN, pPor.py - uy * ext + pyN);
@@ -2969,8 +3125,8 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   const vertBoost = activePlanes.has('vertical') ? 1 : 0;
 
   ctx.strokeStyle = steinerBoost ? WHITE_HOT : KLEIN;
-  ctx.lineWidth = steinerBoost ? 1.25 : 0.85;
-  ctx.globalAlpha = clamp(0.26 + profileWeight * 0.44 + steinerBoost * 0.48, 0, 0.94);
+  ctx.lineWidth = steinerBoost ? 1.20 : 0.80;
+  ctx.globalAlpha = clamp(0.22 + profileWeight * 0.44 + steinerBoost * 0.48, 0, 0.94);
   ctx.setLineDash([3, 3.5]);
   ctx.beginPath();
   ctx.moveTo(pNas.px, pNas.py);
@@ -2978,36 +3134,36 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.strokeStyle = vertBoost ? KLEIN : 'rgba(234, 239, 248, 0.56)';
-  ctx.lineWidth = vertBoost ? 1.15 : 0.72;
-  ctx.globalAlpha = clamp(0.22 + frontalWeight * 0.24 + vertBoost * 0.55, 0, 0.92);
+  ctx.strokeStyle = vertBoost ? KLEIN : 'rgba(234, 239, 248, 0.52)';
+  ctx.lineWidth = vertBoost ? 1.10 : 0.68;
+  ctx.globalAlpha = clamp(0.18 + frontalWeight * 0.22 + vertBoost * 0.55, 0, 0.92);
   ctx.beginPath();
   ctx.moveTo(pNas.px, pNas.py);
   ctx.lineTo(pAns.px, pAns.py);
   ctx.lineTo(pMen.px, pMen.py);
   ctx.stroke();
 
-  // 6c. Gonial Angle Arc (Po -> Go -> Me subtended arc at Gonion)
+  // 6c. True ~124 deg Gonial Angle Arc (Articulare -> Gonion -> Menton flush along posterior ramus!)
   const gonialBoost = activePlanes.has('gonial') ? 1 : 0;
-  const aRamus = Math.atan2(pPor.py - pGon.py, pPor.px - pGon.px);
+  const aRamus = Math.atan2(pArt.py - pGon.py, pArt.px - pGon.px);
   const aBody = Math.atan2(pMen.py - pGon.py, pMen.px - pGon.px);
   let dAng = aBody - aRamus;
   while (dAng > Math.PI) dAng -= Math.PI * 2;
   while (dAng < -Math.PI) dAng += Math.PI * 2;
   if (Math.abs(dAng) > 0.32 && Math.abs(dAng) < 2.9) {
-    const gAlpha = clamp(0.28 + profileWeight * 0.60 + gonialBoost * 0.42, 0, 0.96);
+    const gAlpha = clamp(0.26 + profileWeight * 0.60 + gonialBoost * 0.44, 0, 0.96);
     ctx.strokeStyle = gonialBoost ? KLEIN : ORCHID;
-    ctx.lineWidth = gonialBoost ? 1.55 : 1.15;
+    ctx.lineWidth = gonialBoost ? 1.45 : 1.10;
     ctx.globalAlpha = gAlpha;
     ctx.beginPath();
-    ctx.arc(pGon.px, pGon.py, 18, aRamus, aRamus + dAng, dAng < 0);
+    ctx.arc(pGon.px, pGon.py, 16, aRamus, aRamus + dAng, dAng < 0);
     ctx.stroke();
 
-    ctx.strokeStyle = gonialBoost ? 'rgba(255, 212, 59, 0.68)' : 'rgba(255, 122, 20, 0.44)';
+    ctx.strokeStyle = gonialBoost ? 'rgba(255, 212, 59, 0.68)' : 'rgba(255, 122, 20, 0.46)';
     ctx.lineWidth = 0.85;
     ctx.setLineDash([2, 3]);
     ctx.beginPath();
-    ctx.moveTo(pPor.px, pPor.py);
+    ctx.moveTo(pArt.px, pArt.py);
     ctx.lineTo(pGon.px, pGon.py);
     ctx.lineTo(pMen.px, pMen.py);
     ctx.stroke();
@@ -3017,22 +3173,22 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   // 6d. Bizygomatic Width Caliper Ticks (Zy <-> Zy near frontal / 3/4 view)
   const zygBoost = activePlanes.has('bizygomatic') ? 1 : 0;
   if (frontalWeight > 0.05 || zygBoost) {
-    const zAlpha = clamp(frontalWeight * 0.56 + zygBoost * 0.42, 0, 0.92);
-    const zMinX = Math.min(pZygL.px, pZygR.px) - 8;
-    const zMaxX = Math.max(pZygL.px, pZygR.px) + 8;
+    const zAlpha = clamp(frontalWeight * 0.52 + zygBoost * 0.42, 0, 0.92);
+    const zMinX = Math.min(pZygL.px, pZygR.px) - 7;
+    const zMaxX = Math.max(pZygL.px, pZygR.px) + 7;
     const zMidY = (pZygL.py + pZygR.py) * 0.5;
     ctx.strokeStyle = zygBoost ? WHITE_HOT : KLEIN;
-    ctx.lineWidth = zygBoost ? 1.25 : 0.90;
+    ctx.lineWidth = zygBoost ? 1.20 : 0.85;
     ctx.globalAlpha = zAlpha;
     ctx.beginPath();
-    ctx.moveTo(zMinX - 6, zMidY);
+    ctx.moveTo(zMinX - 5, zMidY);
     ctx.lineTo(zMinX + 2, zMidY);
-    ctx.moveTo(zMinX - 2, zMidY - 7);
-    ctx.lineTo(zMinX - 2, zMidY + 7);
+    ctx.moveTo(zMinX - 2, zMidY - 6);
+    ctx.lineTo(zMinX - 2, zMidY + 6);
     ctx.moveTo(zMaxX - 2, zMidY);
-    ctx.lineTo(zMaxX + 6, zMidY);
-    ctx.moveTo(zMaxX + 2, zMidY - 7);
-    ctx.lineTo(zMaxX + 2, zMidY + 7);
+    ctx.lineTo(zMaxX + 5, zMidY);
+    ctx.moveTo(zMaxX + 2, zMidY - 6);
+    ctx.lineTo(zMaxX + 2, zMidY + 6);
     ctx.stroke();
 
     if (zygBoost) {
@@ -3048,67 +3204,61 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   ctx.restore();
 
   // --------------------------------------------------------------------------
-  // LAYER 7: Click-Triggered Golden CT Laser Scan Plane (Vertex -> Menton)
+  // LAYER 7: Z-Buffer-Derived Golden CT Laser Scan Cross-Section (Vertex -> Menton)
   // --------------------------------------------------------------------------
-  if (activeScanY !== null && activeScanStrength > 0.02) {
+  if (activeScanY !== null && activeScanStrength > 0.02 && scanRowBest >= 0) {
     ctx.save();
-    ctx.beginPath();
-    let started = false;
-    const sliceSteps = 56;
-    if (activeScanY >= -0.35) {
-      const uEst = clamp(0.02 + (Math.acos(clamp(1 - ((0.96 - activeScanY) / 1.32) * 1.397, -1, 1)) / 1.98) * 0.80, 0.02, 0.81);
-      for (let i = 0; i <= sliceSteps; i += 1) {
-        const th = ((i / sliceSteps) * 2 - 1) * Math.PI;
-        const p = evalCraniumSurface(uEst, th);
-        const pr = project3D(p.x, activeScanY, p.z);
-        const [, , rnz] = rotVec(Math.sin(th), 0, Math.cos(th));
-        if (rnz > -0.14) {
-          if (!started) {
-            ctx.moveTo(pr.px, pr.py);
-            started = true;
+    const scanYScreen = gridY0 + (scanRowBest + 0.5) * cellH;
+    const rLeft = rowMinX[scanRowBest];
+    const rRight = rowMaxX[scanRowBest];
+    if (rLeft < rRight) {
+      // Trace true Z-buffered horizontal CT laser contour spanning exact foreground bone columns
+      const syCenter = clamp(scanRowBest * ss + 1, 0, sRows - 1);
+      const rowOff = syCenter * sCols;
+      ctx.strokeStyle = WHITE_HOT;
+      ctx.lineWidth = 1.45;
+      ctx.globalAlpha = activeScanStrength * 0.88;
+      ctx.beginPath();
+      let segOn = false;
+      for (let sx = 0; sx < sCols; sx += 1) {
+        const idx = rowOff + sx;
+        const hit = partBuf[idx] > 0 && cavBuf[idx] <= 0.42 && scanBuf[idx] > 0.35;
+        const px = gridX0 + (sx + 0.5) * subW;
+        if (hit) {
+          if (!segOn) {
+            ctx.moveTo(px, scanYScreen);
+            segOn = true;
           } else {
-            ctx.lineTo(pr.px, pr.py);
+            ctx.lineTo(px, scanYScreen);
           }
         } else {
-          started = false;
+          segOn = false;
         }
       }
-    } else {
-      const mandScale = smoothstep(-0.90, -0.52, activeScanY);
-      const rxM = lerp(0.16, 0.46, mandScale);
-      const rzM = lerp(0.18, 0.36, mandScale);
-      const zMid = lerp(0.46, 0.24, mandScale);
-      for (let i = 0; i <= 36; i += 1) {
-        const a = ((i / 36) * 2 - 1) * Math.PI * 0.85;
-        const pr = project3D(Math.sin(a) * rxM, activeScanY, zMid + Math.cos(a) * rzM);
-        const [, , rnz] = rotVec(Math.sin(a), 0, Math.cos(a));
-        if (rnz > -0.18) {
-          if (!started) {
-            ctx.moveTo(pr.px, pr.py);
-            started = true;
-          } else {
-            ctx.lineTo(pr.px, pr.py);
-          }
-        } else {
-          started = false;
-        }
-      }
+      ctx.stroke();
+
+      // Delicate exterior CT caliper ticks flanking the active scan slice
+      ctx.strokeStyle = KLEIN;
+      ctx.lineWidth = 0.9;
+      ctx.globalAlpha = activeScanStrength * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(rLeft - 10, scanYScreen);
+      ctx.lineTo(rLeft - 3, scanYScreen);
+      ctx.moveTo(rRight + 3, scanYScreen);
+      ctx.lineTo(rRight + 10, scanYScreen);
+      ctx.stroke();
     }
-    ctx.strokeStyle = WHITE_HOT;
-    ctx.lineWidth = 1.75;
-    ctx.globalAlpha = activeScanStrength * 0.90;
-    ctx.stroke();
 
     const chordSpecs = [
       { y: 0.026, a: pZygL, b: pZygR },
-      { y: -0.558, a: projLandmarks.get('GoL').pr, b: projLandmarks.get('GoR').pr },
+      { y: -0.556, a: projLandmarks.get('GoL').pr, b: projLandmarks.get('GoR').pr },
     ];
     for (let ci = 0; ci < chordSpecs.length; ci += 1) {
       const cp = chordSpecs[ci];
-      const hit = Math.exp(-Math.pow((cp.y - activeScanY) / 0.14, 2)) * activeScanStrength;
+      const hit = Math.exp(-Math.pow((cp.y - activeScanY) / 0.11, 2)) * activeScanStrength;
       if (hit > 0.08) {
         ctx.strokeStyle = KLEIN;
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.2;
         ctx.globalAlpha = hit * 0.92;
         ctx.beginPath();
         ctx.moveTo(cp.a.px, cp.a.py);
@@ -3120,7 +3270,7 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
   }
 
   // --------------------------------------------------------------------------
-  // LAYER 8: Luminous Cephalometric Pinpoint Nodes & Non-Overlapping 2-Letter Callouts
+  // LAYER 8: Luminous Pinpoint Nodes + Exterior Negative-Space Radiological Elbow Leaders
   // --------------------------------------------------------------------------
   ctx.save();
   for (let i = 0; i < visibleLandmarks.length; i += 1) {
@@ -3129,32 +3279,32 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     const isHov = hoveredLm === entry;
     const scanGlow =
       activeScanY !== null
-        ? Math.exp(-Math.pow((node.y - activeScanY) / 0.12, 2)) * activeScanStrength
+        ? Math.exp(-Math.pow((node.y - activeScanY) / 0.10, 2)) * activeScanStrength
         : 0;
 
-    const rNode = (isHov ? 2.6 : 1.9) + scanGlow * 1.55;
-    const tickR = isHov ? 5.8 : 4.2 + scanGlow * 2.0;
+    const rNode = (isHov ? 2.5 : 1.75) + scanGlow * 1.45;
+    const tickR = isHov ? 5.6 : 4.0 + scanGlow * 1.8;
 
     ctx.beginPath();
-    ctx.arc(pr.px, pr.py, rNode + (isHov ? 4.4 : 2.6), 0, Math.PI * 2);
+    ctx.arc(pr.px, pr.py, rNode + (isHov ? 4.2 : 2.4), 0, Math.PI * 2);
     ctx.fillStyle =
       isHov || scanGlow > 0.32 ? 'rgba(255, 255, 255, 0.30)' : 'rgba(255, 212, 59, 0.22)';
     ctx.globalAlpha = vis * (0.72 + scanGlow * 0.28);
     ctx.fill();
 
     ctx.strokeStyle = isHov || scanGlow > 0.35 ? WHITE_HOT : KLEIN;
-    ctx.lineWidth = isHov ? 1.05 : 0.78;
-    ctx.globalAlpha = vis * (isHov ? 0.98 : 0.74 + scanGlow * 0.26);
+    ctx.lineWidth = isHov ? 1.05 : 0.75;
+    ctx.globalAlpha = vis * (isHov ? 0.98 : 0.76 + scanGlow * 0.24);
     const ix = Math.round(pr.px) + 0.5;
     const iy = Math.round(pr.py) + 0.5;
     ctx.beginPath();
     ctx.moveTo(ix - tickR, iy);
-    ctx.lineTo(ix - 2.3, iy);
-    ctx.moveTo(ix + 2.3, iy);
+    ctx.lineTo(ix - 2.2, iy);
+    ctx.moveTo(ix + 2.2, iy);
     ctx.lineTo(ix + tickR, iy);
     ctx.moveTo(ix, iy - tickR);
-    ctx.lineTo(ix, iy - 2.3);
-    ctx.moveTo(ix, iy + 2.3);
+    ctx.lineTo(ix, iy - 2.2);
+    ctx.moveTo(ix, iy + 2.2);
     ctx.lineTo(ix, iy + tickR);
     ctx.stroke();
 
@@ -3165,25 +3315,43 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
     ctx.fill();
   }
 
-  // Ultra-restrained 9px JetBrains Mono 2-letter callouts on <= 6 non-overlapping outer landmarks
-  // Uses anatomy-aware bias vectors so labels NEVER sit inside orbits or on top of Frankfort plane!
-  const maxCallouts = w < 420 ? 5 : 6;
-  const placedBoxes = [];
-  const usedCodes = new Set();
+  // Helper: query outer ASCII silhouette boundary within +-2 rows of screen y
+  const getSilhouetteEdge = (py, dirX) => {
+    const grMid = clamp(Math.floor((py - gridY0) / cellH), 0, gRows - 1);
+    let edge = dirX > 0 ? cx : cx;
+    let found = false;
+    for (let r = Math.max(0, grMid - 2); r <= Math.min(gRows - 1, grMid + 2); r += 1) {
+      if (rowMinX[r] < rowMaxX[r]) {
+        const val = dirX > 0 ? rowMaxX[r] : rowMinX[r];
+        if (!found || (dirX > 0 ? val > edge : val < edge)) {
+          edge = val;
+          found = true;
+        }
+      }
+    }
+    return found ? edge : dirX > 0 ? cx + spanX * 0.55 : cx - spanX * 0.55;
+  };
 
+  // Exterior silhouette-clearing radiological 2-segment elbow callouts (0 ASCII-over-ASCII overlap!)
+  const maxCallouts = w < 420 ? 5 : 6;
   const nearSign = yaw >= 0 ? -1 : 1;
-  const isLateralView = Math.abs(yaw) > 0.95;
+  const absYaw = Math.abs(yaw);
+  const isLateralView = absYaw > 0.95;
+
   const candidates = visibleLandmarks
     .filter((e) => e.vis >= 0.42 || e === hoveredLm)
     .map((e) => {
       const isHov = e === hoveredLm;
       const isNearSide = e.node.side === nearSign;
-      // In 90 deg lateral profile, prioritize iconic lateral cephalogram landmarks (Na, Po, Or, ANS, Go, Me)
-      // over Zy which sits right in the middle of the horizontal Frankfort line!
       const lateralBonus = isLateralView
         ? e.node.code === 'Zy'
-          ? -35
-          : e.node.code === 'Po' || e.node.code === 'Na' || e.node.code === 'Go' || e.node.code === 'Me' || e.node.code === 'ANS' || e.node.code === 'Or'
+          ? -38
+          : e.node.code === 'Po' ||
+              e.node.code === 'Na' ||
+              e.node.code === 'Go' ||
+              e.node.code === 'Me' ||
+              e.node.code === 'ANS' ||
+              e.node.code === 'Or'
             ? 24
             : 0
         : 0;
@@ -3193,103 +3361,147 @@ function drawCranioCalib(ctx, w, h, t, io = createDefaultIo(w, h)) {
         e.node.priority * 10 +
         (isNearSide ? 18 : 0) +
         lateralBonus +
-        distFromCenter * 0.12 +
+        distFromCenter * 0.10 +
         e.vis * 10;
       return { entry: e, score, isHov };
     })
     .sort((a, b) => b.score - a.score);
 
-  ctx.font = `400 9px ${FONT_FAMILY}`;
-  ctx.textBaseline = 'middle';
+  const selected = [];
+  const usedCodes = new Set();
+  for (let i = 0; i < candidates.length && selected.length < maxCallouts; i += 1) {
+    const c = candidates[i];
+    if (!c.isHov && usedCodes.has(c.entry.node.code)) continue;
+    usedCodes.add(c.entry.node.code);
+    selected.push(c);
+  }
 
-  for (let i = 0; i < candidates.length && placedBoxes.length < maxCallouts; i += 1) {
-    const { entry, isHov } = candidates[i];
-    const { node, pr, vis } = entry;
-    if (!isHov && usedCodes.has(node.code)) continue;
+  // Assign clean outward horizontal exit side (dirX: +1 right, -1 left) & initial target y
+  const sideBuckets = { left: [], right: [] };
+  const noseDir = yaw >= 0 ? 1 : -1;
+  const anteriorCodes = new Set(['Gl', 'Na', 'Rh', 'Or', 'ANS', 'Pr', 'Pg', 'Me']);
 
-    // Anatomy-aware outward callout vector (keeps Or below rim, Po above Frankfort line, Na/ANS/Pg/Me forward)
-    let ux = node.cbx;
-    let uy = node.cby;
-    if (node.side === 0) {
-      // Midline sagittal landmarks face outward in the direction the nose is pointing
-      ux = (yaw >= -0.02 ? 1 : -1) * Math.abs(node.cbx);
-    } else if (isLateralView && node.code === 'Or') {
-      // In lateral profile, place Or neatly below-forward of the Frankfort horizontal line
-      ux = yaw >= 0 ? 0.80 : -0.80;
-      uy = 0.60;
-    } else if (isLateralView && node.code === 'Po') {
-      // In lateral profile, place Po neatly above-behind the Frankfort horizontal line
-      ux = yaw >= 0 ? -0.78 : 0.78;
-      uy = -0.62;
-    }
-    const uLen = Math.hypot(ux, uy) || 1;
-    ux /= uLen;
-    uy /= uLen;
-
-    const tickStart = 5.5;
-    const tickEnd = 13.5;
-    const lx0 = pr.px + ux * tickStart;
-    const ly0 = pr.py + uy * tickStart;
-    const lx1 = pr.px + ux * tickEnd;
-    const ly1 = pr.py + uy * tickEnd;
-
-    const alignRight = ux < -0.18;
-    const alignLeft = ux > 0.18;
-    const textAlign = alignRight ? 'right' : alignLeft ? 'left' : 'center';
-    const tx = lx1 + (alignRight ? -3 : alignLeft ? 3 : 0);
-    let ty = ly1 + (alignRight || alignLeft ? 0 : uy >= 0 ? 6 : -6);
-
-    // Extra clearance so no label ever sits directly on top of the dashed Frankfort horizontal line
-    if (frankfortY !== null && Math.abs(ty - frankfortY) < 7 && (node.code === 'Po' || node.code === 'Or' || node.code === 'Zy')) {
-      ty = ty <= frankfortY ? frankfortY - 9 : frankfortY + 9;
+  for (let i = 0; i < selected.length; i += 1) {
+    const { entry, isHov } = selected[i];
+    const { node, pr } = entry;
+    let dirX;
+    if (absYaw >= 0.22) {
+      dirX = anteriorCodes.has(node.code) ? noseDir : -noseDir;
+    } else if (node.side !== 0) {
+      dirX = pr.px >= cx ? 1 : -1;
+    } else {
+      dirX = node.code === 'Pg' ? -1 : 1;
     }
 
-    const textW = node.code.length * 6.0 + 4;
-    const textH = 11;
-    const bx0 = textAlign === 'right' ? tx - textW : textAlign === 'left' ? tx : tx - textW * 0.5;
-    const bx1 = bx0 + textW;
-    const by0 = ty - textH * 0.5;
-    const by1 = ty + textH * 0.5;
+    let targetY = pr.py + node.cby * 11;
+    if (node.code === 'Me' && absYaw < 0.22 && skullBotY > 0) {
+      targetY = Math.min(h - 14, Math.max(targetY, skullBotY + 10));
+    } else if (node.code === 'Po' && frankfortY !== null) {
+      targetY = Math.min(targetY, frankfortY - 12);
+    } else if (node.code === 'Or' && frankfortY !== null) {
+      targetY = Math.max(targetY, frankfortY + 12);
+    }
+    targetY = clamp(targetY, Math.max(12, gridY0 + 6), h - 14);
 
-    if (bx0 < 8 || bx1 > w - 8 || by0 < 8 || by1 > h - 8) continue;
-    let overlaps = false;
-    for (let j = 0; j < placedBoxes.length; j += 1) {
-      const b = placedBoxes[j];
-      if (bx0 - 6 < b.x1 && bx1 + 6 > b.x0 && by0 - 5 < b.y1 && by1 + 5 > b.y0) {
-        overlaps = true;
-        break;
+    if (frankfortY !== null && Math.abs(targetY - frankfortY) < 10 && (node.code === 'Po' || node.code === 'Or' || node.code === 'Zy')) {
+      targetY = targetY <= frankfortY ? frankfortY - 11 : frankfortY + 11;
+    }
+
+    const bucket = dirX > 0 ? sideBuckets.right : sideBuckets.left;
+    bucket.push({ entry, isHov, dirX, ty: targetY });
+  }
+
+  // Enforce crisp >= 13px vertical spacing per exit side (top-down + bottom-up relaxation)
+  const minVertGap = 13.5;
+  for (const list of [sideBuckets.left, sideBuckets.right]) {
+    list.sort((a, b) => a.ty - b.ty);
+    for (let i = 1; i < list.length; i += 1) {
+      if (list[i].ty - list[i - 1].ty < minVertGap) {
+        list[i].ty = list[i - 1].ty + minVertGap;
       }
     }
-    if (overlaps && !isHov) continue;
+    const maxY = h - 14;
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      if (list[i].ty > maxY) list[i].ty = maxY;
+      if (i > 0 && list[i].ty - list[i - 1].ty < minVertGap) {
+        list[i - 1].ty = list[i].ty - minVertGap;
+      }
+    }
+  }
 
-    placedBoxes.push({ x0: bx0, y0: by0, x1: bx1, y1: by1 });
-    usedCodes.add(node.code);
+  ctx.font = `400 9px ${FONT_FAMILY}`;
+  ctx.textBaseline = 'middle';
+  const nextCalloutBoxes = [];
 
-    const scanGlow =
-      activeScanY !== null
-        ? Math.exp(-Math.pow((node.y - activeScanY) / 0.12, 2)) * activeScanStrength
-        : 0;
-    const labelAlpha = isHov ? 0.98 : clamp(vis * 0.78 + scanGlow * 0.22, 0, 0.94);
+  for (const list of [sideBuckets.left, sideBuckets.right]) {
+    for (let i = 0; i < list.length; i += 1) {
+      const { entry, isHov, dirX, ty } = list[i];
+      const { node, pr, vis } = entry;
 
-    ctx.strokeStyle = isHov || scanGlow > 0.35 ? WHITE_HOT : KLEIN;
-    ctx.lineWidth = isHov ? 0.95 : 0.72;
-    ctx.globalAlpha = labelAlpha * 0.85;
-    ctx.beginPath();
-    ctx.moveTo(lx0, ly0);
-    ctx.lineTo(lx1, ty);
-    ctx.stroke();
+      const silX = getSilhouetteEdge(ty, dirX);
+      const padMargin = compact ? 24 : 32;
+      const shelfEndX =
+        dirX > 0
+          ? clamp(Math.max(pr.px + 14, silX + 14), padMargin, w - padMargin)
+          : clamp(Math.min(pr.px - 14, silX - 14), padMargin, w - padMargin);
 
-    // Subtle #06070A knockout halo guarantees crisp 9px JetBrains Mono legibility even near ASCII ridges
-    ctx.textAlign = textAlign;
-    ctx.strokeStyle = VOID_BG;
-    ctx.lineWidth = 3.2;
-    ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.92;
-    ctx.strokeText(node.code, Math.round(tx), Math.round(ty));
+      // Clean 2-segment radiological elbow leader: diagonal exit from pinpoint -> horizontal shelf into #06070A
+      const dStartY = ty - pr.py;
+      const diagLen = Math.min(Math.abs(shelfEndX - pr.px) * 0.45, Math.max(8, Math.abs(dStartY) * 0.95));
+      const elbowX = pr.px + dirX * diagLen;
+      const vLen = Math.hypot(elbowX - pr.px, ty - pr.py) || 1;
+      const lx0 = pr.px + ((elbowX - pr.px) / vLen) * 5.0;
+      const ly0 = pr.py + ((ty - pr.py) / vLen) * 5.0;
 
-    ctx.fillStyle = isHov || scanGlow > 0.35 ? WHITE_HOT : '#E4EBF8';
-    ctx.globalAlpha = labelAlpha;
-    ctx.fillText(node.code, Math.round(tx), Math.round(ty));
+      const textAlign = dirX > 0 ? 'left' : 'right';
+      const tx = shelfEndX + dirX * 4;
+      const textW = node.code.length * 5.8 + 4;
+      const bx0 = textAlign === 'left' ? tx : tx - textW;
+      const bx1 = bx0 + textW;
+      const by0 = ty - 6;
+      const by1 = ty + 6;
+
+      nextCalloutBoxes.push({ id: node.id, x0: bx0, y0: by0, x1: bx1, y1: by1 });
+
+      const scanGlow =
+        activeScanY !== null
+          ? Math.exp(-Math.pow((node.y - activeScanY) / 0.10, 2)) * activeScanStrength
+          : 0;
+      const labelAlpha = isHov ? 0.98 : clamp(vis * 0.78 + scanGlow * 0.22, 0, 0.94);
+
+      // 2-segment crisp solar-gold radiological leader line
+      ctx.strokeStyle = isHov || scanGlow > 0.35 ? WHITE_HOT : KLEIN;
+      ctx.lineWidth = isHov ? 0.95 : 0.72;
+      ctx.globalAlpha = labelAlpha * (isHov ? 0.95 : 0.72);
+      ctx.beginPath();
+      ctx.moveTo(lx0, ly0);
+      ctx.lineTo(elbowX, ty);
+      ctx.lineTo(shelfEndX, ty);
+      ctx.stroke();
+
+      // Tiny crisp anchor tick at shelf tip
+      ctx.fillStyle = isHov || scanGlow > 0.35 ? WHITE_HOT : KLEIN;
+      ctx.globalAlpha = labelAlpha * 0.85;
+      ctx.fillRect(Math.round(shelfEndX) - 0.5, Math.round(ty) - 1, 1, 2);
+
+      // Crisp 9px JetBrains Mono exterior callout in pure #06070A space
+      ctx.textAlign = textAlign;
+      ctx.fillStyle = isHov || scanGlow > 0.35 ? WHITE_HOT : '#DCE4F2';
+      ctx.globalAlpha = labelAlpha;
+      ctx.fillText(node.code, Math.round(tx), Math.round(ty));
+    }
+  }
+  st.calloutBoxes = nextCalloutBoxes;
+
+  // Whisper bottom-left landmark name readout strictly on active hover (0 opacity at rest)
+  if (hoveredLm && ha > 0.05) {
+    const readout = `${hoveredLm.node.code} · ${hoveredLm.node.label.toLowerCase()}`;
+    ctx.font = `400 10px ${FONT_FAMILY}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = KLEIN;
+    ctx.globalAlpha = clamp(ha * 0.88, 0, 0.88);
+    ctx.fillText(readout, 12, h - 10);
   }
   ctx.restore();
 }
