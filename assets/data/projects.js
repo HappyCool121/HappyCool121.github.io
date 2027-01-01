@@ -75,7 +75,7 @@ export const PROJECTS = Object.freeze([
     tickerLabel: 'craniocalib',
     title: 'craniocalib',
     essence:
-      'Local CV craniofacial anthropometry studio fusing 478-point 3D face + iris scale (11.85 mm), 19-class DSNT ONNX refiners, and a 96-metric auditor.',
+      'Local CV craniofacial anthropometry studio fusing 3D cephalometric & 478-point landmarks, 19-class DSNT ONNX refiners, and a 96-metric auditor.',
     meta: 'python · onnx · mediapipe · apple silicon',
     layout: 'left',
     artwork: 'cranio-calib',
