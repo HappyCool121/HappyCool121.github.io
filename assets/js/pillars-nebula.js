@@ -46,9 +46,9 @@ export const PROJECT_NEBULA_COORDS = Object.freeze({
   'fluted-glass': [+0.181, +0.130, +0.201],    // 02 · Bright front-central cleft star
   iris: [-0.358, +0.200, +0.038],              // 03 · Upper-left cyan cavity near Pillar I
   'design-canvas': [+0.359, -0.020, -0.025],   // 04 · Iconic bright star beside Pillar III flank
-  mur: [-0.116, +0.140, -0.319],               // 05 · Upper-center cyan emission plume
+  'cranio-calib': [+0.303, +0.170, -0.175],    // 05 · Far-right swirling cyan cloud pocket
   adrouter: [-0.290, -0.090, +0.196],          // 06 · Mid-left misty nebula flank
-  'chat-on-steroids': [+0.303, +0.170, -0.175], // 07 · Far-right swirling cyan cloud pocket
+  mur: [-0.116, +0.140, -0.319],               // 07 · Upper-center cyan emission plume
   'audio-mixing': [-0.285, +0.200, -0.093],    // 08 · Sunlit mid-column shoulder
   swapmemaybe: [-0.134, +0.140, +0.301],       // 09 · Pillar I crown ionization rim
   patchpilot: [+0.315, +0.050, +0.127],        // 10 · Pillar III upper shoulder

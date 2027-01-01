@@ -1,8 +1,8 @@
 /**
- * 14 Curated Single-Page Portfolio Spreads for Imari (@HappyCool121) — Solar Dark v8.
+ * 14 Curated Single-Page Portfolio Spreads for Imari (@HappyCool121) — Solar Dark v9.
  *
  * Covers selected private flagships (high-level canonical public copy only)
- * and all 26 curated public GitHub repositories across HappyCool121 (24) and
+ * and all 25 curated public GitHub repositories across HappyCool121 (23) and
  * adrouter (2), arranged as 14 pure one-page-one-project gallery spreads.
  */
 
@@ -71,14 +71,14 @@ export const PROJECTS = Object.freeze([
   },
   {
     index: '05',
-    id: 'mur',
-    tickerLabel: 'mur',
-    title: 'mur',
+    id: 'cranio-calib',
+    tickerLabel: 'craniocalib',
+    title: 'craniocalib',
     essence:
-      'Declarative browser-based Mobile UI Renderer projecting SwiftUI and Jetpack Compose manifests inside accurate iOS and Android viewports.',
-    meta: 'typescript · swiftui & compose simulator · private preview',
+      'Local CV craniofacial anthropometry studio fusing 478-point 3D face + iris scale (11.85 mm), 19-class DSNT ONNX refiners, and a 96-metric auditor.',
+    meta: 'python · onnx · mediapipe · apple silicon',
     layout: 'left',
-    artwork: 'mur',
+    artwork: 'cranio-calib',
     statusNote: 'private preview',
     links: [],
   },
@@ -103,17 +103,16 @@ export const PROJECTS = Object.freeze([
   },
   {
     index: '07',
-    id: 'chat-on-steroids',
-    tickerLabel: 'chat on steroids',
-    title: 'chat on steroids',
+    id: 'mur',
+    tickerLabel: 'mur',
+    title: 'mur',
     essence:
-      'Cross-platform local MCP bridge, Chrome integration, and durable multi-agent workflow controls built around ChatGPT.',
-    meta: 'typescript · local mcp · chrome bridge',
+      'Declarative browser-based Mobile UI Renderer projecting SwiftUI and Jetpack Compose manifests inside accurate iOS and Android viewports.',
+    meta: 'typescript · swiftui & compose simulator · private preview',
     layout: 'left',
-    artwork: 'chat-on-steroids',
-    links: [
-      { label: 'github', url: 'https://github.com/HappyCool121/chat-on-steroids', primary: true },
-    ],
+    artwork: 'mur',
+    statusNote: 'private preview',
+    links: [],
   },
   {
     index: '08',

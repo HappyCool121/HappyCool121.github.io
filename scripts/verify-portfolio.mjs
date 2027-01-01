@@ -1,21 +1,23 @@
 #!/usr/bin/env node
 /**
- * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v8)
+ * Automated & Visual QA Verification Suite for HappyCool121.github.io (Solar Dark v9)
  *
  * Verifies:
  *  1. Privacy Gate: 0 leaks of blocklisted private repo slugs via SHA-256 token scan,
  *     0 private org adrouter-opencode links while allowing public HappyCool121/adrouter-opencode,
- *     0 personal emails, 0 local home paths, 0 Slarp AI vendor disclosures + canonical
- *     Heard / Read / Saw & Ask Slarpy copy, and 0 GitHub Actions workflows.
- *  2. 26/26 Curated Public Repository Completeness Gate: all 24 curated HappyCool121 public
+ *     0 private CranioCalib repository URLs, 0 personal emails, 0 local home paths,
+ *     0 Slarp AI vendor disclosures + canonical Heard / Read / Saw & Ask Slarpy copy,
+ *     and 0 GitHub Actions workflows.
+ *  2. 25/25 Curated Public Repository Completeness Gate: all 23 curated HappyCool121 public
  *     repos + both public adrouter org repos linked across projects.js and rendered DOM anchors,
- *     with removed projects (canvas, houruth, mh1201, clinicpass) absent from rendered pages.
+ *     with removed projects (canvas, houruth, mh1201, clinicpass, chat-on-steroids) absent from
+ *     projects.js and rendered pages.
  *  3. Real Resume PDF & Active LinkedIn Gate:
  *     - assets/docs/resume.pdf starts with %PDF- and is > 50,000 bytes (real resume, excluded
  *       from text-file email scan).
  *     - Hero LinkedIn action upgrades cleanly to an active external link (linkedin ↗ ->
  *       https://www.linkedin.com/in/ahmadzuh001/) and also renders in the Colophon.
- *  4. Volumetric 3D Pillars of Creation Cube, Atlas & Mobile Auto-Highlight Gate (v8):
+ *  4. Volumetric 3D Pillars of Creation Cube, Atlas & Mobile Auto-Highlight Gate (v9):
  *     - Compact 128^3 opaque RGB24 (IHDR color_type=2, zero alpha) slice atlas
  *       (assets/img/pillars-volume.png) exists, is 2048x2048 RGB24, and <= 2.2 MB.
  *     - WebGL2 TEXTURE_3D Pillars volume loads cleanly in BOTH Chromium and WebKit (Safari engine)
@@ -23,8 +25,8 @@
  *       pixels across multiple orbit angles with zero rectangular canvas seam against #06070A.
  *     - Technical 1px outer silhouette cube frame, outward tick marks, and JetBrains Mono
  *       X 1/2 / Y 1/2 / Z 1/2 coordinate labels rendered.
- *     - All 14 ✦ (star4) 3D project landmarks individually hoverable on desktop, keyboard-
- *       accessible, and clickable to smoothly scroll to #project-<id>.
+ *     - All 14 ✦ (star4) 3D project landmarks (including cranio-calib) individually hoverable
+ *       on desktop, keyboard-accessible, and clickable to smoothly scroll to #project-<id>.
  *     - On mobile 390x844 without mouse hover, auto-highlights the front-central ✦ landmark
  *       while orbit continues (paused === false), advances across stars during orbit, and
  *       tapping the floating callout pill/star smoothly scrolls to #project-<id>.
@@ -32,15 +34,16 @@
  *     - Computed backgroundColor of body, #hero, all 14 .project-page, and #colophon is
  *       exact rgb(6, 7, 10) (#06070A).
  *  6. Typography Gate: computed font-family across key elements starts with JetBrains Mono.
- *  7. One-Page-One-Project Gate: all 14 .project-page sections have height >= 0.95 * vh
- *     and render luminous dark-mode artworks (including upgraded 03 Iris & 04 Design Canvas).
+ *  7. One-Page-One-Project Gate: all 14 .project-page sections have height >= 0.95 * vh,
+ *     0 consecutive duplicate layout archetypes, and render luminous dark-mode artworks
+ *     (including simplified visual-first 04 Design Canvas & 3D interactive 05 CranioCalib).
  *  8. Flat-Solid Versine UI Gate: 0px borders, 0 left accent bars, outline: none,
  *     box-shadow: none, and background-image: none on UI controls, links, and HUD chrome.
  *  9. Strict GPU Lifecycle & Responsive Gate: <= 2 active WebGL2 contexts total (Sun + Pillars),
  *     both pause via IntersectionObserver when scrolled offscreen and under
  *     prefers-reduced-motion: reduce, 0 console/page/HTTP errors, and 0px horizontal overflow
  *     across 1440x900, 1024x768, 768x1024, 390x844, and 320x568.
- * 10. Captures visual QA screenshots into /tmp/happycool121-v8-qa/.
+ * 10. Captures visual QA screenshots into /tmp/happycool121-v9-qa/.
  */
 
 import crypto from 'node:crypto';
@@ -58,8 +61,8 @@ const args = process.argv.slice(2);
 const ssArgIdx = args.indexOf('--screenshots-dir');
 const DEFAULT_SCREENSHOTS_DIR =
   process.platform === 'win32'
-    ? path.join(os.tmpdir(), 'happycool121-v8-qa')
-    : '/tmp/happycool121-v8-qa';
+    ? path.join(os.tmpdir(), 'happycool121-v9-qa')
+    : '/tmp/happycool121-v9-qa';
 const SCREENSHOTS_DIR =
   ssArgIdx >= 0 && args[ssArgIdx + 1]
     ? path.resolve(args[ssArgIdx + 1])
@@ -112,7 +115,8 @@ const BLOCKLIST_HASHES = new Set([
   '463609a5609bd97eaf671497f22e8039221a8789e150e3d3ed4f5082dbef72d1',
 ]);
 
-// All 26 curated public repositories (24 under HappyCool121 + 2 under adrouter)
+// All 25 curated public repositories (23 under HappyCool121 + 2 under adrouter)
+// Excluded public repositories: canvas, houruth, mh1201, clinicpass, chat-on-steroids
 const EXPECTED_PUBLIC_REPOS = [
   'https://github.com/HappyCool121/AdRouter_OPC',
   'https://github.com/HappyCool121/BacktestingPythonv1',
@@ -123,7 +127,6 @@ const EXPECTED_PUBLIC_REPOS = [
   'https://github.com/HappyCool121/audio-mixing',
   'https://github.com/HappyCool121/blackholeRendererv1',
   'https://github.com/HappyCool121/blackholev4',
-  'https://github.com/HappyCool121/chat-on-steroids',
   'https://github.com/HappyCool121/design-canvas',
   'https://github.com/HappyCool121/hearthside-chat',
   'https://github.com/HappyCool121/launchpad-submission-',
@@ -142,7 +145,7 @@ const EXPECTED_PUBLIC_REPOS = [
   'https://github.com/adrouter/browser-sdk',
 ];
 
-const REMOVED_PROJECT_IDS = ['canvas', 'houruth', 'mh1201', 'clinicpass'];
+const REMOVED_PROJECT_IDS = ['canvas', 'houruth', 'mh1201', 'clinicpass', 'chat-on-steroids'];
 const EXPECTED_LINKEDIN_URL = 'https://www.linkedin.com/in/ahmadzuh001/';
 
 const SLARP_FORBIDDEN_VENDORS = ['openai', 'deepseek', 'ocr.space', 'twelvelabs', 'apify', 'nosana'];
@@ -185,10 +188,12 @@ function runStaticGates() {
   const textExts = new Set(['.html', '.css', '.js', '.mjs', '.py', '.json', '.md', '.svg', '.txt', '']);
   const leaks = [];
   const orgPrivateLeaks = [];
+  const privateRepoUrlLeaks = [];
   const emailLeaks = [];
   const homePathLeaks = [];
   const homeNeedle = ['/', 'U', 's', 'e', 'r', 's', '/'].join('');
   const forbiddenOrgSlug = ['adrouter', '/', 'adrouter-opencode'].join('');
+  const forbiddenPrivateRepoUrl = ['github.com', '/', 'happycool121', '/', 'cranio-calib'].join('');
 
   const workflowsDir = path.join(ROOT, '.github', 'workflows');
   assertCheck(
@@ -270,6 +275,10 @@ function runStaticGates() {
       orgPrivateLeaks.push(`${rel}: ${forbiddenOrgSlug}`);
     }
 
+    if (lowerText.includes(forbiddenPrivateRepoUrl)) {
+      privateRepoUrlLeaks.push(`${rel}: ${forbiddenPrivateRepoUrl}`);
+    }
+
     const emails = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
     for (const em of emails) {
       emailLeaks.push(`${rel}: ${em}`);
@@ -290,15 +299,37 @@ function runStaticGates() {
     orgPrivateLeaks.length === 0,
     orgPrivateLeaks.join('; '),
   );
+  assertCheck(
+    'Privacy gate: 0 private CranioCalib GitHub URL leaks',
+    privateRepoUrlLeaks.length === 0,
+    privateRepoUrlLeaks.join('; '),
+  );
   assertCheck('Privacy gate: 0 personal email leaks', emailLeaks.length === 0, emailLeaks.join('; '));
   assertCheck('Privacy gate: 0 local filesystem home paths', homePathLeaks.length === 0, homePathLeaks.join('; '));
 
   const projectsSrc = fs.readFileSync(path.join(ROOT, 'assets', 'data', 'projects.js'), 'utf8');
   const missingPublic = EXPECTED_PUBLIC_REPOS.filter((url) => !projectsSrc.includes(url));
+  const hasRemovedInProjects = REMOVED_PROJECT_IDS.filter((id) => projectsSrc.includes(`'${id}'`) || projectsSrc.includes(`"${id}"`));
   assertCheck(
-    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} curated public repos in projects.js`,
-    missingPublic.length === 0,
-    missingPublic.length ? `Missing: ${missingPublic.join(', ')}` : 'All 24 curated HappyCool121 + 2 adrouter public repos linked',
+    `Public repo completeness: ${EXPECTED_PUBLIC_REPOS.length - missingPublic.length}/${EXPECTED_PUBLIC_REPOS.length} curated public repos in projects.js (chat-on-steroids absent)`,
+    missingPublic.length === 0 && hasRemovedInProjects.length === 0,
+    missingPublic.length
+      ? `Missing: ${missingPublic.join(', ')}`
+      : hasRemovedInProjects.length
+        ? `Lingering removed IDs in projects.js: ${hasRemovedInProjects.join(', ')}`
+        : 'All 23 curated HappyCool121 + 2 adrouter public repos linked; chat-on-steroids removed',
+  );
+
+  // Verify simplified Design Canvas artwork has zero legacy verbose sidebar/dimension strings
+  const artworksSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'project-artworks.js'), 'utf8');
+  const dcMatch = artworksSrc.match(/function drawDesignCanvasArt\([\s\S]*?\n\}\n/);
+  const dcBody = dcMatch ? dcMatch[0] : '';
+  const forbiddenDcStrings = ['focus_session', '1440×900', '390×844', 'inspect_node', 'mcp·agent', 'Δx', 'Δy'];
+  const dcHits = forbiddenDcStrings.filter((tok) => dcBody.includes(tok));
+  assertCheck(
+    'Design Canvas visual-first budget (0 verbose descriptions, sidebar logs, or dimension labels)',
+    dcBody.length > 200 && dcHits.length === 0 && !artworksSrc.includes('drawChatOnSteroids'),
+    dcHits.length ? `Forbidden text found: ${dcHits.join(', ')}` : 'Clean visual-first canvas; drawChatOnSteroids deleted',
   );
 }
 
@@ -615,6 +646,15 @@ async function runBrowserChecks(baseUrl) {
             mobileTapAfter.targetTopOffset <= 120,
           `initial=${mobileAuto0.autoId}(yaw=${mobileAuto0.yaw}->${mobileAutoOrbiting.yaw},paused=${mobileAutoOrbiting.paused}), next=${mobileAuto1.autoId}, tapped=${mobileTapAfter.lastSelectedProjectId}(scrollY=${mobileTapAfter.scrollY},delta=${mobileTapAfter.targetTopOffset}px)`,
         );
+
+        // Capture Mobile 390x844 Design Canvas & CranioCalib QA screenshots
+        await page.locator('#project-design-canvas').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(320);
+        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-design-canvas.png') });
+
+        await page.locator('#project-cranio-calib').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(320);
+        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'mobile-390-cranio-calib.png') });
       }
 
       await context.close();
@@ -925,10 +965,10 @@ async function runBrowserChecks(baseUrl) {
       `focus=${kbFirst} -> ArrowRight=${kbSecond}`,
     );
 
-    // Click 'design-canvas' (or 'slarp') landmark and verify smooth scroll to target 100svh spread
+    // Click 'cranio-calib' landmark and verify smooth scroll to target 100svh spread
     const clickTarget = await page.evaluate(() => {
       const list = window.__pillarsNebulaState?.visibleLandmarks || [];
-      return list.find((l) => l.id === 'iris') || list[0] || null;
+      return list.find((l) => l.id === 'cranio-calib') || list[0] || null;
     });
     if (clickTarget) {
       await page.mouse.move(clickTarget.clientX, clickTarget.clientY, { steps: 3 });
@@ -959,16 +999,12 @@ async function runBrowserChecks(baseUrl) {
       };
     }, clickTarget?.id);
 
-    // Capture Desktop 03 Iris QA Screenshot right after clicking 'iris' landmark (resting composition)
-    await page.mouse.move(10, 10);
-    await page.waitForTimeout(320);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-p03-iris.png') });
-
     assertCheck(
-      'Hero v8 Gate 6: Clicking ✦ landmark scrolls to #project-<id> & pauses both offscreen Hero WebGL2 canvases',
+      'Hero v9 Gate 6: Clicking cranio-calib ✦ landmark scrolls to #project-cranio-calib & pauses both offscreen Hero WebGL2 canvases',
       Boolean(clickTarget) &&
+        clickTarget.id === 'cranio-calib' &&
         afterStarClick.beaconClickCount >= 1 &&
-        afterStarClick.lastSelectedProjectId === clickTarget.id &&
+        afterStarClick.lastSelectedProjectId === 'cranio-calib' &&
         afterStarClick.scrollY > 500 &&
         afterStarClick.targetTopOffset <= 120 &&
         afterStarClick.flutedPaused === true &&
@@ -976,10 +1012,67 @@ async function runBrowserChecks(baseUrl) {
       `clicked=${afterStarClick.lastSelectedProjectId}, scrollY=${afterStarClick.scrollY}, delta=${afterStarClick.targetTopOffset}px, flutedPaused=${afterStarClick.flutedPaused}, pillarsPaused=${afterStarClick.pillarsPaused}`,
     );
 
-    // Capture Desktop 04 Design Canvas QA Screenshot (resting composition)
+    // Capture Desktop 05 CranioCalib Frontal QA Screenshot (resting pose)
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(320);
+    const cranioBefore = await page.evaluate(() => ({
+      ...(window.__projectArtworksState?.['cranio-calib'] || {}),
+    }));
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-frontal.png') });
+
+    // Drag CranioCalib horizontally to rotate to ~85 deg lateral cephalometric profile & capture!
+    const cranioBox = await page.locator('#project-cranio-calib canvas[data-artwork]').boundingBox();
+    const ccStartX = cranioBox.x + cranioBox.width * 0.25;
+    const ccStartY = cranioBox.y + cranioBox.height * 0.50;
+    await page.mouse.move(ccStartX, ccStartY);
+    await page.mouse.down();
+    await page.mouse.move(ccStartX + 185, ccStartY + 12, { steps: 14 });
+    await page.mouse.up();
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(260);
+    const cranioRotated = await page.evaluate(() => ({
+      ...(window.__projectArtworksState?.['cranio-calib'] || {}),
+    }));
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-cranio-calib-rotated.png') });
+
+    // Click CranioCalib to trigger golden Trichion->Menton cephalometric scan plane
+    await page.mouse.click(cranioBox.x + cranioBox.width * 0.5, cranioBox.y + cranioBox.height * 0.5);
+    await page.waitForTimeout(180);
+    const cranioClicked = await page.evaluate(() => ({
+      ...(window.__projectArtworksState?.['cranio-calib'] || {}),
+    }));
+
+    assertCheck(
+      'CranioCalib 3D Direct Manipulation Gate (drag yaw/tilt lateral profile orbit + click cephalometric scan)',
+      Math.abs((cranioRotated.currentYaw ?? 0) - (cranioBefore.currentYaw ?? 0)) > 0.7 &&
+        (cranioClicked.clickCount ?? 0) >= 1,
+      `yaw=${cranioBefore.currentYaw}->${cranioRotated.currentYaw}, tilt=${cranioRotated.currentTilt}, clicks=${cranioClicked.clickCount}`,
+    );
+
+    // Capture Desktop 04 Design Canvas QA Screenshot (resting visual-first composition) + test click-to-drop pin
     await page.locator('#project-design-canvas').scrollIntoViewIfNeeded();
+    await page.mouse.move(10, 10);
     await page.waitForTimeout(360);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-p04-design-canvas.png') });
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-design-canvas.png') });
+
+    const dcBox = await page.locator('#project-design-canvas canvas[data-artwork]').boundingBox();
+    await page.mouse.click(dcBox.x + dcBox.width * 0.42, dcBox.y + dcBox.height * 0.64);
+    await page.waitForTimeout(180);
+    const dcAfterClick = await page.evaluate(() => ({
+      ...(window.__projectArtworksState?.['design-canvas'] || {}),
+    }));
+
+    assertCheck(
+      'Design Canvas Direct Manipulation Gate (click drops new numbered pin & triggers AI tether)',
+      (dcAfterClick.clickCount ?? 0) >= 1 && (dcAfterClick.userPinCount ?? 0) >= 1,
+      `clicks=${dcAfterClick.clickCount}, userPins=${dcAfterClick.userPinCount}`,
+    );
+
+    // Capture Desktop 03 Iris QA Screenshot
+    await page.locator('#project-iris').scrollIntoViewIfNeeded();
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(320);
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'desktop-1440-p03-iris.png') });
 
     // Scroll back to top for Sun, Links & Typography checks
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -1079,7 +1172,7 @@ async function runBrowserChecks(baseUrl) {
       `fontLoaded=${fontAudit.loaded}, checked=${fontAudit.checks.length}`,
     );
 
-    // One-Page-One-Project Gate + 26/26 Live Rendered Public Repo Links + Removed Projects Absent
+    // One-Page-One-Project Gate + 25/25 Live Rendered Public Repo Links + Layout Alternation + Removed Projects Absent
     const projectGate = await page.evaluate(
       ({ expectedRepos, removedIds }) => {
         const vh = window.innerHeight;
@@ -1088,6 +1181,21 @@ async function runBrowserChecks(baseUrl) {
         const blankCanvases = [];
         const renderedIds = pages.map((p) => p.dataset.projectId);
         const lingeringRemoved = removedIds.filter((id) => renderedIds.includes(id));
+
+        const layouts = pages.map((p) => {
+          const cls = Array.from(p.classList).find((c) => c.startsWith('layout-')) || 'none';
+          return cls;
+        });
+        const consecutiveDupLayouts = [];
+        for (let i = 1; i < layouts.length; i += 1) {
+          if (layouts[i] === layouts[i - 1]) {
+            consecutiveDupLayouts.push(`${renderedIds[i - 1]}&${renderedIds[i]}(${layouts[i]})`);
+          }
+        }
+
+        const cranioSec = document.getElementById('project-cranio-calib');
+        const cranioLinks = cranioSec ? cranioSec.querySelectorAll('a[href]').length : -1;
+        const cranioStatus = cranioSec?.querySelector('.project-status')?.textContent?.trim() || '';
 
         for (const sec of pages) {
           const rect = sec.getBoundingClientRect();
@@ -1119,7 +1227,11 @@ async function runBrowserChecks(baseUrl) {
           blankCanvases,
           missingRendered,
           lingeringRemoved,
+          consecutiveDupLayouts,
           hasDesignCanvas: renderedIds.includes('design-canvas'),
+          hasCranioCalib: renderedIds.includes('cranio-calib'),
+          cranioLinks,
+          cranioStatus,
           cornerText,
         };
       },
@@ -1127,22 +1239,26 @@ async function runBrowserChecks(baseUrl) {
     );
 
     assertCheck(
-      'One-Page-One-Project Gate (14 curated spreads + 14 non-blank artworks + 4 removed projects absent)',
+      'One-Page-One-Project Gate (14 curated spreads + 0 dup consecutive layouts + CranioCalib private showcase + 5 removed projects absent)',
       projectGate.pageCount === 14 &&
         projectGate.shortPages.length === 0 &&
         projectGate.blankCanvases.length === 0 &&
         projectGate.lingeringRemoved.length === 0 &&
+        projectGate.consecutiveDupLayouts.length === 0 &&
         projectGate.hasDesignCanvas === true &&
+        projectGate.hasCranioCalib === true &&
+        projectGate.cranioLinks === 0 &&
+        projectGate.cranioStatus === 'private preview' &&
         projectGate.cornerText.endsWith('/ 14'),
-      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.length}, lingeringRemoved=[${projectGate.lingeringRemoved.join(',')}], corner="${projectGate.cornerText}"`,
+      `pages=${projectGate.pageCount}, short=${projectGate.shortPages.length}, blank=${projectGate.blankCanvases.length}, dupLayouts=[${projectGate.consecutiveDupLayouts.join(',')}], cranioPrivate=${projectGate.cranioLinks === 0 && projectGate.cranioStatus === 'private preview'}, lingeringRemoved=[${projectGate.lingeringRemoved.join(',')}], corner="${projectGate.cornerText}"`,
     );
 
     assertCheck(
-      'Rendered DOM 26/26 Curated Public GitHub Repo Links Gate',
+      'Rendered DOM 25/25 Curated Public GitHub Repo Links Gate',
       projectGate.missingRendered.length === 0,
       projectGate.missingRendered.length
         ? `Missing: ${projectGate.missingRendered.join(', ')}`
-        : '26/26 curated public repos clickable in rendered pages',
+        : '25/25 curated public repos clickable in rendered pages',
     );
 
     // Flat-Solid Versine UI Gate
